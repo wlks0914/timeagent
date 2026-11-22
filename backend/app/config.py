@@ -1,0 +1,46 @@
+"""執行設定：全部從環境變數讀，金鑰不寫進程式碼。"""
+import os
+from dataclasses import dataclass, field
+from zoneinfo import ZoneInfo
+
+
+def _env(name: str, default: str) -> str:
+    return os.getenv(name, default)
+
+
+@dataclass(frozen=True)
+class Settings:
+    db_path: str = field(default_factory=lambda: _env("TP_DB_PATH", "data/timeportal.db"))
+    timezone: str = field(default_factory=lambda: _env("TP_TIMEZONE", "Asia/Taipei"))
+    owner_token: str = field(default_factory=lambda: _env("TP_OWNER_TOKEN", ""))
+    secret_key: str = field(default_factory=lambda: _env("TP_SECRET_KEY", ""))  # 加密金鑰欄位用
+    webhook_token: str = field(default_factory=lambda: _env("TP_WEBHOOK_TOKEN", ""))
+    reschedule_hour: int = field(default_factory=lambda: int(_env("TP_RESCHEDULE_HOUR", "2")))
+    slot_minutes: int = field(default_factory=lambda: int(_env("TP_SLOT_MINUTES", "30")))
+    snapshot_keep_days: int = field(default_factory=lambda: int(_env("TP_SNAPSHOT_KEEP_DAYS", "30")))
+    proxy_confirm_minutes: int = field(default_factory=lambda: int(_env("TP_PROXY_CONFIRM_MINUTES", "5")))
+    run_scheduler: bool = field(default_factory=lambda: _env("TP_RUN_SCHEDULER", "1") == "1")
+
+    # 記憶系統可插拔設定（預設 lite：100% 本地合規且不依賴外部服務）
+    memory_provider: str = field(default_factory=lambda: _env("TP_MEMORY_PROVIDER", "lite"))
+    memory_dir: str = field(default_factory=lambda: _env("TP_MEMORY_DIR", "data/memory"))
+    openviking_url: str = field(default_factory=lambda: _env("TP_OPENVIKING_URL", "http://127.0.0.1:1933"))
+    mem0_url: str = field(default_factory=lambda: _env("TP_MEM0_URL", ""))
+
+    # 外部真實感測 API（天氣：中央氣象署 CWA；路況：Google Maps Routes API v2）
+    cwa_api_key: str = field(default_factory=lambda: _env("CWA_API_KEY", ""))
+    cwa_location: str = field(default_factory=lambda: _env("CWA_LOCATION", "彰化縣"))
+    google_routes_api_key: str = field(default_factory=lambda: _env("GOOGLE_ROUTES_API_KEY", ""))
+    default_origin: str = field(default_factory=lambda: _env("TP_DEFAULT_ORIGIN", "國立彰化師範大學"))
+    default_destination: str = field(default_factory=lambda: _env("TP_DEFAULT_DESTINATION", "台中車站"))
+
+    # Telegram Gateway 通知設定
+    telegram_bot_token: str = field(default_factory=lambda: _env("TELEGRAM_BOT_TOKEN", ""))
+    telegram_chat_id: str = field(default_factory=lambda: _env("TELEGRAM_CHAT_ID", ""))
+
+    @property
+    def tz(self) -> ZoneInfo:
+        return ZoneInfo(self.timezone)
+
+
+settings = Settings()

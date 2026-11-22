@@ -1,0 +1,17 @@
+# OS
+.DS_Store
+
+# Environment & Secrets
+.env
+
+# Python / Backend
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+backend/data/
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/tsconfig.tsbuildinfo

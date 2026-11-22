@@ -1,0 +1,64 @@
+{
+  "generated_at": "2026-11-22T22:36:46+08:00",
+  "solver": "Google OR-Tools CP-SAT + Guard",
+  "scenarios": [
+    {
+      "scenario": "S1 輕度日常（晴天＋充足睡眠）",
+      "solve_ms": 12,
+      "events_before": 3,
+      "tasks_total": 3,
+      "tasks_scheduled": 3,
+      "risk_alerts": 0,
+      "deleted_count": 0,
+      "pinned_moved": 0,
+      "overlap_violations": 0,
+      "dag_violations": 0,
+      "guard_passed": true
+    },
+    {
+      "scenario": "S2 突發衝擊（暴雨90%＋塞車25m＋睡眠4.5h）",
+      "solve_ms": 5,
+      "events_before": 3,
+      "tasks_total": 2,
+      "tasks_scheduled": 1,
+      "risk_alerts": 1,
+      "deleted_count": 0,
+      "pinned_moved": 0,
+      "overlap_violations": 0,
+      "dag_violations": 0,
+      "guard_passed": true
+    },
+    {
+      "scenario": "S3 滿載衝突測試（釘選佔滿＋衝突不刪）",
+      "solve_ms": 2,
+      "events_before": 2,
+      "tasks_total": 1,
+      "tasks_scheduled": 0,
+      "risk_alerts": 1,
+      "deleted_count": 0,
+      "pinned_moved": 0,
+      "overlap_violations": 0,
+      "dag_violations": 0,
+      "guard_passed": true
+    },
+    {
+      "scenario": "S4 多專案 DAG 壓力測試（3 專案 12 任務＋10 行程）",
+      "solve_ms": 76,
+      "events_before": 10,
+      "tasks_total": 12,
+      "tasks_scheduled": 12,
+      "risk_alerts": 0,
+      "deleted_count": 0,
+      "pinned_moved": 0,
+      "overlap_violations": 0,
+      "dag_violations": 0,
+      "guard_passed": true
+    }
+  ],
+  "aggregate": {
+    "avg_solve_ms": 23.8,
+    "event_deletion_rate_pct": 0.0,
+    "hard_rule_violation_rate_pct": 0.0,
+    "all_guards_passed": true
+  }
+}
