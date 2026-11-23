@@ -2,13 +2,13 @@
 
 所有對排程與個人資料的寫入操作都經過 Guard 守門員與確認邊界：
 - 讀取類（free_busy, context_sync, list_projects_and_tasks）不外流不必要的個人細項
-- 行程建立（draft_event）只產生草稿，需使用者於 App 按確認
+- 行程建立（draft_event）只產生草稿，需使用者透過 Telegram 按鈕或確認 API 確認後寫入
 - 排程執行（solve_schedule_cpsat）全程由 Google OR-Tools CP-SAT + Guard 保證 0 刪除
 
 執行方式：
   本機 stdio（Hermes / Antigravity / Claude Code）：
     uv run python -m app.mcp_server
-  遠端 Streamable HTTP（跨機 / Docker）：
+  遠端 Streamable HTTP：
     uv run python -m app.mcp_server --transport streamable-http --host 0.0.0.0 --port 8001
 """
 from __future__ import annotations
@@ -25,6 +25,7 @@ except ImportError:  # pragma: no cover
     from mcp.server.fastmcp import FastMCP as MCPServer  # mcp 1.x
 
 from . import context_providers, external, habits, health, pm_planner, privacy, repo, snapshot
+from .calendars import ics
 from .config import settings
 from .db import connect, init_db
 from .ingest import service
@@ -75,11 +76,11 @@ def free_busy(days: int = 7) -> str:
 
 @mcp.tool()
 def draft_event(text: str) -> dict[str, Any]:
-    """把一句話（例如「週三 14:00 開會，16:00 結束」）轉成行程草稿。不會直接寫入，需使用者在 App 確認。"""
+    """把一句話（例如「週三 14:00 開會，16:00 結束」）轉成行程草稿。不會直接寫入，需使用者確認後才寫入行事曆。"""
     conn = _open_conn()
     try:
         result = service.create_job(conn, "text", text=text)
-        return result | {"next_step": "請使用者在 App 的確認卡片按「建立」。"}
+        return result | {"next_step": "請使用者透過 Telegram 按鈕或確認 API（/api/ingest/{job_id}/confirm）確認建立。"}
     finally:
         conn.close()
 
@@ -185,6 +186,26 @@ def memory_recall_and_save(
                 for h in hits
             ],
         }
+    finally:
+        conn.close()
+
+
+@mcp.tool()
+def export_ics_file(
+    output_path: str = "data/timeagent.ics",
+    days: int = 14,
+    privacy_mode: bool = False,
+) -> dict[str, Any]:
+    """將排程結果匯出成標準 .ics 行事曆檔，可直接訂閱或匯入 Apple／Google 行事曆。"""
+    conn = _open_conn()
+    try:
+        start = datetime.now(settings.tz).replace(hour=0, minute=0, second=0, microsecond=0)
+        events = repo.load_events(conn, start, start + timedelta(days=days))
+        payload = ics.export_ics(events, repo.load_categories(conn), privacy_mode=privacy_mode)
+        out = Path(output_path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(payload)
+        return {"output_path": str(out), "events_count": len(events), "privacy_mode": privacy_mode}
     finally:
         conn.close()
 

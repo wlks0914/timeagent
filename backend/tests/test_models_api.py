@@ -117,6 +117,8 @@ def test_connection_test_explains_azure_errors(client, monkeypatch):
     assert result == {"ok": True, "latency_ms": 321, "message": "連線成功（321 ms）"} and seen == [KEY]
 
 
-def test_settings_page_is_served(client):
-    resp = client.get("/settings")
-    assert resp.status_code == 200 and "AI 模型清單" in resp.text
+def test_headless_root_and_no_settings_html(client):
+    resp = client.get("/")
+    assert resp.status_code == 200
+    assert resp.json()["mode"] == "headless"
+    assert client.get("/settings").status_code == 404

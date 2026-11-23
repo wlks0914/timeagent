@@ -8,7 +8,7 @@ from typing import Any
 
 import httpx
 
-from ..config import settings
+from .. import config
 from .base import MemoryItem, MemoryProvider
 from .lite import LiteMemoryProvider
 
@@ -145,9 +145,10 @@ class Mem0MemoryProvider:
 
 
 def get_memory_provider(conn: sqlite3.Connection, provider_name: str | None = None) -> MemoryProvider:
-    selected = (provider_name or settings.memory_provider or "lite").strip().lower()
+    cfg = config.settings
+    selected = (provider_name or cfg.memory_provider or "lite").strip().lower()
     if selected == "openviking":
-        return OpenVikingMemoryProvider(conn, settings.memory_dir, settings.openviking_url)
+        return OpenVikingMemoryProvider(conn, cfg.memory_dir, cfg.openviking_url)
     if selected == "mem0":
-        return Mem0MemoryProvider(conn, settings.memory_dir, settings.mem0_url)
-    return LiteMemoryProvider(conn, settings.memory_dir)
+        return Mem0MemoryProvider(conn, cfg.memory_dir, cfg.mem0_url)
+    return LiteMemoryProvider(conn, cfg.memory_dir)

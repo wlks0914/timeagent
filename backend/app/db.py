@@ -161,8 +161,8 @@ CREATE TABLE IF NOT EXISTS shared_event_participant (
 
 CREATE TABLE IF NOT EXISTS notification_channel (
   id          INTEGER PRIMARY KEY,
-  kind        TEXT NOT NULL CHECK (kind IN ('webpush','telegram','hermes')),
-  config_enc  BLOB NOT NULL,                      -- 推播訂閱／bot chat id（加密）
+  kind        TEXT NOT NULL CHECK (kind IN ('telegram','hermes')),
+  config_enc  BLOB NOT NULL,                      -- bot chat id / webhook（加密）
   enabled     INTEGER NOT NULL DEFAULT 1
 );
 

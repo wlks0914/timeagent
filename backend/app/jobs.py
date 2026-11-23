@@ -1,6 +1,6 @@
 """背景排程：每日重排、送出到期通知、限時好友到期、代操作逾時、快照清理。
 
-用 APScheduler 跑在同一個容器裡，不需要另外架 cron。
+以 APScheduler 在本機執行，不需要另外架 cron。
 """
 import json
 import sqlite3
@@ -37,9 +37,6 @@ def send_due(conn: sqlite3.Connection, now: datetime) -> int:
         try:
             if r["kind"] == "telegram":
                 notify.send_telegram(cfg["bot_token"], cfg["chat_id"], r["body"])
-            elif r["kind"] == "webpush":
-                notify.send_webpush(cfg["subscription"], "時間管理入口", r["body"],
-                                    cfg["vapid_private_key"], cfg["contact"])
             else:
                 notify.send_hermes(cfg["webhook_url"], r["body"])
             status = "sent"

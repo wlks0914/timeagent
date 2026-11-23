@@ -561,3 +561,4 @@ def solve_unified_schedule(
         "risk_alerts": risk_alerts,
         "after_events": [e.model_dump(mode="json") for e in repo.load_events(conn, origin, horizon_end)],
     }
+

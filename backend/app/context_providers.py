@@ -112,3 +112,4 @@ def sync_external_sources(conn: sqlite3.Connection, cfg: Any, now: datetime) -> 
         now,
     )
     return {"weather": weather_status, "traffic": traffic_status}
+

@@ -1,6 +1,6 @@
 # iPhone ＋ Apple Watch 健康資料與快捷輸入設定指南
 
-本系統透過 **Apple 內建「捷徑（Shortcuts）」＋ 專屬 Webhook（`POST /api/webhooks/health`）** 取得真實穿戴裝置健康狀態，**免寫 iOS 原生 App、免開發者付費帳號，且資料直接進入個人容器，不經過任何第三方健康雲端**。
+本系統透過 **Apple 內建「捷徑（Shortcuts）」＋ 專屬 Webhook（`POST /api/webhooks/health`）** 取得真實穿戴裝置健康狀態，**免寫 iOS 原生 App、免開發者付費帳號，且資料直接進入個人本機引擎，不經過任何第三方健康雲端**。
 
 ---
 
@@ -11,7 +11,7 @@
 TP_WEBHOOK_TOKEN=換成一串隨機長字串
 ```
 Webhook 接收端點：
-- URL：`https://<你的網域或本機區網IP:8000>/api/webhooks/health`
+- URL：`http://<你的本機或區網IP:8088>/api/webhooks/health`
 - Method：`POST`
 - Headers：
   - `Content-Type: application/json`
@@ -58,7 +58,7 @@ Webhook 接收端點：
 iOS 在螢幕完全鎖定時會禁止背景讀取 HealthKit 敏感樣本，建議將「自動化」觸發條件設為：
 1. **起床鬧鐘「停止」時**（剛解鎖手機時立刻執行）
 2. **「睡眠」專注模式關閉時**
-3. **主畫面放一顆捷徑按鈕**（現場 Demo 或隨時想更新精力指數時點一下即刻同步）
+3. **主畫面放一顆捷徑按鈕**（隨時想更新精力指數時點一下即刻同步）
 
 ---
 

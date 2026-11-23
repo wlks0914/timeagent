@@ -1,8 +1,0 @@
-{
-  "name": "TimeAgent 時間代理人",
-  "short_name": "時間代理人",
-  "start_url": "/",
-  "display": "standalone",
-  "background_color": "#f4f6fa",
-  "theme_color": "#1e4e86"
-}

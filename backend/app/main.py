@@ -6,10 +6,9 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from . import (
@@ -20,6 +19,7 @@ from . import (
     habits,
     health,
     jobs,
+    notify,
     pm_planner,
     privacy,
     proxy_action,
@@ -28,7 +28,9 @@ from . import (
     share,
     snapshot,
     telegram_bot,
+    visual_cards,
 )
+from .calendars import ics
 from .config import settings
 from .db import connect, init_db
 from .ingest import azure_client, service
@@ -475,7 +477,7 @@ def test_saved_model(model_id: int, conn=Depends(get_conn)):
     return _ping(row["endpoint"], key, row["deployment"], row["usage"], provider=row["provider"])
 
 
-# ---------- 外部感知、健康精力 Webhook 與模擬面板 ----------
+# ---------- 外部感知與健康精力 Webhook ----------
 
 class HealthWebhookIn(BaseModel):
     sleep_hours: float | None = None
@@ -487,13 +489,6 @@ class HealthWebhookIn(BaseModel):
     subjective_energy: int | None = Field(default=None, ge=1, le=5)
     recorded_at: str | None = None
     source_device: str = "iphone_apple_watch"
-
-
-class ContextSimulateIn(BaseModel):
-    scenario: Literal["storm_low_sleep", "sunny_well_rested", "unknown_sources"] | None = None
-    weather: dict[str, Any] | None = None
-    traffic: dict[str, Any] | None = None
-    health: dict[str, Any] | None = None
 
 
 @app.get("/api/context", dependencies=owner)
@@ -511,31 +506,6 @@ def sync_context(conn=Depends(get_conn)):
     synced = context_providers.sync_external_sources(conn, settings, now)
     ctx = external.latest_context(conn, now)
     return {"synced": synced, "context": ctx}
-
-
-@app.post("/api/context/simulate", dependencies=owner)
-def simulate_context(body: ContextSimulateIn, conn=Depends(get_conn)):
-    now = datetime.now(settings.tz)
-    if body.scenario == "storm_low_sleep":
-        external.record_payload(conn, "weather", {"location": settings.cwa_location, "condition": "大雨", "rain_prob": 90, "min_temp_c": 18, "max_temp_c": 22, "provider": "cwa"}, now)
-        external.record_payload(conn, "traffic", {"origin": settings.default_origin, "destination": settings.default_destination, "duration_minutes": 48, "static_duration_minutes": 23, "delay_minutes": 25, "provider": "google_routes"}, now)
-        external.record_payload(conn, "health", {"sleep_hours": 4.5, "hrv_ms": 24.0, "resting_hr": 79.0, "steps_today": 2800, "subjective_energy": 2, "source_device": "iphone_apple_watch"}, now)
-    elif body.scenario == "sunny_well_rested":
-        external.record_payload(conn, "weather", {"location": settings.cwa_location, "condition": "晴時多雲", "rain_prob": 10, "min_temp_c": 21, "max_temp_c": 27, "provider": "cwa"}, now)
-        external.record_payload(conn, "traffic", {"origin": settings.default_origin, "destination": settings.default_destination, "duration_minutes": 23, "static_duration_minutes": 23, "delay_minutes": 0, "provider": "google_routes"}, now)
-        external.record_payload(conn, "health", {"sleep_hours": 8.0, "hrv_ms": 62.0, "resting_hr": 58.0, "steps_today": 6400, "subjective_energy": 5, "source_device": "iphone_apple_watch"}, now)
-    elif body.scenario == "unknown_sources":
-        for src in ("weather", "traffic", "health"):
-            external.record_payload(conn, src, {"reason": "simulated_offline"}, now, status="unknown")
-    else:
-        if body.weather is not None:
-            external.record_payload(conn, "weather", body.weather, now, status=str(body.weather.get("status", "ok")))
-        if body.traffic is not None:
-            external.record_payload(conn, "traffic", body.traffic, now, status=str(body.traffic.get("status", "ok")))
-        if body.health is not None:
-            norm = health.normalize_health_payload(body.health)
-            external.record_payload(conn, "health", norm, now, status=str(body.health.get("status", "ok")))
-    return get_context(conn)
 
 
 @app.post("/api/webhooks/health", dependencies=[Depends(require_webhook_or_owner)])
@@ -710,87 +680,66 @@ def respond_suggestion(suggestion_id: int, status: Literal["accepted", "dismisse
     return {"id": suggestion_id, "status": status}
 
 
-# ---------- 一鍵競賽示範資料（Demo Seed） ----------
+# ---------- 原生行事曆訂閱（ICS）與視覺圖卡 ----------
 
-@app.post("/api/demo/seed", dependencies=owner)
-def seed_demo_data(conn=Depends(get_conn)):
-    """重設並載入適合現場 Demo 的個人行程＋PM 專案 WBS＋習慣校準＋外部情境。"""
+@app.get("/api/calendar.ics")
+def export_calendar_ics(
+    days: int = 14,
+    privacy_mode: bool = Query(default=False, alias="privacy"),
+    token: str = Query(default=""),
+    authorization: str = Header(default=""),
+    conn=Depends(get_conn),
+):
+    """提供 Apple / Google 行事曆訂閱或匯出標準 .ics（支援 Bearer header 或 ?token=）。"""
+    provided = authorization.removeprefix("Bearer ").strip() or token.strip()
+    if not settings.owner_token or not hmac.compare_digest(provided, settings.owner_token):
+        raise HTTPException(401, "需要本人 Token")
+    start = _today_start()
+    events = repo.load_events(conn, start, start + timedelta(days=days))
+    payload = ics.export_ics(events, repo.load_categories(conn), privacy_mode=privacy_mode)
+    return Response(content=payload, media_type="text/calendar; charset=utf-8")
+
+
+@app.get("/api/cards/status.png", dependencies=owner)
+def status_card_png(conn=Depends(get_conn)):
+    """回傳目前外部感知與 24 小時精力曲線 PNG 圖卡。"""
     now = datetime.now(settings.tz)
-    base_day = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    # 若已過下午兩點，將主要示範行程放在「明天」，確保所有行程都在未來可用視窗內
-    demo_day = base_day if now.hour < 13 else base_day + timedelta(days=1)
-
-    with conn:
-        for tbl in ("reschedule_change", "reschedule_run", "project_task", "project", "event_meta", "event", "todo", "snapshot", "external_status", "suggestion", "memory_entry"):
-            conn.execute(f"DELETE FROM {tbl}")
-
-        def _get_or_cat(name: str, color: str, pinned: bool, allow_reschedule: bool) -> int:
-            r = conn.execute("SELECT id FROM category WHERE name = ?", (name,)).fetchone()
-            if r:
-                return int(r["id"])
-            return repo.insert_category(conn, name, color=color, pinned=pinned, allow_reschedule=allow_reschedule)
-
-        c_class = _get_or_cat("上課", "#4C78A8", True, False)
-        c_work = _get_or_cat("工作", "#E45756", False, True)
-        c_med = _get_or_cat("醫療", "#54A24B", False, False)
-        c_life = _get_or_cat("休閒", "#F58518", False, True)
-        _get_or_cat("專案工作", "#1E4E86", False, True)
-
-        e1 = repo.insert_event(conn, category_id=c_class, title="人工智慧實務專題課", start_at=demo_day + timedelta(hours=9), end_at=demo_day + timedelta(hours=11), location="彰化師大寶山校區", pinned=True)
-        e2 = repo.insert_event(conn, category_id=c_work, title="歐德卡產學對齊會議", start_at=demo_day + timedelta(hours=10, minutes=30), end_at=demo_day + timedelta(hours=11, minutes=30), location="台中軟體園區", pinned=False)
-        e3 = repo.insert_event(conn, category_id=c_med, title="牙科回診（未授權移動）", start_at=demo_day + timedelta(hours=14), end_at=demo_day + timedelta(hours=15), location="彰化市牙醫診所", pinned=False)
-        e4 = repo.insert_event(conn, category_id=c_life, title="健身房重訓", start_at=demo_day + timedelta(hours=17, minutes=30), end_at=demo_day + timedelta(hours=18, minutes=30), location="國民運動中心", pinned=False)
-        for eid, eng, out in [(e1, "high", 1), (e2, "high", 1), (e3, "low", 1), (e4, "medium", 1)]:
-            conn.execute("INSERT INTO event_meta (event_id, energy_level, is_outdoor) VALUES (?, ?, ?)", (eid, eng, out))
-        repo.insert_todo(conn, category_id=c_work, title="上傳全國賽切結書 PDF（< 1MB）", remind_at=demo_day + timedelta(hours=20))
-
-    pid = pm_planner.create_project(conn, "2026 全國 AI 專題創意競賽衝刺", description="資電領域組初賽作品與影片準備", deadline_at=demo_day + timedelta(hours=21))
-    # 寫入兩筆歷史實測工時，讓習慣系統學到 1.25x 工時校準係數
-    hist_id = pm_planner.create_project(conn, "歷史專題紀錄", description="用於習慣校準樣本")
-    with conn:
-        now_str = repo.to_db(repo.now_utc())
-        conn.execute(
-            "INSERT INTO project_task (project_id, title, estimated_minutes, actual_minutes, energy_level, priority, status, created_at) VALUES (?, '前測模組建置', 60, 75, 'high', 3, 'done', ?)",
-            (hist_id, now_str),
-        )
-        conn.execute(
-            "INSERT INTO project_task (project_id, title, estimated_minutes, actual_minutes, energy_level, priority, status, created_at) VALUES (?, 'API 介面測試', 40, 50, 'medium', 3, 'done', ?)",
-            (hist_id, now_str),
-        )
-
-    t1 = pm_planner.add_project_task(conn, pid, "外部感知與 CP-SAT 參數調優", estimated_minutes=60, energy_level="high", priority=5, deadline_at=demo_day + timedelta(hours=17))
-    t2 = pm_planner.add_project_task(conn, pid, "系統量化基準實測與截圖", estimated_minutes=60, energy_level="high", priority=5, depends_on_task_id=t1, deadline_at=demo_day + timedelta(hours=19))
-    t3 = pm_planner.add_project_task(conn, pid, "錄製 2 分鐘 Demo 影片與上傳", estimated_minutes=45, energy_level="medium", priority=4, depends_on_task_id=t2, deadline_at=demo_day + timedelta(hours=21))
-
-    provider = get_memory_provider(conn)
-    provider.remember("preferences", "chronotype", "上午 09:00–12:00 為深度專注高峰，高耗能專案任務優先安排於此時段。", {"chronotype": "morning"})
-    habits.distill_habits_to_memory(conn, create_suggestion=True)
-    external.record_payload(conn, "weather", {"location": settings.cwa_location, "condition": "晴時多雲", "rain_prob": 10, "min_temp_c": 21, "max_temp_c": 27, "provider": "cwa"}, now)
-    external.record_payload(conn, "traffic", {"origin": settings.default_origin, "destination": settings.default_destination, "duration_minutes": 23, "static_duration_minutes": 23, "delay_minutes": 0, "provider": "google_routes"}, now)
-    external.record_payload(conn, "health", {"sleep_hours": 7.8, "hrv_ms": 60.0, "resting_hr": 58.0, "steps_today": 5800, "subjective_energy": 5, "source_device": "iphone_apple_watch"}, now)
-
-    return {"seeded": True, "demo_day": demo_day.date().isoformat(), "project_id": pid, "task_ids": [t1, t2, t3]}
+    ctx = external.latest_context(conn, now)
+    habit = habits.compute_habit_profile(conn)
+    ec = health.compile_energy_curve(ctx.get("health"), chronotype=habit["chronotype"])
+    png = visual_cards.render_status_card(ctx, ec, habit)
+    return Response(content=png, media_type="image/png")
 
 
 # ---------- Telegram Webhook Gateway ----------
 
 @app.post("/api/telegram/webhook")
 def telegram_webhook(payload: dict[str, Any], conn=Depends(get_conn)):
-    message = payload.get("message") or {}
-    text = str(message.get("text") or payload.get("text") or "")
-    chat_id = str(message.get("chat", {}).get("id") or "")
-    reply = telegram_bot.handle_telegram_message(conn, text)
+    if cb := payload.get("callback_query"):
+        cb_id = str(cb.get("id") or "")
+        chat_id = str((cb.get("message") or {}).get("chat", {}).get("id") or "")
+        reply = telegram_bot.handle_telegram_callback(conn, str(cb.get("data") or ""))
+        if settings.telegram_bot_token and cb_id:
+            try:
+                notify.answer_callback_query(settings.telegram_bot_token, cb_id)
+            except Exception as exc:
+                log.warning("Telegram callback 回應失敗：%s", exc)
+    else:
+        message = payload.get("message") or {}
+        text = str(message.get("text") or payload.get("text") or "")
+        chat_id = str(message.get("chat", {}).get("id") or "")
+        reply = telegram_bot.handle_telegram_message_rich(conn, text)
+
     if chat_id and settings.telegram_bot_token:
         try:
-            import httpx
-            httpx.post(
-                f"https://api.telegram.org/bot{settings.telegram_bot_token}/sendMessage",
-                json={"chat_id": chat_id, "text": reply},
-                timeout=10,
-            )
+            telegram_bot.deliver_reply(settings.telegram_bot_token, chat_id, reply)
         except Exception as exc:
             log.warning("Telegram 回覆發送失敗：%s", exc)
-    return {"reply": reply}
+    return {
+        "reply": reply.text,
+        "has_photo": reply.photo_png is not None,
+        "reply_markup": reply.reply_markup,
+    }
 
 
 # ---------- 重排與快照 ----------
@@ -866,18 +815,20 @@ def receive_invite(body: InviteIn, friend=Depends(friend_from_token), conn=Depen
     return {"availability": "busy" if busy else "free"}
 
 
-# ---------- 設定頁：不靠前端建置，後端自己帶一份（頁面本身不含機密，資料走 /api） ----------
+# ---------- Headless 服務資訊入口（無 Web 前端，由 MCP / Telegram / iOS 捷徑 / CLI 操作） ----------
 
-SETTINGS_PAGE = Path(__file__).resolve().parent / "pages" / "settings.html"
-
-
-@app.get("/settings", include_in_schema=False)
-def settings_page():
-    return FileResponse(SETTINGS_PAGE)
-
-
-# ---------- React PWA 靜態檔（放在 API 路由之後，避免蓋掉 /api） ----------
-
-WEB_DIR = Path(__file__).resolve().parent.parent / "web"
-if WEB_DIR.exists():
-    app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
+@app.get("/")
+def headless_root():
+    return {
+        "service": "TimeAgent Headless Agent Core",
+        "mode": "headless",
+        "version": "2.0.0",
+        "interfaces": {
+            "mcp_server": "uv run python -m app.mcp_server",
+            "telegram_gateway": "uv run python -m app.telegram_bot",
+            "cli": "uv run python -m app.cli --help",
+            "ics_subscription": "/api/calendar.ics",
+            "status_card_png": "/api/cards/status.png",
+            "openapi_docs": "/docs",
+        },
+    }

@@ -1,34 +1,54 @@
-# Hermes、Antigravity 與 Telegram 串接指南
+# Hermes、Telegram、CLI 與原生行事曆串接指南（Headless Agent Core）
 
-本文件說明如何在 **Python 3.12 (`uv venv`)** 環境下，把 **TimeAgent 確定性時間與專案排程核心** 掛載到你既有的 Agent Harness（Hermes、Antigravity、Claude Code）與 Telegram。
+本文件說明如何在 **Python 3.12 (`uv` 虛擬環境)** 下，於本機直接執行 **TimeAgent 純 Headless 核心**（無須網頁前端與容器），並串接 Hermes、Telegram Bot（含圖卡與按鈕）、iPhone／Apple Watch 捷徑與原生行事曆。
 
 ---
 
-## 一、建立與啟動 `uv` 虛擬環境（單機開發必看）
+## 一、建立 `uv` 虛擬環境與初始化
 
-後端一律使用 `uv` 管理的獨立虛擬環境 `backend/.venv`（Python 3.12），不污染系統全域 Python：
+後端一律使用 `uv` 管理的獨立虛擬環境 `backend/.venv`（Python 3.12）：
 
 ```bash
 cd /Users/wlk/timeagent/backend
-uv venv --python 3.12          # 建立或重置虛擬環境
+uv venv --python 3.12
 uv sync --python 3.12 --group dev
+uv run python -m app.cli init
 ```
 
-啟動核心 API ＋ PWA 網頁（預設埠號 `8000`）：
+新增加密 AI 模型設定（取代舊版網頁設定頁）：
 
 ```bash
-cd /Users/wlk/timeagent
-cp -n .env.example .env        # 首次使用請複製並填入 TP_OWNER_TOKEN、TP_SECRET_KEY 與 API Key
 cd /Users/wlk/timeagent/backend
-uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+uv run python -m app.cli model add \
+  --name "Gemini Flash" \
+  --provider gemini_openai \
+  --deployment gemini-2.5-flash \
+  --endpoint "https://generativelanguage.googleapis.com/v1beta/openai/" \
+  --api-key "<你的金鑰>" \
+  --default
 ```
+
+常用 CLI 指令：`uv run python -m app.cli sync`、`solve --save-card card.png`、`snapshot list`、`export-ics out.ics`。
 
 ---
 
-## 二、掛載 MCP Server 到 Hermes / Antigravity / Claude Code
+## 二、啟動 API／Webhook 服務（避開 8000 埠，例如用 8088）
 
-### 方式 A：本機 `stdio`（Hermes 與 TimeAgent 跑在同一台 Mac，推薦）
-在 Hermes 的 MCP 設定（`~/.hermes/config.yaml` 或對應 MCP 設定檔）中加入：
+```bash
+cd /Users/wlk/timeagent/backend
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8088 --env-file ../.env
+```
+
+- 服務資訊：`http://127.0.0.1:8088/`（JSON）
+- OpenAPI 文件：`http://127.0.0.1:8088/docs`
+- Apple / Google 行事曆 `.ics` 訂閱：`http://127.0.0.1:8088/api/calendar.ics?token=<TP_OWNER_TOKEN>`（隱私僅看類型加 `&privacy=true`）
+
+---
+
+## 三、掛載 MCP Server 與 Portable Skills 到 Hermes
+
+### 本機 `stdio`（Hermes 與 TimeAgent 跑在同一台 Mac，推薦）
+在 Hermes 的設定（`~/.hermes/config.yaml`）加入 MCP Server（共 9 個工具，含 `export_ics_file`）：
 
 ```yaml
 mcpServers:
@@ -47,34 +67,21 @@ mcpServers:
       TP_MEMORY_PROVIDER: openviking   # 個人自用可切為 openviking；全國賽展示請維持 lite
 ```
 
-### 方式 B：遠端 `streamable-http`（Agent 與 Docker 容器在不同主機）
-在主機或容器執行：
-
-```bash
-cd /Users/wlk/timeagent/backend
-uv run python -m app.mcp_server --transport streamable-http --host 0.0.0.0 --port 8001
-```
+同時專案根目錄下的 `.agents/skills/` 已提供 3 份 Portable Skills（`time-assistant-pipeline`、`pm-partner-wbs`、`habit-memory-curator`）。
 
 ---
 
-## 三、掛載 Portable Skills（`.agents/skills/`）
+## 四、啟動 Telegram Gateway（支援 PNG 圖卡＋Inline 按鈕）
 
-專案根目錄下的 `.agents/skills/` 已包含 3 份依 Google ADK 模式設計的可攜式技能：
-- `time-assistant-pipeline`：外部同步 → 草稿反問 → CP-SAT 排程 → 快照回報
-- `pm-partner-wbs`：WBS DAG 拆解與專案連鎖風險審查
-- `habit-memory-curator`：個人作息偏好與工時校準記憶
-
-Antigravity 會自動讀取專案內的 `.agents/skills/*/SKILL.md`；若要給 Hermes 使用，也可將該目錄複製或匯入個人記憶技能庫。
-
----
-
-## 四、連接 Telegram Bot（手機＋Apple Watch 遠端遙控與接收預警）
-
-1. 在 Telegram 找 `@BotFather` 執行 `/newbot`，取得 `TELEGRAM_BOT_TOKEN` 並填入 `.env`。
-2. **無須公網 IP 的最穩啟動方式（Polling 模式）**：
+1. 在 `.env` 填入 `@BotFather` 取得的 `TELEGRAM_BOT_TOKEN`。
+2. 啟動 Polling（無須公網網址）：
    ```bash
    cd /Users/wlk/timeagent/backend
    uv run python -m app.telegram_bot
    ```
-3. **若有開 Cloudflare Tunnel 公網 HTTPS**：將 Telegram Webhook 指向 `https://<你的網域>/api/telegram/webhook`。
-4. 支援指令：`/freebusy`、`/status`、`/solve`、`/health 5.5 2`，或直接傳送自然語言句子建立草稿。
+3. 支援指令與按鈕互動：
+   - `/status`：回傳 **24 小時精力曲線＋天氣路況 PNG 圖卡** 與同步／重排按鈕
+   - `/solve`：執行 CP-SAT 聯合求解，回傳 **移動前後對照＋連鎖風險預警 PNG 圖卡** 與 `[↩️ 恢復快照]` 按鈕
+   - `/today`：列出近兩日行程並附 `[📌 釘選]` 切換按鈕
+   - `/wbs <專案> | <目標>`、`/projects`、`/health <睡眠> [精神]`、`/freebusy`
+   - 直接傳自然語言句子建立草稿，並由 `[✅ 確認建立]` / `[❌ 取消]` 按鈕把關寫入。

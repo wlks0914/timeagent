@@ -5,12 +5,13 @@
 - 全天行程沒有明確的開始／結束時刻，先略過並回報數量。
 """
 import sqlite3
-from datetime import datetime, tzinfo
+from datetime import datetime, timezone, tzinfo
 
 import recurring_ical_events
-from icalendar import Calendar
+from icalendar import Calendar, Event as ICalEvent
 
 from .. import repo
+from ..models import Category, Event
 
 
 def parse(data: bytes, start: datetime, end: datetime, tz: tzinfo) -> tuple[list[dict], int]:
@@ -50,3 +51,47 @@ def upsert(conn: sqlite3.Connection, source_id: int, category_id: int, items: li
                  repo.to_db(it["start_at"]), repo.to_db(it["end_at"]), repo.to_db(repo.now_utc())),
             )
     return len(items)
+
+
+def export_ics(
+    events: list[Event],
+    categories: dict[int, Category],
+    *,
+    privacy_mode: bool = False,
+    cal_name: str = "TimeAgent 排程",
+) -> bytes:
+    """將行程匯出為標準 RFC 5545 .ics（可訂閱進 Apple / Google 行事曆）。
+
+    privacy_mode=True 時結構上不寫入行程名稱與地點，僅輸出類型＋忙。
+    """
+    cal = Calendar()
+    cal.add("version", "2.0")
+    cal.add("prodid", "-//TimeAgent//Headless Agent Core//ZH")
+    cal.add("x-wr-calname", cal_name)
+    now_utc = repo.now_utc()
+
+    for ev in events:
+        cat = categories.get(ev.category_id)
+        cat_name = cat.name if cat else "未分類"
+        ical_ev = ICalEvent()
+        ical_ev.add("uid", f"timeagent-ev-{ev.id}@timeagent.local")
+        ical_ev.add("dtstamp", now_utc)
+        ical_ev.add("dtstart", ev.start_at.astimezone(timezone.utc))
+        ical_ev.add("dtend", ev.end_at.astimezone(timezone.utc))
+        ical_ev.add("categories", [cat_name])
+
+        if privacy_mode:
+            ical_ev.add("summary", f"[{cat_name}] 忙")
+        else:
+            prefix = ""
+            if ev.status == "conflict":
+                prefix += "[⚠️衝突] "
+            if ev.pinned:
+                prefix += "[📌釘選] "
+            ical_ev.add("summary", f"{prefix}{ev.title}")
+            if ev.location:
+                ical_ev.add("location", ev.location)
+        cal.add_component(ical_ev)
+
+    return cal.to_ical()
+
