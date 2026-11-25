@@ -1,0 +1,543 @@
+"""零金鑰 Host-LLM-First MCP 伺服器、設定載入、預設分類與結構化 WBS 完整測試。"""
+from __future__ import annotations
+
+import asyncio
+import dataclasses
+import json
+import os
+import sys
+from datetime import datetime, timedelta
+from pathlib import Path
+
+import httpx
+import pytest
+from icalendar import Calendar
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+from app import config, mcp_server, pm_planner, repo
+from app.db import DEFAULT_CATEGORIES, connect, ensure_default_categories, init_db
+from conftest import TZ, at
+
+
+@pytest.fixture
+def isolated_mcp(tmp_path, monkeypatch):
+    """將 MCP 設定與所有檔案輸出完全隔離至 tmp_path。"""
+    db_file = tmp_path / "timeagent.db"
+    cfg = dataclasses.replace(
+        config.settings,
+        db_path=str(db_file),
+        memory_provider="lite",
+        memory_dir=str(tmp_path / "memory"),
+        auto_export_ics=True,
+        timezone="Asia/Taipei",
+    )
+    monkeypatch.setattr(config, "settings", cfg)
+    monkeypatch.setattr(mcp_server, "settings", cfg)
+    monkeypatch.setattr("app.ingest.service.settings", cfg)
+    return cfg, tmp_path
+
+
+# ---------- 1. config.py：預設路徑與 .env 載入 ----------
+
+def test_config_default_data_dir_and_settings_defaults(monkeypatch, tmp_path):
+    monkeypatch.delenv("TP_DATA_DIR", raising=False)
+    monkeypatch.delenv("TP_DB_PATH", raising=False)
+    monkeypatch.delenv("TP_MEMORY_DIR", raising=False)
+    monkeypatch.delenv("TP_AUTO_EXPORT_ICS", raising=False)
+
+    assert config._default_data_dir() == Path.home() / ".timeagent"
+
+    custom_dir = tmp_path / "custom_ta"
+    monkeypatch.setenv("TP_DATA_DIR", str(custom_dir))
+    assert config._default_data_dir() == custom_dir
+
+    fresh = config.Settings()
+    assert fresh.db_path == str(custom_dir / "timeagent.db")
+    assert fresh.memory_dir == str(custom_dir / "memory")
+    assert fresh.auto_export_ics is True
+    assert fresh.memory_provider == "lite"
+
+    monkeypatch.setenv("TP_AUTO_EXPORT_ICS", "0")
+    assert config.Settings().auto_export_ics is False
+
+
+def test_config_dotenv_autoload_respects_existing_env(monkeypatch, tmp_path):
+    fake_home = tmp_path / "home"
+    user_env = fake_home / ".timeagent" / ".env"
+    user_env.parent.mkdir(parents=True)
+    user_env.write_text(
+        "TP_TIMEZONE=UTC\nTP_CWA_TEST_VAR=from_user_env\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: fake_home))
+    monkeypatch.setenv("TP_TIMEZONE", "Asia/Taipei")
+    monkeypatch.delenv("TP_CWA_TEST_VAR", raising=False)
+
+    config._load_env_files()
+    assert os.environ["TP_TIMEZONE"] == "Asia/Taipei"
+    assert os.environ["TP_CWA_TEST_VAR"] == "from_user_env"
+
+
+# ---------- 2. db.py：init_db 不自動塞分類、ensure_default_categories 冪等 ----------
+
+def test_init_db_leaves_categories_empty_and_ensure_seeds_five(conn):
+    assert conn.execute("SELECT COUNT(*) FROM category").fetchone()[0] == 0
+
+    cats = ensure_default_categories(conn)
+    assert len(cats) == 5
+    names = [c["name"] for c in cats]
+    assert names == [d["name"] for d in DEFAULT_CATEGORIES]
+
+    by_name = {c["name"]: c for c in cats}
+    assert by_name["工作"]["allow_reschedule"] is True and by_name["工作"]["pinned"] is False
+    assert by_name["固定課表與會議"]["pinned"] is True and by_name["固定課表與會議"]["allow_reschedule"] is False
+    assert by_name["醫療與重要事項"]["pinned"] is True and by_name["醫療與重要事項"]["allow_reschedule"] is False
+
+    # 冪等重呼不重複寫入
+    cats_again = ensure_default_categories(conn)
+    assert len(cats_again) == 5
+
+    # 若資料表已有自訂分類，ensure_default_categories 不主動覆寫或補寫
+    c2 = connect(":memory:")
+    init_db(c2)
+    with c2:
+        repo.insert_category(c2, "自訂分類", allow_reschedule=True)
+    existing = ensure_default_categories(c2)
+    assert [c["name"] for c in existing] == ["自訂分類"]
+    c2.close()
+
+
+# ---------- 3. pm_planner.py：結構化 WBS DAG 驗證與通用拆解 ----------
+
+def test_create_structured_wbs_validates_dag_and_calibrates(conn):
+    now = at(11, 8)
+    pid = pm_planner.create_project(conn, "學位論文初稿", deadline_at=at(15, 22))
+
+    # 模擬過去完成任務（實際工時為預估的 1.5 倍）
+    old_pid = pm_planner.create_project(conn, "舊專案")
+    old_tid = pm_planner.add_project_task(conn, old_pid, "舊任務", estimated_minutes=60)
+    with conn:
+        conn.execute("UPDATE project_task SET status='done', actual_minutes=90 WHERE id=?", (old_tid,))
+
+    # 故意讓 task 0 相依 task 1，驗證拓撲排序插入與工時上限夾逼
+    spec = [
+        {"title": "撰寫實驗章節", "estimated_minutes": 60, "energy_level": "high", "priority": 5, "depends_on_index": 1},
+        {"title": "整理數據圖表", "estimated_minutes": 3, "energy_level": "medium", "priority": 4, "deadline_iso": "2026-11-12T18:00:00"},
+        {"title": "全文排版校對", "estimated_minutes": 999, "energy_level": "low", "priority": 2, "depends_on_index": 0},
+    ]
+    created = pm_planner.create_structured_wbs(conn, pid, spec, TZ, now)
+    assert len(created) == 3
+    assert created[0]["depends_on_task_id"] == created[1]["task_id"]
+    assert created[1]["depends_on_task_id"] is None
+    assert created[2]["depends_on_task_id"] == created[0]["task_id"]
+
+    # clamping 5..480 與校準倍率 1.5x
+    assert created[1]["estimated_minutes"] == 5
+    assert created[2]["estimated_minutes"] == 480
+    assert created[0]["calibrated_minutes"] == 90
+    assert created[1]["deadline_at"] is not None
+
+
+def test_create_structured_wbs_rejects_bad_inputs_atomically(conn):
+    now = at(11, 8)
+    with pytest.raises(KeyError):
+        pm_planner.create_structured_wbs(conn, 9999, [{"title": "x"}], TZ, now)
+
+    pid = pm_planner.create_project(conn, "測試專案")
+
+    for bad_spec in [
+        [],
+        [{"title": "  "}],
+        [{"title": "超界相依", "depends_on_index": 2}],
+        [{"title": "負數相依", "depends_on_index": -1}],
+        [{"title": "自我相依", "depends_on_index": 0}],
+        [{"title": "A", "depends_on_index": 1}, {"title": "B", "depends_on_index": 0}],
+        [
+            {"title": "A", "depends_on_index": 2},
+            {"title": "B", "depends_on_index": 0},
+            {"title": "C", "depends_on_index": 1},
+        ],
+        [{"title": "錯誤精力", "energy_level": "ultra"}],
+    ]:
+        with pytest.raises(ValueError):
+            pm_planner.create_structured_wbs(conn, pid, bad_spec, TZ, now)
+        assert conn.execute("SELECT COUNT(*) FROM project_task WHERE project_id = ?", (pid,)).fetchone()[0] == 0
+
+
+def test_decompose_goal_to_wbs_uses_domain_neutral_templates(conn):
+    now = at(11, 8)
+    pid = pm_planner.create_project(conn, "搬家準備")
+    tids = pm_planner.decompose_goal_to_wbs(conn, pid, "整理行李與打包", TZ, now)
+    assert len(tids) == 4
+    rows = conn.execute("SELECT title FROM project_task WHERE project_id = ? ORDER BY id", (pid,)).fetchall()
+    titles = [r["title"] for r in rows]
+    assert titles == [
+        "整理行李與打包：目標盤點與規劃",
+        "整理行李與打包：核心執行階段",
+        "整理行李與打包：檢查修正與測試",
+        "整理行李與打包：收尾整理與交付",
+    ]
+
+
+# ---------- 4. mcp_server.py：Host-LLM-First 完整工具集 ----------
+
+def test_mcp_stage_diamond_gate_confirm_and_auto_export_ics(isolated_mcp):
+    cfg, tmp_path = isolated_mcp
+
+    cats = mcp_server.list_categories()
+    assert len(cats) == 5
+
+    # 1) 缺結束時間 -> needs_info，不碰 event 表
+    missing_end = mcp_server.stage_event_draft(
+        title="看牙醫",
+        date="2026-11-27",
+        start_time="14:00",
+        category="醫療與重要事項",
+    )
+    assert missing_end["status"] == "needs_info"
+    assert missing_end["ready"] is False
+    assert "幾點結束" in missing_end["question"]
+    assert mcp_server.list_events(days=365)["count"] == 0
+
+    with pytest.raises(ValueError):
+        mcp_server.confirm_event_draft(missing_end["job_id"])
+
+    # 2) end <= start -> needs_info
+    bad_range = mcp_server.stage_event_draft(
+        title="夜唱",
+        date="2026-11-27",
+        start_time="23:00",
+        end_time="01:00",
+    )
+    assert bad_range["status"] == "needs_info" and bad_range["ready"] is False
+
+    # 3) 補齊欄位 -> draft（仍未寫入 event 表）
+    tomorrow = (datetime.now(cfg.tz) + timedelta(days=1)).strftime("%Y-%m-%d")
+    staged = mcp_server.stage_event_draft(
+        title="看牙醫",
+        date=tomorrow,
+        start_time="14:00",
+        end_time="15:30",
+        category="醫療與重要事項",
+        location="微笑牙醫診所",
+        pinned=True,
+        energy_level="high",
+    )
+    assert staged["status"] == "draft" and staged["ready"] is True
+    assert staged["candidate"]["pinned"] is True
+    assert staged["candidate"]["energy_level"] == "high"
+    assert mcp_server.list_events(days=7)["count"] == 0
+
+    # 4) confirm_event_draft -> 寫入 event + event_meta + 自動輸出 calendar.ics
+    confirmed = mcp_server.confirm_event_draft(staged["job_id"])
+    assert confirmed["status"] == "confirmed"
+    assert confirmed["title"] == "看牙醫"
+    assert confirmed["pinned"] is True
+    assert confirmed["energy_level"] == "high"
+    ics_file = tmp_path / "calendar.ics"
+    assert confirmed["ics_path"] == str(ics_file)
+    assert ics_file.exists() and "看牙醫" in ics_file.read_text(encoding="utf-8")
+
+    # 重複 confirm 必須失敗
+    with pytest.raises(ValueError):
+        mcp_server.confirm_event_draft(staged["job_id"])
+    with pytest.raises(KeyError):
+        mcp_server.confirm_event_draft(99999)
+
+    # 5) 舊工具 draft_event 在零金鑰模式下優雅引導使用 stage_event_draft
+    fallback = mcp_server.draft_event("明天下午三點開會")
+    assert fallback["status"] == "use_stage_event_draft" and fallback["ready"] is False
+
+
+def test_mcp_event_crud_pin_list_and_todos(isolated_mcp):
+    cfg, tmp_path = isolated_mcp
+    now = datetime.now(cfg.tz)
+    tomorrow = (now + timedelta(days=1)).strftime("%Y-%m-%d")
+
+    draft = mcp_server.stage_event_draft(
+        title="產品評審",
+        date=tomorrow,
+        start_time="10:00",
+        end_time="11:30",
+        category="工作",
+        location="會議室 A",
+        energy_level="medium",
+    )
+    ev_res = mcp_server.confirm_event_draft(draft["job_id"])
+    eid = ev_res["event_id"]
+
+    # 插入一筆已結束的過去行程，驗證 include_past_hours
+    conn = connect(cfg.db_path)
+    with conn:
+        past_id = repo.insert_event(
+            conn,
+            category_id=1,
+            title="晨間立會",
+            start_at=now - timedelta(hours=4),
+            end_at=now - timedelta(hours=3),
+        )
+    conn.close()
+
+    upcoming = mcp_server.list_events(days=7)
+    assert [e["id"] for e in upcoming["events"]] == [eid]
+    with_past = mcp_server.list_events(days=7, include_past_hours=6)
+    assert {e["id"] for e in with_past["events"]} == {past_id, eid}
+    filtered = mcp_server.list_events(days=7, category="工作")
+    assert filtered["count"] == 1 and filtered["events"][0]["title"] == "產品評審"
+
+    # free_busy 不外流名稱
+    fb = mcp_server.free_busy(days=3)
+    assert "產品評審" not in fb and "忙" in fb
+
+    # update_event & pin_event
+    new_start = (now + timedelta(days=1)).replace(hour=13, minute=0, second=0, microsecond=0)
+    new_end = new_start + timedelta(hours=2)
+    upd = mcp_server.update_event(
+        eid,
+        title="產品評審（改期）",
+        start_iso=new_start.isoformat(),
+        end_iso=new_end.isoformat(),
+        energy_level="high",
+    )
+    assert upd["updated"] is True
+    assert upd["title"] == "產品評審（改期）"
+    assert upd["energy_level"] == "high"
+    assert (tmp_path / "calendar.ics").exists()
+
+    pinned = mcp_server.pin_event(eid, pinned=True)
+    assert pinned["pinned"] is True
+
+    # delete_event
+    deleted = mcp_server.delete_event(eid)
+    assert deleted["deleted"] == eid
+    assert mcp_server.list_events(days=7)["count"] == 0
+
+    # manage_todos CRUD
+    t_add = mcp_server.manage_todos(
+        action="add",
+        title="繳交電費",
+        category="個人與生活",
+        remind_iso=(now + timedelta(days=1)).isoformat(),
+    )
+    tid = t_add["todo_id"]
+    t_list = mcp_server.manage_todos(action="list")
+    assert t_list["count"] == 1 and t_list["todos"][0]["done"] is False
+
+    t_done = mcp_server.manage_todos(action="complete", todo_id=tid)
+    assert t_done["done"] is True
+    t_del = mcp_server.manage_todos(action="delete", todo_id=tid)
+    assert t_del["deleted"] == tid
+    assert mcp_server.manage_todos(action="list")["count"] == 0
+
+
+def test_mcp_import_and_export_ics_idempotent_and_webcal(isolated_mcp, monkeypatch):
+    cfg, tmp_path = isolated_mcp
+    tomorrow = (datetime.now(cfg.tz) + timedelta(days=1)).strftime("%Y%m%d")
+    ics_payload = (
+        "BEGIN:VCALENDAR\r\n"
+        "VERSION:2.0\r\n"
+        "PRODID:-//Test//EN\r\n"
+        "BEGIN:VEVENT\r\n"
+        "UID:course-101@uni.edu\r\n"
+        f"DTSTART;TZID=Asia/Taipei:{tomorrow}T090000\r\n"
+        f"DTEND;TZID=Asia/Taipei:{tomorrow}T110000\r\n"
+        "SUMMARY:演算法課程\r\n"
+        "LOCATION:工學館 301\r\n"
+        "END:VEVENT\r\n"
+        "END:VCALENDAR\r\n"
+    ).encode("utf-8")
+
+    local_ics = tmp_path / "courses.ics"
+    local_ics.write_bytes(ics_payload)
+
+    res1 = mcp_server.import_ics(str(local_ics), category="固定課表與會議")
+    assert res1["imported_count"] == 1
+    assert res1["kind"] == "ics_file"
+    assert Path(res1["ics_path"]).exists()
+
+    # 重複匯入相同來源應冪等更新，不重複建立
+    res2 = mcp_server.import_ics(str(local_ics), category="固定課表與會議")
+    assert res2["source_id"] == res1["source_id"]
+    assert mcp_server.list_events(days=7)["count"] == 1
+
+    # 測試 webcal:// 轉 https:// 訂閱匯入
+    requested_urls: list[str] = []
+
+    def fake_get(url, timeout=15.0, follow_redirects=True):
+        requested_urls.append(url)
+        webcal_bytes = (
+            ics_payload.decode("utf-8")
+            .replace("course-101@uni.edu", "sub-202@uni.edu")
+            .replace("演算法課程", "系務會議")
+            .encode("utf-8")
+        )
+        return httpx.Response(200, request=httpx.Request("GET", url), content=webcal_bytes)
+
+    monkeypatch.setattr(httpx, "get", fake_get)
+    res_webcal = mcp_server.import_ics("webcal://example.com/cal.ics")
+    assert requested_urls == ["https://example.com/cal.ics"]
+    assert res_webcal["kind"] == "ics_url"
+    assert mcp_server.list_events(days=7)["count"] == 2
+
+    # export_ics_file 預設路徑與隱私模式
+    exp_default = mcp_server.export_ics_file()
+    assert exp_default["output_path"] == str(tmp_path / "calendar.ics")
+    parsed_cal = Calendar.from_ical(Path(exp_default["output_path"]).read_bytes())
+    assert any(c.name == "VEVENT" for c in parsed_cal.subcomponents)
+
+    priv_path = tmp_path / "privacy.ics"
+    mcp_server.export_ics_file(output_path=str(priv_path), privacy_mode=True)
+    priv_text = priv_path.read_text(encoding="utf-8")
+    assert "演算法課程" not in priv_text and "忙" in priv_text
+
+
+def test_mcp_wbs_health_memory_cpsat_and_snapshot_flow(isolated_mcp):
+    cfg, tmp_path = isolated_mcp
+    now = datetime.now(cfg.tz)
+    dl_iso = (now + timedelta(days=2)).replace(hour=22, minute=0, second=0, microsecond=0).isoformat()
+
+    # 1) 儲存 chronotype 記憶（偵測 morning）
+    mem_save = mcp_server.memory_recall_and_save(
+        action="save",
+        query_or_content="我是早鳥型，早上九點到十二點專注力最高",
+        namespace="preferences",
+        key="chronotype",
+    )
+    assert mem_save["saved"]["metadata"]["chronotype"] == "morning"
+
+    mem_night = mcp_server.memory_recall_and_save(
+        action="save",
+        query_or_content="night owl 深夜專注",
+        namespace="preferences",
+        key="chronotype",
+    )
+    assert mem_night["saved"]["metadata"]["chronotype"] == "night"
+
+    mem_rec = mcp_server.memory_recall_and_save(action="recall", query_or_content="night", namespace="preferences")
+    assert len(mem_rec["items"]) >= 1
+
+    # 2) context_sync 口頭回報睡眠與主觀精力
+    ctx_res = mcp_server.context_sync(sync_external=False, sleep_hours=4.8, subjective_energy=2)
+    assert ctx_res["recorded_health"]["sleep_hours"] == 4.8
+    assert ctx_res["energy_curve"]["fatigue_level"] == "high"
+    assert ctx_res["energy_curve"]["recovery_break_minutes"] == 20
+    assert ctx_res["habit_profile"]["chronotype"] == "night"
+
+    # 3) 建立結構化 WBS 專案並完成其中一項以校準工時
+    wbs_res = mcp_server.create_project_wbs(
+        project_name="專題開發",
+        goal_text="完成 MCP 插件",
+        deadline_iso=dl_iso,
+        tasks=[
+            {"title": "架構設計", "estimated_minutes": 60, "energy_level": "high", "priority": 5},
+            {"title": "核心實作", "estimated_minutes": 90, "energy_level": "high", "priority": 5, "depends_on_index": 0},
+            {"title": "整合測試", "estimated_minutes": 45, "energy_level": "medium", "priority": 4, "depends_on_index": 1},
+        ],
+    )
+    assert len(wbs_res["task_ids"]) == 3
+
+    # fallback 無 tasks 走通用拆解
+    wbs_fallback = mcp_server.create_project_wbs(project_name="日常整理", goal_text="年度報稅")
+    assert len(wbs_fallback["task_ids"]) == 4
+
+    # 完成任務 0 並記錄實際工時（90 / 60 = 1.5x）
+    comp = mcp_server.complete_project_task(wbs_res["task_ids"][0], actual_minutes=90)
+    assert comp["status"] == "done"
+    assert comp["habit_distilled"]["duration_multiplier"] == 1.5
+
+    # 4) CP-SAT 聯合排程 + 自動匯出 ICS + 快照列表與還原
+    solved = mcp_server.solve_schedule_cpsat(horizon_days=3, apply=True)
+    assert solved["solved"] is True and solved["guard_passed"] is True
+    assert solved["snapshot_id"] is not None
+    assert solved["ics_path"] == str(tmp_path / "calendar.ics")
+    assert Path(solved["ics_path"]).exists()
+
+    snaps = mcp_server.list_snapshots(limit=5)
+    assert len(snaps) >= 1 and snaps[0]["id"] == solved["snapshot_id"]
+
+    restored = mcp_server.snapshot_restore(solved["snapshot_id"])
+    assert restored["undo_to"] is not None
+    assert restored["ics_path"] == str(tmp_path / "calendar.ics")
+
+
+def test_mcp_stdio_roundtrip(tmp_path):
+    """實際透過 MCP stdio 子程序驗證 timeagent-mcp 工具註冊與零金鑰操作流程。"""
+    backend_dir = Path(__file__).resolve().parent.parent
+    env = {
+        **os.environ,
+        "TP_DATA_DIR": str(tmp_path),
+        "TP_DB_PATH": str(tmp_path / "stdio.db"),
+        "TP_MEMORY_DIR": str(tmp_path / "memory"),
+        "TP_MEMORY_PROVIDER": "lite",
+    }
+    params = StdioServerParameters(
+        command=sys.executable,
+        args=["-m", "app.mcp_server"],
+        cwd=str(backend_dir),
+        env=env,
+    )
+
+    async def _run():
+        async with stdio_client(params) as (read, write):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
+                tools_resp = await session.list_tools()
+                tool_names = {t.name for t in tools_resp.tools}
+                expected = {
+                    "list_categories",
+                    "list_events",
+                    "free_busy",
+                    "stage_event_draft",
+                    "confirm_event_draft",
+                    "draft_event",
+                    "update_event",
+                    "delete_event",
+                    "pin_event",
+                    "manage_todos",
+                    "import_ics",
+                    "export_ics_file",
+                    "list_projects_and_tasks",
+                    "create_project_wbs",
+                    "complete_project_task",
+                    "solve_schedule_cpsat",
+                    "list_snapshots",
+                    "snapshot_restore",
+                    "context_sync",
+                    "memory_recall_and_save",
+                }
+                assert expected <= tool_names
+
+                cat_res = await session.call_tool("list_categories", {})
+                assert not cat_res.is_error
+                assert "工作" in str(cat_res.content)
+
+                gate_res = await session.call_tool(
+                    "stage_event_draft",
+                    {"title": "牙醫複診", "date": "2026-11-28", "start_time": "15:00"},
+                )
+                assert not gate_res.is_error
+                assert "needs_info" in str(gate_res.content)
+
+                tomorrow = (datetime.now(TZ) + timedelta(days=1)).strftime("%Y-%m-%d")
+                draft_res = await session.call_tool(
+                    "stage_event_draft",
+                    {
+                        "title": "牙醫複診",
+                        "date": tomorrow,
+                        "start_time": "15:00",
+                        "end_time": "16:00",
+                        "category": "醫療與重要事項",
+                    },
+                )
+                assert not draft_res.is_error
+                draft_data = json.loads(draft_res.content[0].text)
+                assert draft_data["status"] == "draft"
+
+                conf_res = await session.call_tool("confirm_event_draft", {"job_id": draft_data["job_id"]})
+                assert not conf_res.is_error
+                conf_data = json.loads(conf_res.content[0].text)
+                assert conf_data["status"] == "confirmed"
+                assert (tmp_path / "calendar.ics").exists()
+
+    asyncio.run(_run())

@@ -18,7 +18,20 @@ dependencies = [
     "mcp>=1.2",
     "pillow>=11.0",
     "tzdata",
+    "click>=8.1",
+    "python-dotenv>=1.0",
 ]
+
+[project.scripts]
+timeagent = "app.cli:cli"
+timeagent-mcp = "app.mcp_server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
 
 [dependency-groups]
 dev = ["pytest>=8"]
