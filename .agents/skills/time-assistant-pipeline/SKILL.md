@@ -37,6 +37,7 @@ metadata:
 ## Step 5｜確定性 CP-SAT 求解與戰情回報
 - 任何排程最佳化或衝突重排都必須呼叫 `solve_schedule_cpsat(horizon_days=3, apply=True)`（或依需求調整 `horizon_days`）。
 - 確認回傳 `guard_passed == True`（釘選與未授權重排類別不動、排不下僅標記 `conflict` 絕不刪除）。
+- 呈現行程與重排時間時，**一律直接採用工具回傳的 `start_local` / `end_local`（含本地日期與星期）**，不可自行心算轉換 UTC 時區。
 - 以乾淨的 Markdown 呈現：
   1. **移動前後對照表**（事件名稱、原時段 → 新時段、衝突保留清單）。
   2. **專案連鎖風險預警**（若 `risk_alerts` 非空）。

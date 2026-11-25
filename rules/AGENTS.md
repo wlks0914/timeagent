@@ -13,3 +13,4 @@
 4. **隱私與零刪除保護**：
    - 對外分享空檔時僅呼叫 `free_busy(days)`，不得外洩行程名稱、醫療細節或地點。
    - 執行 `solve_schedule_cpsat` 後需確認 `guard_passed == True`，並附上移動前後對照表、`risk_alerts`、可撤銷的 `snapshot_id` 與同步後的 `.ics` 路徑。
+   - 呈現任何行程或排程時間時，**一律直接使用工具回傳的 `start_local` / `end_local`（或含本地時區的 `start_iso`）**，嚴禁自行對 `+00:00` UTC 字串心算時差以免跨日出錯。

@@ -28,7 +28,7 @@ metadata:
 ## Phase 3｜聯合求解、連鎖風險審查與工時回饋（Reviewer）
 1. 呼叫 `solve_schedule_cpsat(horizon_days=3, apply=True)`（若截止日在較後天數，可適當調大 `horizon_days`，例如 `7`）將 WBS 子任務與個人既定行事曆在同一個時間軸聯合求解。
 2. 以清楚的 Markdown 呈現：
-   - **已排定任務時程表**（子任務名稱、預估/校準工時、精力配對、排定時段、相依順序）。
+   - **已排定任務時程表**（子任務名稱、預估/校準工時、精力配對、排定時段、相依順序）。呈現時段一律直接採用 `scheduled_tasks` 內的 `start_local` / `end_local`（不可自行心算轉換 UTC）。
    - **連鎖風險預警（`risk_alerts`）**：若非空，依嚴重度列出受阻的關鍵任務、實際瓶頸原因（例如：低睡眠高疲勞緩衝、天候／路況延誤、固定課表佔滿黃金時段）、受波及的下游任務鏈（`downstream_impacted`），以及具體處置方案（拆小大任務、調整非關鍵行程優先級或延長截止期限）。
    - **快照與行事曆同步**：提供 `snapshot_id`（可透過 `snapshot_restore` 一鍵復原）與 `ics_path`。
 3. 提醒使用者在每個子任務完成後，直接口頭回報實際花費時間，由 Agent 呼叫 `complete_project_task(task_id, actual_minutes)` 讓未來工時預測越來越準確。

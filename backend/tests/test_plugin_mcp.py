@@ -449,9 +449,19 @@ def test_mcp_wbs_health_memory_cpsat_and_snapshot_flow(isolated_mcp):
     # 4) CP-SAT 聯合排程 + 自動匯出 ICS + 快照列表與還原
     solved = mcp_server.solve_schedule_cpsat(horizon_days=3, apply=True)
     assert solved["solved"] is True and solved["guard_passed"] is True
+    assert solved["timezone"] == "Asia/Taipei"
     assert solved["snapshot_id"] is not None
     assert solved["ics_path"] == str(tmp_path / "calendar.ics")
     assert Path(solved["ics_path"]).exists()
+
+    scheduled_items = [t for t in solved["scheduled_tasks"] if t["status"] == "scheduled"]
+    assert scheduled_items
+    assert scheduled_items[0]["start_local"] and "(週" in scheduled_items[0]["start_local"]
+    assert scheduled_items[0]["start_iso"].endswith("+08:00")
+
+    projects = mcp_server.list_projects_and_tasks()
+    done_tasks = [t for p in projects for t in p["tasks"] if t.get("scheduled_start")]
+    assert done_tasks and "(週" in done_tasks[0]["scheduled_start_local"]
 
     snaps = mcp_server.list_snapshots(limit=5)
     assert len(snaps) >= 1 and snaps[0]["id"] == solved["snapshot_id"]

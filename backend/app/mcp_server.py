@@ -135,6 +135,63 @@ def _resolve_category(
     raise ValueError(f"找不到分類「{category_name}」，目前可用分類：{', '.join(available)}")
 
 
+_WEEKDAYS = "一二三四五六日"
+
+
+def _local_dt_pair(iso_or_dt: str | datetime | None, tz: tzinfo) -> tuple[str | None, str | None]:
+    if not iso_or_dt:
+        return None, None
+    dt = repo.from_db(iso_or_dt) if isinstance(iso_or_dt, str) else iso_or_dt
+    local_dt = dt.astimezone(tz)
+    return f"{local_dt:%Y-%m-%d %H:%M} (週{_WEEKDAYS[local_dt.weekday()]})", local_dt.isoformat()
+
+
+def _enrich_solve_result_tz(res: dict[str, Any], tz: tzinfo, tz_name: str) -> dict[str, Any]:
+    """補充本地時區顯示欄位（start_local / end_local / start_iso），避免宿主 LLM 心算 UTC 跨日出錯。"""
+    moves_out = []
+    for m in res.get("moves") or []:
+        os_loc, os_iso = _local_dt_pair(m.get("old_start"), tz)
+        oe_loc, oe_iso = _local_dt_pair(m.get("old_end"), tz)
+        ns_loc, ns_iso = _local_dt_pair(m.get("new_start"), tz)
+        ne_loc, ne_iso = _local_dt_pair(m.get("new_end"), tz)
+        moves_out.append(
+            m
+            | {
+                "old_start_local": os_loc,
+                "old_end_local": oe_loc,
+                "new_start_local": ns_loc,
+                "new_end_local": ne_loc,
+                "old_start_iso": os_iso,
+                "old_end_iso": oe_iso,
+                "new_start_iso": ns_iso,
+                "new_end_iso": ne_iso,
+            }
+        )
+
+    tasks_out = []
+    for t in res.get("scheduled_tasks") or []:
+        s_loc, s_iso = _local_dt_pair(t.get("start_at"), tz)
+        e_loc, e_iso = _local_dt_pair(t.get("end_at"), tz)
+        tasks_out.append(
+            t | {"start_local": s_loc, "end_local": e_loc, "start_iso": s_iso, "end_iso": e_iso}
+        )
+
+    events_out = []
+    for ev in res.get("after_events") or []:
+        s_loc, s_iso = _local_dt_pair(ev.get("start_at"), tz)
+        e_loc, e_iso = _local_dt_pair(ev.get("end_at"), tz)
+        events_out.append(
+            ev | {"start_local": s_loc, "end_local": e_loc, "start_iso": s_iso, "end_iso": e_iso}
+        )
+
+    return res | {
+        "timezone": tz_name,
+        "moves": moves_out,
+        "scheduled_tasks": tasks_out,
+        "after_events": events_out,
+    }
+
+
 def _load_energy_map(conn: sqlite3.Connection) -> dict[int, str]:
     rows = conn.execute("SELECT event_id, energy_level FROM event_meta").fetchall()
     return {int(r["event_id"]): str(r["energy_level"]) for r in rows}
@@ -148,8 +205,8 @@ def _format_event(ev: Event, cats: dict[int, Category], energy_map: dict[int, st
         "title": ev.title,
         "category": cats[ev.category_id].name if ev.category_id in cats else "未分類",
         "location": ev.location,
-        "start_local": st_local.strftime("%Y-%m-%d %H:%M"),
-        "end_local": en_local.strftime("%Y-%m-%d %H:%M"),
+        "start_local": f"{st_local:%Y-%m-%d %H:%M} (週{_WEEKDAYS[st_local.weekday()]})",
+        "end_local": f"{en_local:%Y-%m-%d %H:%M} (週{_WEEKDAYS[en_local.weekday()]})",
         "start_iso": st_local.isoformat(),
         "end_iso": en_local.isoformat(),
         "pinned": bool(ev.pinned),
@@ -176,7 +233,7 @@ def _detect_chronotype(text: str) -> str:
 
 @mcp.tool()
 def list_categories() -> list[dict[str, Any]]:
-    """列出目前所有行程分類（含顏色、是否整類釘選、是否允許重排）。"""
+    """列出目前所有行程分類（含顏色、是否整類釘選、是否允許重排）。[list calendar categories]"""
     conn = _open_conn()
     try:
         return ensure_default_categories(conn)
@@ -190,7 +247,7 @@ def list_events(
     category: str | None = None,
     include_past_hours: int = 0,
 ) -> dict[str, Any]:
-    """查詢指定天數內的行程清單，時間已轉換為使用者本地時區。"""
+    """查詢指定天數內的行程清單，時間已轉換為使用者本地時區。[list calendar events schedule agenda this week]"""
     conn = _open_conn()
     try:
         cfg = _settings()
@@ -227,7 +284,7 @@ def list_events(
 
 @mcp.tool()
 def free_busy(days: int = 7) -> str:
-    """未來幾天的空／忙清單（不含任何行程名稱），可以直接轉給問你有沒有空的人。"""
+    """未來幾天的空／忙清單（不含任何行程名稱），可以直接轉給問你有沒有空的人。[free busy availability open slots]"""
     conn = _open_conn()
     try:
         cfg = _settings()
@@ -250,7 +307,7 @@ def stage_event_draft(
     pinned: bool = False,
     energy_level: str = "medium",
 ) -> dict[str, Any]:
-    """零金鑰結構化行程草稿驗證閘門：缺少日期/開始/結束時間時回傳 needs_info 問題，完整才回傳 draft 供使用者確認。"""
+    """零金鑰結構化行程草稿驗證閘門：缺少日期/開始/結束時間時回傳 needs_info 問題，完整才回傳 draft 供使用者確認。[stage add create event draft]"""
     conn = _open_conn()
     try:
         cfg = _settings()
@@ -319,7 +376,7 @@ def stage_event_draft(
 
 @mcp.tool()
 def confirm_event_draft(job_id: int) -> dict[str, Any]:
-    """確認並正式寫入已通過檢查的行程草稿（必須先取得使用者同意），並自動匯出 calendar.ics。"""
+    """確認並正式寫入已通過檢查的行程草稿（必須先取得使用者同意），並自動匯出 calendar.ics。[confirm save staged event draft]"""
     conn = _open_conn()
     try:
         cfg = _settings()
@@ -420,7 +477,7 @@ def update_event(
     pinned: bool | None = None,
     energy_level: str | None = None,
 ) -> dict[str, Any]:
-    """修改既有行程的標題、時間、地點、分類、釘選狀態或精力需求，並同步更新 calendar.ics。"""
+    """修改既有行程的標題、時間、地點、分類、釘選狀態或精力需求，並同步更新 calendar.ics。[update edit modify calendar event]"""
     conn = _open_conn()
     try:
         cfg = _settings()
@@ -490,7 +547,7 @@ def update_event(
 
 @mcp.tool()
 def delete_event(event_id: int) -> dict[str, Any]:
-    """依使用者明確指示刪除指定行程（系統重排絕不會主動呼叫此工具），並更新 calendar.ics。"""
+    """依使用者明確指示刪除指定行程（系統重排絕不會主動呼叫此工具），並更新 calendar.ics。[delete remove calendar event]"""
     conn = _open_conn()
     try:
         row = conn.execute("SELECT id, title FROM event WHERE id = ?", (event_id,)).fetchone()
@@ -506,7 +563,7 @@ def delete_event(event_id: int) -> dict[str, Any]:
 
 @mcp.tool()
 def pin_event(event_id: int, pinned: bool = True) -> dict[str, Any]:
-    """釘選或取消釘選行程；釘選後的行程在 CP-SAT 動態重排時絕對不會被移動。"""
+    """釘選或取消釘選行程；釘選後的行程在 CP-SAT 動態重排時絕對不會被移動。[pin lock unpin calendar event]"""
     conn = _open_conn()
     try:
         row = conn.execute("SELECT id, title FROM event WHERE id = ?", (event_id,)).fetchone()
@@ -532,7 +589,7 @@ def manage_todos(
     todo_id: int | None = None,
     done: bool | None = None,
 ) -> dict[str, Any]:
-    """管理不佔行事曆時段的待辦事項（支援 list / add / update / complete / delete）。"""
+    """管理不佔行事曆時段的待辦事項（支援 list / add / update / complete / delete）。[manage todos checklist reminders]"""
     conn = _open_conn()
     try:
         cfg = _settings()
@@ -638,7 +695,7 @@ def import_ics(
     days_ahead: int = 30,
     days_back: int = 1,
 ) -> dict[str, Any]:
-    """從本機 .ics 檔案或 http/https/webcal 訂閱網址匯入行程（重複匯入會去重更新）。"""
+    """從本機 .ics 檔案或 http/https/webcal 訂閱網址匯入行程（重複匯入會去重更新）。[import ics calendar file url]"""
     conn = _open_conn()
     try:
         cfg = _settings()
@@ -724,7 +781,7 @@ def export_ics_file(
     days: int = 30,
     privacy_mode: bool = False,
 ) -> dict[str, Any]:
-    """將排程結果匯出成標準 .ics 行事曆檔，可直接訂閱或匯入 Apple／Google 行事曆。"""
+    """將排程結果匯出成標準 .ics 行事曆檔，可直接訂閱或匯入 Apple／Google 行事曆。[export ics calendar file]"""
     conn = _open_conn()
     try:
         cfg = _settings()
@@ -746,10 +803,26 @@ def export_ics_file(
 
 @mcp.tool()
 def list_projects_and_tasks() -> list[dict[str, Any]]:
-    """列出目前所有專案與 WBS 子任務（含工時、精力需求、前置相依性、狀態與排定時段）。"""
+    """列出目前所有專案與 WBS 子任務（含工時、精力需求、前置相依性、狀態與本地時區排定時段）。[list projects wbs subtasks]"""
     conn = _open_conn()
     try:
-        return pm_planner.list_projects_with_tasks(conn)
+        cfg = _settings()
+        projects = pm_planner.list_projects_with_tasks(conn)
+        for p in projects:
+            dl_loc, dl_iso = _local_dt_pair(p.get("deadline_at"), cfg.tz)
+            p["deadline_local"] = dl_loc
+            p["deadline_iso"] = dl_iso
+            for t in p.get("tasks") or []:
+                s_loc, s_iso = _local_dt_pair(t.get("scheduled_start"), cfg.tz)
+                e_loc, e_iso = _local_dt_pair(t.get("scheduled_end"), cfg.tz)
+                tdl_loc, tdl_iso = _local_dt_pair(t.get("deadline_at"), cfg.tz)
+                t["scheduled_start_local"] = s_loc
+                t["scheduled_end_local"] = e_loc
+                t["scheduled_start_iso"] = s_iso
+                t["scheduled_end_iso"] = e_iso
+                t["deadline_local"] = tdl_loc
+                t["deadline_iso"] = tdl_iso
+        return projects
     finally:
         conn.close()
 
@@ -761,7 +834,7 @@ def create_project_wbs(
     deadline_iso: str | None = None,
     tasks: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """建立專案並寫入具先後依賴（DAG）與精力標註的 WBS 子任務（優先支援宿主 Agent 傳入結構化 tasks 陣列）。"""
+    """建立專案並寫入具先後依賴（DAG）與精力標註的 WBS 子任務（優先支援宿主 Agent 傳入結構化 tasks 陣列）。[create project wbs subtasks dag]"""
     conn = _open_conn()
     try:
         cfg = _settings()
@@ -804,7 +877,7 @@ def create_project_wbs(
 
 @mcp.tool()
 def complete_project_task(task_id: int, actual_minutes: int | None = None) -> dict[str, Any]:
-    """將專案子任務標記為完成，並依實際耗時更新個人習慣工時校準係數（只產建議，不擅改未完成任務設定）。"""
+    """將專案子任務標記為完成，並依實際耗時更新個人習慣工時校準係數（只產建議，不擅改未完成任務設定）。[complete finish project task actual minutes]"""
     conn = _open_conn()
     try:
         row = conn.execute("SELECT * FROM project_task WHERE id = ?", (task_id,)).fetchone()
@@ -842,7 +915,7 @@ def complete_project_task(task_id: int, actual_minutes: int | None = None) -> di
 
 @mcp.tool()
 def solve_schedule_cpsat(horizon_days: int = 3, apply: bool = True) -> dict[str, Any]:
-    """執行確定性情境感知 CP-SAT 排程：融合天氣、Google 路況、健康精力、習慣工時與 PM 相依任務，保證 0 刪除並產生連鎖風險預警。"""
+    """執行確定性情境感知 CP-SAT 排程：融合天氣、Google 路況、健康精力、習慣工時與 PM 相依任務，保證 0 刪除並產生連鎖風險預警與本地時區時段。[solve schedule cpsat optimize reschedule]"""
     conn = _open_conn()
     try:
         cfg = _settings()
@@ -857,14 +930,15 @@ def solve_schedule_cpsat(horizon_days: int = 3, apply: bool = True) -> dict[str,
             apply=apply,
         )
         ics_path = _auto_export_ics(conn) if apply else None
-        return res | {"ics_path": ics_path}
+        enriched = _enrich_solve_result_tz(res, cfg.tz, cfg.timezone)
+        return enriched | {"ics_path": ics_path}
     finally:
         conn.close()
 
 
 @mcp.tool()
 def list_snapshots(limit: int = 10) -> list[dict[str, Any]]:
-    """列出最近的 Git 式排程快照（可供 snapshot_restore 一鍵回復）。"""
+    """列出最近的 Git 式排程快照（可供 snapshot_restore 一鍵回復）。[list schedule snapshots history]"""
     conn = _open_conn()
     try:
         capped = max(1, min(100, int(limit)))
@@ -879,7 +953,7 @@ def list_snapshots(limit: int = 10) -> list[dict[str, Any]]:
 
 @mcp.tool()
 def snapshot_restore(snapshot_id: int) -> dict[str, Any]:
-    """將行程恢復到指定 Git 式快照版本（不刪除快照後新增的行程，並回傳 undo_to 可隨時撤銷）。"""
+    """將行程恢復到指定 Git 式快照版本（不刪除快照後新增的行程，並回傳 undo_to 可隨時撤銷）。[restore rollback undo schedule snapshot]"""
     conn = _open_conn()
     try:
         res = snapshot.restore(conn, snapshot_id)
@@ -895,7 +969,7 @@ def context_sync(
     sleep_hours: float | None = None,
     subjective_energy: int | None = None,
 ) -> dict[str, Any]:
-    """取得或更新目前天氣、路況、健康精力曲線與習慣係數（支援口頭回報 sleep_hours 與 subjective_energy）。"""
+    """取得或更新目前天氣、路況、健康精力曲線與習慣係數（支援口頭回報 sleep_hours 與 subjective_energy）。[sync context weather traffic health sleep energy]"""
     conn = _open_conn()
     try:
         cfg = _settings()
@@ -938,7 +1012,7 @@ def memory_recall_and_save(
     namespace: str = "preferences",
     key: str = "note",
 ) -> dict[str, Any]:
-    """存取可插拔記憶系統（recall 查詢偏好與習慣；save 儲存使用者作息偏好或專案脈絡）。"""
+    """存取可插拔記憶系統（recall 查詢偏好與習慣；save 儲存使用者作息偏好或專案脈絡）。[memory recall save preferences habits chronotype]"""
     conn = _open_conn()
     try:
         cfg = _settings()
