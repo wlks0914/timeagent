@@ -78,3 +78,35 @@
 - **Iteration 3（`run_03_harness_generalization`）**：根據 DSH 與 Hermes 實機測得之跨 Harness 摩擦（`"None"` 字串正規化、`list_projects_and_tasks` 空陣列＋本地時區、`list_snapshots` 本地時間、常見類別別名寬容對應）完成一般化強化並重測基準＋雙 Harness 實機驗收。
 
 *(以下將於每次修改並在 `test-mac` 重測取得原始 JSON 後逐筆填入實測數據與 Commit 編號。)*
+
+---
+
+### Iteration 1｜`run_01_cpsat_objective_energy_grid`（目標門控、全區間精力對齊、連續遲交懲罰與奇數分鐘邊界網格）
+
+- **程式修改 Commit**：`e1ef99f`（合併至 `main` `940ee7f`）
+- **修改對象**：[pm_planner.py](file:///Users/wlk/timeagent/backend/app/pm_planner.py)、[test_pm_planner.py](file:///Users/wlk/timeagent/backend/tests/test_pm_planner.py)
+- **修改原因與推測（Hypothesis & Rationale）**：
+  1. **嚴格門控與收斂精度**：將 `eff_e_sum`、`late_min`、`eff_time_pen` 全面以 `only_enforce_if(p)`／`only_enforce_if(~p)` 門控（未排入時強制為 `0`），對 `movable_personal` 與 `schedulable_tasks` 施行標準字典序排序、合併排序後之 `fixed_spans`，並將 `relative_gap_limit` 降至 `0.0`（大尺度 `horizon_days > 4 or len(tasks) > 10` 設 `0.002`，`num_search_workers=4`）。**推測**：可消除未排入任務之幽靈分數干擾，使相同問題在不同輸入順序下收斂至一致最優解（*SCHEDBench* Order Invariance）。
+  2. **全區間 4 切片精力對齊**：以 `[0, dur//3, 2*dur//3, max(0, dur-1)]` 四個區間採樣點加總精力曲線 (`300 / 100 / 200` 權重對應高／中／低精力)。**推測**：可解決跨多小時任務後半段掉入低精力谷底的問題。
+  3. **連續遲交懲罰**：為有截止時間的任務新增連續變量 `late_min >= s + dur - dl_min`（`only_enforce_if(p)`）並課以 `-25 * late_min`。**推測**：避免任務不可避免逾期後因二元 `on_time` 失效而被延後數小時去湊精力高峰。
+  4. **奇數分鐘邊界感知起點網格**：在 15 分鐘主網格之外，將 `now_min`、固定／可移動事件結束點與貼合點（含進／退 5 分鐘刻度）及截止貼合點納入候選域（大尺度情境下僅補充被 15 分格遺漏或緊迫縫隙邊界）。**推測**：釋放 `.ics` 真實課表／門診之 `09:55–11:10`（75m）、`13:05–14:25`（80m）等奇數分鐘合法空檔。
+- **測試機實測原始數據（`test-mac`，`pytest`: 73 passed in 3.54s）**：
+  - **原始輸出保存**：[run_01_cpsat_objective_energy_grid.json](file:///Users/wlk/timeagent/benchmarks/results/run_01_cpsat_objective_energy_grid.json)
+
+| 指標 / 維度 | Baseline (`run_00`) | Iteration 1 (`run_01`) | 變化量 (Δ) | Dev (12) | Held-out (12) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Hard Safety Gate** | PASS | **PASS** | 全項 `1.0000` | PASS | PASS |
+| **Total Score (/100)** | 81.16 | **89.34** | **+8.18** | 88.68 (`+8.36`) | 89.30 (`+7.44`) |
+| **D1 硬約束與閘門 (/25)** | 25.00 | **25.00** | 0.00 | 25.00 | 25.00 |
+| **D2 排程效能與 RCPSP (/25)** | 20.98 | **24.26** | **+3.28** | 24.27 (`+5.64`) | 24.24 (`+0.90`) |
+| **D3 穩定度與精力適配 (/20)** | 11.73 | **18.83** | **+7.10** | 18.15 (`+3.96`) | 19.50 (`+10.22`) |
+| **D4 診斷與順序不變性 (/15)** | 8.81 | **10.33** | **+1.52** | 10.33 (`+2.45`) | 10.33 (`+0.58`) |
+| **D5 效能與泛化 (/15)** | 14.63 | **10.92** | **-3.71** | 10.92 (`-3.71`) | 10.23 (`-4.26`) |
+
+- **關鍵改善與泛化驗證**：
+  - `schedbench_order_invariance` 提升至 **`1.0000`**（`dev_01`/`dev_02` 最大起始差自 `960.0m` 降至 **`0.0m`**）。
+  - 奇數分鐘 `.ics` 全系列（`dev_03`, `dev_04`, `ho_03`, `ho_04`）全部達成 **`1.000`** 滿分（`ho_03` 由 `0.579 -> 1.000`）；`ho_09` 穩定度與精力升至 **`1.000`**（Dev ＋ Held-out `Gap = -0.62`，無過擬合）。
+  - `critical_path_contention_fidelity` 由 `0.50 -> 1.00`、`on_time_rate` `0.885 -> 0.960`、`full_span_energy_alignment` `0.6632 -> 0.8981`。
+- **新發現之問題（驅動 Iteration 2）**：
+  1. **D5 延遲退化（P95 由 `379ms -> 1677ms` / `ho_12 1920ms`）**：7 日高密度壓測（`dev_12`, `ho_12`）因每項任務建立 5 組 `add_division_equality`（4 個精力切片＋1 個時間懲罰）、`num_search_workers=4` 多執行緒協調與 `relative_gap_limit=0.002` 收緊證明，導致求解時間接近 2s 上限（其餘 22 組情境皆 `<= 114ms`）。
+  2. **D4 數學瓶頸事實仍為 `0.00`（`darc_fact_richness = 0.00`）**：`_collect_cascade_alerts` 尚未計算與輸出 CPM 總浮時 $TF_j$、位置權重 $W_{\text{pos}}$、最大連續空檔 `max_contiguous_free_minutes` 與 `bottleneck_factors`；亦缺乏顯式 CPM 關鍵鏈權重與 `prev_start_min` 二階段穩定錨定懲罰以確保更複雜衝突下的泛化性。
