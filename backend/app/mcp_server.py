@@ -51,6 +51,48 @@ mcp = MCPServer(
 
 _DEFAULT_CATEGORY_MAP = {c["name"]: c for c in DEFAULT_CATEGORIES}
 
+_NULL_LIKE_STRINGS = {"none", "null", "n/a", "nil", "undefined"}
+
+_CATEGORY_ALIASES: dict[str, str] = {
+    "醫療": "醫療與重要事項",
+    "看病": "醫療與重要事項",
+    "回診": "醫療與重要事項",
+    "看診": "醫療與重要事項",
+    "健康": "醫療與重要事項",
+    "medical": "醫療與重要事項",
+    "課表": "固定課表與會議",
+    "上課": "固定課表與會議",
+    "課程": "固定課表與會議",
+    "會議": "固定課表與會議",
+    "開會": "固定課表與會議",
+    "class": "固定課表與會議",
+    "meeting": "固定課表與會議",
+    "專案": "學習與專案",
+    "學習": "學習與專案",
+    "讀書": "學習與專案",
+    "作業": "學習與專案",
+    "project": "學習與專案",
+    "study": "學習與專案",
+    "生活": "個人與生活",
+    "個人": "個人與生活",
+    "休閒": "個人與生活",
+    "私人": "個人與生活",
+    "personal": "個人與生活",
+    "life": "個人與生活",
+    "上班": "工作",
+    "辦公": "工作",
+    "work": "工作",
+}
+
+
+def _clean_optional_str(val: str | None) -> str | None:
+    if val is None:
+        return None
+    s = str(val).strip()
+    if not s or s.lower() in _NULL_LIKE_STRINGS:
+        return None
+    return s
+
 
 def _settings():
     if settings is not _initial_settings:
@@ -108,20 +150,23 @@ def _resolve_category(
 ) -> tuple[int, str]:
     name = (category_name or "").strip()
     if name:
-        row = conn.execute("SELECT id, name FROM category WHERE name = ?", (name,)).fetchone()
-        if row:
-            return int(row["id"]), str(row["name"])
-        if name in _DEFAULT_CATEGORY_MAP:
-            spec = _DEFAULT_CATEGORY_MAP[name]
-            with conn:
-                conn.execute(
-                    """INSERT OR IGNORE INTO category (name, color, pinned, allow_reschedule, created_at)
-                       VALUES (?, ?, ?, ?, ?)""",
-                    (spec["name"], spec["color"], int(spec["pinned"]), int(spec["allow_reschedule"]), repo.to_db(repo.now_utc())),
-                )
-            row = conn.execute("SELECT id, name FROM category WHERE name = ?", (name,)).fetchone()
+        for candidate in (name, _CATEGORY_ALIASES.get(name.lower())):
+            if not candidate:
+                continue
+            row = conn.execute("SELECT id, name FROM category WHERE name = ?", (candidate,)).fetchone()
             if row:
                 return int(row["id"]), str(row["name"])
+            if candidate in _DEFAULT_CATEGORY_MAP:
+                spec = _DEFAULT_CATEGORY_MAP[candidate]
+                with conn:
+                    conn.execute(
+                        """INSERT OR IGNORE INTO category (name, color, pinned, allow_reschedule, created_at)
+                           VALUES (?, ?, ?, ?, ?)""",
+                        (spec["name"], spec["color"], int(spec["pinned"]), int(spec["allow_reschedule"]), repo.to_db(repo.now_utc())),
+                    )
+                row = conn.execute("SELECT id, name FROM category WHERE name = ?", (candidate,)).fetchone()
+                if row:
+                    return int(row["id"]), str(row["name"])
 
     if allow_fallback:
         fallback_row = conn.execute("SELECT id, name FROM category WHERE name = '個人與生活'").fetchone()
@@ -258,7 +303,9 @@ def list_events(
         cats = repo.load_categories(conn)
         energy_map = _load_energy_map(conn)
 
-        cat_filter = category.strip() if category and category.strip() else None
+        cat_filter = _clean_optional_str(category)
+        if cat_filter and cat_filter not in {c.name for c in cats.values()}:
+            cat_filter = _CATEGORY_ALIASES.get(cat_filter.lower(), cat_filter)
         formatted = []
         for ev in events:
             item = _format_event(ev, cats, energy_map, cfg.tz)
@@ -273,6 +320,8 @@ def list_events(
                 "start_iso": start.isoformat(),
                 "end_iso": end.isoformat(),
                 "timezone": cfg.timezone,
+                "today": now.strftime("%Y-%m-%d"),
+                "now_local": _local_dt_pair(now, cfg.tz)[0],
                 "days": days,
                 "include_past_hours": include_past_hours,
                 "category": cat_filter,
@@ -312,13 +361,17 @@ def stage_event_draft(
     try:
         cfg = _settings()
         norm_energy = _normalize_energy(energy_level)
-        _, cat_name = _resolve_category(conn, category)
+        _, cat_name = _resolve_category(conn, _clean_optional_str(category) or "個人與生活")
+        clean_date = _clean_optional_str(date)
+        clean_start = _clean_optional_str(start_time)
+        clean_end = _clean_optional_str(end_time)
+        clean_loc = _clean_optional_str(location)
         draft = {
             "title": title,
-            "date": date,
-            "start_time": start_time,
-            "end_time": end_time,
-            "location": location.strip() if isinstance(location, str) and location.strip() else None,
+            "date": clean_date,
+            "start_time": clean_start,
+            "end_time": clean_end,
+            "location": clean_loc,
             "category_guess": cat_name,
             "confidence": 1.0,
             "pinned": bool(pinned),
@@ -327,9 +380,9 @@ def stage_event_draft(
         cand = to_candidate(draft, cfg.tz)
         cand_dict = {
             "title": cand.title,
-            "date": date,
-            "start_time": start_time,
-            "end_time": end_time,
+            "date": clean_date,
+            "start_time": clean_start,
+            "end_time": clean_end,
             "start_iso": cand.start_at.astimezone(cfg.tz).isoformat() if cand.start_at else None,
             "end_iso": cand.end_at.astimezone(cfg.tz).isoformat() if cand.end_at else None,
             "category": cand.category,
@@ -485,30 +538,29 @@ def update_event(
         if not row:
             raise KeyError(f"找不到行程 #{event_id}")
 
-        new_title = row["title"]
-        if title is not None:
-            new_title = title.strip()
-            if not new_title:
-                raise ValueError("行程標題不可為空")
+        clean_title = _clean_optional_str(title)
+        new_title = clean_title if clean_title is not None else row["title"]
 
-        new_start = _parse_iso(start_iso, cfg.tz, "開始時間") if start_iso is not None else repo.from_db(row["start_at"])
-        new_end = _parse_iso(end_iso, cfg.tz, "結束時間") if end_iso is not None else repo.from_db(row["end_at"])
+        clean_start_iso = _clean_optional_str(start_iso)
+        clean_end_iso = _clean_optional_str(end_iso)
+        new_start = _parse_iso(clean_start_iso, cfg.tz, "開始時間") if clean_start_iso is not None else repo.from_db(row["start_at"])
+        new_end = _parse_iso(clean_end_iso, cfg.tz, "結束時間") if clean_end_iso is not None else repo.from_db(row["end_at"])
         if new_end <= new_start:
             raise ValueError("結束時間必須晚於開始時間")
 
-        if location is not None:
-            new_location = location.strip() or None
-        else:
-            new_location = row["location"]
+        clean_loc = _clean_optional_str(location)
+        new_location = clean_loc if clean_loc is not None else row["location"]
 
-        if category is not None:
-            new_category_id, _ = _resolve_category(conn, category)
+        clean_cat = _clean_optional_str(category)
+        if clean_cat is not None:
+            new_category_id, _ = _resolve_category(conn, clean_cat)
         else:
             new_category_id = int(row["category_id"])
 
         new_pinned = int(pinned) if pinned is not None else int(row["pinned"])
-        new_status = "active" if (start_iso is not None or end_iso is not None) else row["status"]
-        norm_energy = _normalize_energy(energy_level) if energy_level is not None else None
+        new_status = "active" if (clean_start_iso is not None or clean_end_iso is not None) else row["status"]
+        clean_energy = _clean_optional_str(energy_level)
+        norm_energy = _normalize_energy(clean_energy) if clean_energy is not None else None
 
         with conn:
             conn.execute(
@@ -842,7 +894,8 @@ def create_project_wbs(
         if not clean_name:
             raise ValueError("project_name 不可為空")
         now = datetime.now(cfg.tz)
-        dl = _parse_iso(deadline_iso, cfg.tz, "專案截止時間") if (deadline_iso and deadline_iso.strip()) else None
+        clean_dl = _clean_optional_str(deadline_iso)
+        dl = _parse_iso(clean_dl, cfg.tz, "專案截止時間") if clean_dl else None
         pid = pm_planner.create_project(conn, clean_name, description=goal_text, deadline_at=dl)
         try:
             if tasks is not None:
@@ -941,12 +994,20 @@ def list_snapshots(limit: int = 10) -> list[dict[str, Any]]:
     """列出最近的 Git 式排程快照（可供 snapshot_restore 一鍵回復）。[list schedule snapshots history]"""
     conn = _open_conn()
     try:
+        cfg = _settings()
         capped = max(1, min(100, int(limit)))
         rows = conn.execute(
             "SELECT id, parent_id, kind, message, restored_from, created_at FROM snapshot ORDER BY id DESC LIMIT ?",
             (capped,),
         ).fetchall()
-        return [dict(r) for r in rows]
+        out: list[dict[str, Any]] = []
+        for r in rows:
+            item = dict(r)
+            c_loc, c_iso = _local_dt_pair(item.get("created_at"), cfg.tz)
+            item["created_local"] = c_loc
+            item["created_iso"] = c_iso
+            out.append(item)
+        return out
     finally:
         conn.close()
 
