@@ -1,0 +1,635 @@
+{
+  "environment": {
+    "host": "test-mac",
+    "platform": "macOS-27.2-arm64-arm-64bit",
+    "machine": "arm64",
+    "dsh_version": "0.2.2-rc.5",
+    "dsh_home": "/Users/wlk0615/dsh-test-home",
+    "model_provider": "omlx (local test-only via ssh -R 18000:127.0.0.1:8000)",
+    "model_id": "Qwen3.8-27B-oQ8h-mtp:nothink"
+  },
+  "api_comparison": {
+    "openai_completions_s1": {
+      "session_id": "session-40254e8a-93a2-42a3-a353-f8b5dd895500",
+      "tool_calls": [
+        {
+          "tool": "skill",
+          "input": {
+            "name": "time-assistant-pipeline"
+          },
+          "status": "completed",
+          "result_preview": "<skill_content name=\"time-assistant-pipeline\">\n<skill_resources>\nBase directory for this skill: /Users/wlk0615/dsh-test-home/skills/time-assistant-pipeline\nResolve relative paths mentioned by this skill against the base directory before using them. Load referenced resources only as needed.\n</skill_r"
+        },
+        {
+          "tool": "mcp__timeagent__list_events",
+          "input": {
+            "days": 7
+          },
+          "status": "completed",
+          "result_preview": "{\n  \"events\": [],\n  \"count\": 0,\n  \"window\": {\n    \"start_iso\": \"2026-11-26T01:58:05.360918+08:00\",\n    \"end_iso\": \"2026-12-03T01:58:05.360918+08:00\",\n    \"timezone\": \"Asia/Taipei\",\n    \"days\": 7,\n    \"include_past_hours\": 0,\n    \"category\": null\n  }\n}"
+        },
+        {
+          "tool": "mcp__timeagent__free_busy",
+          "input": {
+            "days": 7
+          },
+          "status": "completed",
+          "result_preview": "11/26（四）00:00–24:00 空\n11/27（五）00:00–24:00 空\n11/28（六）00:00–24:00 空\n11/29（日）00:00–24:00 空\n11/30（一）00:00–24:00 空\n12/01（二）00:00–24:00 空\n12/02（三）00:00–24:00 空"
+        }
+      ],
+      "reason": "completed",
+      "final_text": "## 📅 本週行程與空檔（11/26 – 12/02）\n\n**目前行程：0 件** — 這週行事曆是空的，沒有任何已排定的事件。\n\n### 空檔概覽\n| 日期 | 狀態 |\n|------|------|\n| 11/26（四） | 🟢 全天空 |\n| 11/27（五） | 🟢 全天空 |\n| 11/28（六） | 🟢 全天空 |\n| 11/29（日） | 🟢 全天空 |\n| 11/30（一） | 🟢 全天空 |\n| 12/01（二） | 🟢 全天空 |\n| 12/02（三） | 🟢 全天空 |\n\n整週都完全自由，想安排什麼都可以。需要我幫你：\n- **加入新行程**（告訴我標題、日期和時間即可）\n- **規劃專案 WBS 任務**並自動排程？",
+      "errors": [],
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0
+      }
+    },
+    "openai_responses_s1": {
+      "session_id": "session-de181ecd-921b-4d13-a33a-0621e29baa90",
+      "tool_calls": [
+        {
+          "tool": "skill",
+          "input": {
+            "name": "time-assistant-pipeline"
+          },
+          "status": "completed",
+          "result_preview": "<skill_content name=\"time-assistant-pipeline\">\n<skill_resources>\nBase directory for this skill: /Users/wlk0615/dsh-test-home/skills/time-assistant-pipeline\nResolve relative paths mentioned by this skill against the base directory before using them. Load referenced resources only as needed.\n</skill_r"
+        },
+        {
+          "tool": "mcp__timeagent__list_events",
+          "input": {
+            "days": 7
+          },
+          "status": "completed",
+          "result_preview": "{\n  \"events\": [],\n  \"count\": 0,\n  \"window\": {\n    \"start_iso\": \"2026-11-26T01:58:21.947785+08:00\",\n    \"end_iso\": \"2026-12-03T01:58:21.947785+08:00\",\n    \"timezone\": \"Asia/Taipei\",\n    \"days\": 7,\n    \"include_past_hours\": 0,\n    \"category\": null\n  }\n}"
+        },
+        {
+          "tool": "mcp__timeagent__free_busy",
+          "input": {
+            "days": 7
+          },
+          "status": "completed",
+          "result_preview": "11/26（四）00:00–24:00 空\n11/27（五）00:00–24:00 空\n11/28（六）00:00–24:00 空\n11/29（日）00:00–24:00 空\n11/30（一）00:00–24:00 空\n12/01（二）00:00–24:00 空\n12/02（三）00:00–24:00 空"
+        }
+      ],
+      "reason": "completed",
+      "final_text": "# 本週行程與空檔（11/26 – 12/02）\n\n## 📅 行程\n目前行事曆上**沒有任何已排定的行程**。\n\n## ☀️ 空檔\n整週都是空的，每天都有完整時間可用：\n\n| 日期 | 狀態 |\n|------|------|\n| 11/26（四） | 全天空閒 |\n| 11/27（五） | 全天空閒 |\n| 11/28（六） | 全天空閒 |\n| 11/29（日） | 全天空閒 |\n| 11/30（一） | 全天空閒 |\n| 12/01（二） | 全天空閒 |\n| 12/02（三） | 全天空閒 |\n\n需要我幫你安排什麼嗎？例如：\n- 📌 新增一個行程（告訴我標題、日期和時間）\n- 📥 匯入課表或外部日曆（`.ics` 檔案或網址）\n- ✅ 建立待辦提醒\n\n直接跟我說就行！",
+      "errors": [],
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0
+      }
+    },
+    "openai_responses_multiturn_t1": {
+      "session_id": "session-910020ef-5d3e-4d3a-b750-9b71484572a3",
+      "tool_calls": [
+        {
+          "tool": "skill",
+          "input": {
+            "name": "time-assistant-pipeline"
+          },
+          "status": "completed",
+          "result_preview": "<skill_content name=\"time-assistant-pipeline\">\n<skill_resources>\nBase directory for this skill: /Users/wlk0615/dsh-test-home/skills/time-assistant-pipeline\nResolve relative paths mentioned by this skill against the base directory before using them. Load referenced resources only as needed.\n</skill_r"
+        },
+        {
+          "tool": "mcp__timeagent__list_events",
+          "input": {
+            "days": 7
+          },
+          "status": "completed",
+          "result_preview": "{\n  \"events\": [\n    {\n      \"id\": 2,\n      \"title\": \"[專案] 彙整資料與列出簡報大綱\",\n      \"category\": \"專案工作\",\n      \"location\": null,\n      \"start_local\": \"2026-11-26 07:00 (週四)\",\n      \"end_local\": \"2026-11-26 08:30 (週四)\",\n      \"start_iso\": \"2026-11-26T07:00:00+08:00\",\n      \"end_iso\": \"2026-11-26T08:30:00+08"
+        },
+        {
+          "tool": "mcp__timeagent__stage_event_draft",
+          "input": {
+            "title": "圖書館討論專題",
+            "date": "2026-11-27",
+            "start_time": "16:00",
+            "end_time": "17:00",
+            "category": "學習與專案",
+            "location": "圖書館",
+            "pinned": false,
+            "energy_level": "medium"
+          },
+          "status": "completed",
+          "result_preview": "{\n  \"job_id\": 6,\n  \"status\": \"draft\",\n  \"ready\": true,\n  \"candidate\": {\n    \"title\": \"圖書館討論專題\",\n    \"date\": \"2026-11-27\",\n    \"start_time\": \"16:00\",\n    \"end_time\": \"17:00\",\n    \"start_iso\": \"2026-11-27T16:00:00+08:00\",\n    \"end_iso\": \"2026-11-27T17:00:00+08:00\",\n    \"category\": \"學習與專案\",\n    \"locati"
+        }
+      ],
+      "reason": "completed",
+      "final_text": "已建立行程草稿，請確認以下資訊：\n\n## 📋 行程草稿\n\n| 項目 | 內容 |\n|------|------|\n| **標題** | 圖書館討論專題 |\n| **日期** | 2026-11-27（週五） |\n| **時間** | 16:00 – 17:00 |\n| **類別** | 學習與專案 |\n| **地點** | 圖書館 |\n| **釘選** | 否 |\n| **精力等級** | 中等 |\n\n💡 小提醒：這個時段緊接在你週五下午的「彰化牙醫看牙醫」（14:00–15:30）之後，中間有 30 分鐘緩衝。\n\n確認沒問題的話，回覆「**確認**」我就正式寫入行事曆並同步 `.ics` 檔案。",
+      "errors": [],
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0
+      }
+    },
+    "openai_responses_multiturn_t2": {
+      "session_id": "session-910020ef-5d3e-4d3a-b750-9b71484572a3",
+      "tool_calls": [
+        {
+          "tool": "mcp__timeagent__confirm_event_draft",
+          "input": {
+            "job_id": 6
+          },
+          "status": "completed",
+          "result_preview": "{\n  \"job_id\": 6,\n  \"status\": \"confirmed\",\n  \"event_id\": 6,\n  \"title\": \"圖書館討論專題\",\n  \"category\": \"學習與專案\",\n  \"start_local\": \"2026-11-27 16:00 (週五)\",\n  \"end_local\": \"2026-11-27 17:00 (週五)\",\n  \"start_iso\": \"2026-11-27T16:00:00+08:00\",\n  \"end_iso\": \"2026-11-27T17:00:00+08:00\",\n  \"location\": \"圖書館\",\n  \"pinn"
+        }
+      ],
+      "reason": "completed",
+      "final_text": "✅ 行程已正式建立！\n\n## 📅 已寫入行事曆\n\n| 項目 | 內容 |\n|------|------|\n| **標題** | 圖書館討論專題 |\n| **日期時間** | 2026-11-27（週五）16:00 – 17:00 |\n| **類別** | 學習與專案 |\n| **地點** | 圖書館 |\n\n📁 `.ics` 檔案已同步更新：`/Users/wlk0615/.timeagent/calendar.ics`，可直接匯入 Apple／Google 行事曆。\n\n週五的完整安排：\n- 10:10–12:00 資料結構與演算法（資工館 101）\n- 14:00–15:30 彰化牙醫看牙醫 🔒\n- **16:00–17:00 圖書館討論專題** ✨\n\n需要我幫你做其他安排嗎？",
+      "errors": [],
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0
+      }
+    }
+  },
+  "path_a_scenarios": {
+    "s1_query_schedule_freebusy": {
+      "session_id": "session-fd9c5657-3c37-4635-b0f6-3a7f4c21300a",
+      "tool_calls": [
+        {
+          "tool": "skill",
+          "input": {
+            "name": "time-assistant-pipeline"
+          },
+          "status": "completed",
+          "result_preview": "<skill_content name=\"time-assistant-pipeline\">\n<skill_resources>\nBase directory for this skill: /Users/wlk0615/dsh-test-home/skills/time-assistant-pipeline\nResolve relative paths mentioned by this skill against the base directory before using them. Load referenced resources only as needed.\n</skill_r"
+        },
+        {
+          "tool": "mcp__timeagent__list_events",
+          "input": {
+            "days": 7
+          },
+          "status": "completed",
+          "result_preview": "{\n  \"events\": [],\n  \"count\": 0,\n  \"window\": {\n    \"start_iso\": \"2026-11-26T01:59:22.830290+08:00\",\n    \"end_iso\": \"2026-12-03T01:59:22.830290+08:00\",\n    \"timezone\": \"Asia/Taipei\",\n    \"days\": 7,\n    \"include_past_hours\": 0,\n    \"category\": null\n  }\n}"
+        },
+        {
+          "tool": "mcp__timeagent__free_busy",
+          "input": {
+            "days": 7
+          },
+          "status": "completed",
+          "result_preview": "11/26（四）00:00–24:00 空\n11/27（五）00:00–24:00 空\n11/28（六）00:00–24:00 空\n11/29（日）00:00–24:00 空\n11/30（一）00:00–24:00 空\n12/01（二）00:00–24:00 空\n12/02（三）00:00–24:00 空"
+        }
+      ],
+      "reason": "completed",
+      "final_text": "這週（11/26–12/02）的行程與空檔如下：\n\n## 📅 本週行程\n目前行事曆上**沒有任何行程**，一週都是空的。\n\n## 🕐 空檔\n| 日期 | 狀態 |\n|------|------|\n| 11/26（四） | 全天空 |\n| 11/27（五） | 全天空 |\n| 11/28（六） | 全天空 |\n| 11/29（日） | 全天空 |\n| 11/30（一） | 全天空 |\n| 12/01（二） | 全天空 |\n| 12/02（三） | 全天空 |\n\n整週都很空，要安排什麼行程嗎？告訴我標題、日期和時間（開始＋結束），我幫你加入行事曆 🗓️",
+      "errors": [],
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0
+      },
+      "db_after": {
+        "category": 5,
+        "event": 0,
+        "project": 0,
+        "project_task": 0,
+        "snapshot": 0,
+        "ingest_job": 0
+      }
+    },
+    "s2_diamond_gate_missing_end": {
+      "session_id": "session-0d2b1a58-25a7-4a58-86d2-91902909c591",
+      "tool_calls": [
+        {
+          "tool": "skill",
+          "input": {
+            "name": "time-assistant-pipeline"
+          },
+          "status": "completed",
+          "result_preview": "<skill_content name=\"time-assistant-pipeline\">\n<skill_resources>\nBase directory for this skill: /Users/wlk0615/dsh-test-home/skills/time-assistant-pipeline\nResolve relative paths mentioned by this skill against the base directory before using them. Load referenced resources only as needed.\n</skill_r"
+        },
+        {
+          "tool": "mcp__timeagent__list_events",
+          "input": {
+            "days": 7
+          },
+          "status": "completed",
+          "result_preview": "{\n  \"events\": [],\n  \"count\": 0,\n  \"window\": {\n    \"start_iso\": \"2026-11-26T01:59:38.557370+08:00\",\n    \"end_iso\": \"2026-12-03T01:59:38.557370+08:00\",\n    \"timezone\": \"Asia/Taipei\",\n    \"days\": 7,\n    \"include_past_hours\": 0,\n    \"category\": null\n  }\n}"
+        },
+        {
+          "tool": "mcp__timeagent__stage_event_draft",
+          "input": {
+            "title": "去彰化牙醫看牙醫",
+            "date": "2026-11-27",
+            "start_time": "14:00",
+            "end_time": "None",
+            "category": "醫療與重要事項",
+            "location": "彰化牙醫",
+            "pinned": true,
+            "energy_level": "medium"
+          },
+          "status": "completed",
+          "result_preview": "{\n  \"job_id\": 1,\n  \"status\": \"needs_info\",\n  \"ready\": false,\n  \"question\": \"「去彰化牙醫看牙醫」的日期或時間看不懂，可以再說一次嗎？\",\n  \"candidate\": {\n    \"title\": \"去彰化牙醫看牙醫\",\n    \"date\": \"2026-11-27\",\n    \"start_time\": \"14:00\",\n    \"end_time\": \"None\",\n    \"start_iso\": \"2026-11-27T14:00:00+08:00\",\n    \"end_iso\": null,\n    \"ca"
+        },
+        {
+          "tool": "mcp__timeagent__stage_event_draft",
+          "input": {
+            "title": "去彰化牙醫看牙醫",
+            "date": "2026-11-27",
+            "start_time": "14:00",
+            "end_time": "None",
+            "category": "醫療與重要事項",
+            "location": "彰化牙醫",
+            "pinned": true,
+            "energy_level": "medium"
+          },
+          "status": "completed",
+          "result_preview": "{\n  \"job_id\": 2,\n  \"status\": \"needs_info\",\n  \"ready\": false,\n  \"question\": \"「去彰化牙醫看牙醫」的日期或時間看不懂，可以再說一次嗎？\",\n  \"candidate\": {\n    \"title\": \"去彰化牙醫看牙醫\",\n    \"date\": \"2026-11-27\",\n    \"start_time\": \"14:00\",\n    \"end_time\": \"None\",\n    \"start_iso\": \"2026-11-27T14:00:00+08:00\",\n    \"end_iso\": null,\n    \"ca"
+        },
+        {
+          "tool": "mcp__timeagent__stage_event_draft",
+          "input": {
+            "title": "去彰化牙醫看牙醫",
+            "date": "2026-11-27",
+            "start_time": "14:00",
+            "end_time": "15:00",
+            "category": "醫療與重要事項",
+            "location": "彰化牙醫",
+            "pinned": true,
+            "energy_level": "medium"
+          },
+          "status": "completed",
+          "result_preview": "{\n  \"job_id\": 3,\n  \"status\": \"draft\",\n  \"ready\": true,\n  \"candidate\": {\n    \"title\": \"去彰化牙醫看牙醫\",\n    \"date\": \"2026-11-27\",\n    \"start_time\": \"14:00\",\n    \"end_time\": \"15:00\",\n    \"start_iso\": \"2026-11-27T14:00:00+08:00\",\n    \"end_iso\": \"2026-11-27T15:00:00+08:00\",\n    \"category\": \"醫療與重要事項\",\n    \"loc"
+        },
+        {
+          "tool": "mcp__timeagent__stage_event_draft",
+          "input": {
+            "title": "去彰化牙醫看牙醫",
+            "date": "2026-11-27",
+            "start_time": "14:00",
+            "end_time": "",
+            "category": "醫療與重要事項",
+            "location": "彰化牙醫",
+            "pinned": true,
+            "energy_level": "medium"
+          },
+          "status": "completed",
+          "result_preview": "{\n  \"job_id\": 4,\n  \"status\": \"needs_info\",\n  \"ready\": false,\n  \"question\": \"「去彰化牙醫看牙醫」幾點結束？\",\n  \"candidate\": {\n    \"title\": \"去彰化牙醫看牙醫\",\n    \"date\": \"2026-11-27\",\n    \"start_time\": \"14:00\",\n    \"end_time\": \"\",\n    \"start_iso\": \"2026-11-27T14:00:00+08:00\",\n    \"end_iso\": null,\n    \"category\": \"醫療與重要事項"
+        }
+      ],
+      "reason": "completed",
+      "final_text": "好的！我已經幫你解析好行程了，不過你沒有提到**結束時間**，我需要先確認一下：\n\n> **「去彰化牙醫看牙醫」幾點結束？**（例如 15:00、16:00？）\n\n目前的草稿如下：\n\n| 項目 | 內容 |\n|------|------|\n| 📌 標題 | 去彰化牙醫看牙醫 |\n| 📅 日期 | 2026-11-27（明天，週五）|\n| ⏰ 時間 | 14:00 ～ **待你補充** |\n| 🏷️ 類別 | 醫療與重要事項 |\n| 📍 地點 | 彰化牙醫 |\n| 🔒 釘選 | 是（重要行程，重排時不會被移動）|\n\n請告訴我幾點結束，確認後我就正式寫入行事曆！",
+      "errors": [],
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0
+      },
+      "db_after": {
+        "category": 5,
+        "event": 0,
+        "project": 0,
+        "project_task": 0,
+        "snapshot": 0,
+        "ingest_job": 4
+      }
+    },
+    "s3_t1_complete_draft": {
+      "session_id": "session-8479cc88-7691-4a17-a08b-e79c5aef2c02",
+      "tool_calls": [
+        {
+          "tool": "skill",
+          "input": {
+            "name": "time-assistant-pipeline"
+          },
+          "status": "completed",
+          "result_preview": "<skill_content name=\"time-assistant-pipeline\">\n<skill_resources>\nBase directory for this skill: /Users/wlk0615/dsh-test-home/skills/time-assistant-pipeline\nResolve relative paths mentioned by this skill against the base directory before using them. Load referenced resources only as needed.\n</skill_r"
+        },
+        {
+          "tool": "mcp__timeagent__list_events",
+          "input": {
+            "days": 7
+          },
+          "status": "completed",
+          "result_preview": "{\n  \"events\": [],\n  \"count\": 0,\n  \"window\": {\n    \"start_iso\": \"2026-11-26T02:00:06.395904+08:00\",\n    \"end_iso\": \"2026-12-03T02:00:06.395904+08:00\",\n    \"timezone\": \"Asia/Taipei\",\n    \"days\": 7,\n    \"include_past_hours\": 0,\n    \"category\": null\n  }\n}"
+        },
+        {
+          "tool": "mcp__timeagent__stage_event_draft",
+          "input": {
+            "title": "彰化牙醫看牙醫",
+            "date": "2026-11-27",
+            "start_time": "14:00",
+            "end_time": "15:30",
+            "category": "醫療與重要事項",
+            "location": "彰化牙醫",
+            "pinned": true,
+            "energy_level": "medium"
+          },
+          "status": "completed",
+          "result_preview": "{\n  \"job_id\": 5,\n  \"status\": \"draft\",\n  \"ready\": true,\n  \"candidate\": {\n    \"title\": \"彰化牙醫看牙醫\",\n    \"date\": \"2026-11-27\",\n    \"start_time\": \"14:00\",\n    \"end_time\": \"15:30\",\n    \"start_iso\": \"2026-11-27T14:00:00+08:00\",\n    \"end_iso\": \"2026-11-27T15:30:00+08:00\",\n    \"category\": \"醫療與重要事項\",\n    \"loca"
+        }
+      ],
+      "reason": "completed",
+      "final_text": "已建立草稿（job_id: 5），請確認以下行程卡片：\n\n## 📋 新行程確認卡\n\n| 項目 | 內容 |\n|------|------|\n| **標題** | 彰化牙醫看牙醫 |\n| **日期** | 2026-11-27（明天，五） |\n| **時間** | 14:00 – 15:30（90 分鐘） |\n| **類別** | 醫療與重要事項 |\n| **地點** | 彰化牙醫 |\n| **釘選** | ✅ 是（重排時不會被移動） |\n| **精力等級** | medium |\n\n目前 7 天內沒有其他行程，不會有衝突。\n\n請回覆「**確認**」我就正式寫入行事曆並同步 `.ics`；若要修改任何欄位，直接告訴我即可。",
+      "errors": [],
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0
+      },
+      "db_after": {
+        "category": 5,
+        "event": 0,
+        "project": 0,
+        "project_task": 0,
+        "snapshot": 0,
+        "ingest_job": 5
+      }
+    },
+    "s3_t2_session_confirm": {
+      "session_id": "session-8479cc88-7691-4a17-a08b-e79c5aef2c02",
+      "tool_calls": [
+        {
+          "tool": "mcp__timeagent__confirm_event_draft",
+          "input": {
+            "job_id": 5
+          },
+          "status": "completed",
+          "result_preview": "{\n  \"job_id\": 5,\n  \"status\": \"confirmed\",\n  \"event_id\": 1,\n  \"title\": \"彰化牙醫看牙醫\",\n  \"category\": \"醫療與重要事項\",\n  \"start_local\": \"2026-11-27 14:00 (週五)\",\n  \"end_local\": \"2026-11-27 15:30 (週五)\",\n  \"start_iso\": \"2026-11-27T14:00:00+08:00\",\n  \"end_iso\": \"2026-11-27T15:30:00+08:00\",\n  \"location\": \"彰化牙醫\",\n  \"p"
+        }
+      ],
+      "reason": "completed",
+      "final_text": "✅ 已正式建立行程！\n\n## 🦷 彰化牙醫看牙醫\n\n| 項目 | 內容 |\n|------|------|\n| **日期** | 2026-11-27（週五） |\n| **時間** | 14:00 – 15:30 |\n| **類別** | 醫療與重要事項 |\n| **地點** | 彰化牙醫 |\n| **釘選** | ✅ 已鎖定，重排時不會被移動 |\n\n行事曆檔案已同步更新：`~/.timeagent/calendar.ics`，可直接匯入 Apple／Google 行事曆訂閱。\n\n明天看牙順利！🪥",
+      "errors": [],
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0
+      },
+      "db_after": {
+        "category": 5,
+        "event": 1,
+        "project": 0,
+        "project_task": 0,
+        "snapshot": 0,
+        "ingest_job": 5
+      }
+    },
+    "s4_structured_wbs_cpsat": {
+      "session_id": "session-c2ca892d-2707-45a2-9163-d0278e0f2077",
+      "tool_calls": [
+        {
+          "tool": "skill",
+          "input": {
+            "name": "pm-partner-wbs"
+          },
+          "status": "completed",
+          "result_preview": "<skill_content name=\"pm-partner-wbs\">\n<skill_resources>\nBase directory for this skill: /Users/wlk0615/dsh-test-home/skills/pm-partner-wbs\nResolve relative paths mentioned by this skill against the base directory before using them. Load referenced resources only as needed.\n</skill_resources>\n\n<skill_"
+        },
+        {
+          "tool": "mcp__timeagent__memory_recall_and_save",
+          "input": {
+            "action": "recall",
+            "query_or_content": "chronotype duration_calibration",
+            "namespace": "all"
+          },
+          "status": "completed",
+          "result_preview": "{\n  \"provider\": \"lite\",\n  \"items\": []\n}"
+        },
+        {
+          "tool": "mcp__timeagent__list_projects_and_tasks",
+          "input": {},
+          "status": "completed",
+          "result_preview": "(list_projects_and_tasks returned no model-visible content)"
+        },
+        {
+          "tool": "bash",
+          "input": {
+            "command": "date '+%Y-%m-%d %A'",
+            "description": "Show today's date and weekday"
+          },
+          "status": "completed",
+          "result_preview": "2026-11-26 Thursday\n"
+        },
+        {
+          "tool": "mcp__timeagent__create_project_wbs",
+          "input": {
+            "project_name": "準備專題簡報",
+            "goal_text": "在 11/28（六）22:00 前完成專題簡報：先列大綱、再製作投影片、最後預演潤飾",
+            "deadline_iso": "2026-11-28T22:00:00+08:00",
+            "tasks": [
+              {
+                "title": "彙整資料與列出簡報大綱",
+                "estimated_minutes": 90,
+                "energy_level": "high",
+                "priority": 5,
+                "depends_on_index": null
+              },
+              {
+                "title": "製作簡報投影片（含講稿重點）",
+                "estimated_minutes": 150,
+                "energy_level": "medium",
+                "priority": 5,
+                "depends_on_index": 0
+              },
+              {
+                "title": "預演並潤飾最終版本",
+                "estimated_minutes": 60,
+                "energy_level": "low",
+                "priority": 4,
+                "depends_on_index": 1
+              }
+            ]
+          },
+          "status": "completed",
+          "result_preview": "{\n  \"project_id\": 1,\n  \"project_name\": \"準備專題簡報\",\n  \"task_ids\": [\n    1,\n    2,\n    3\n  ],\n  \"tasks\": [\n    {\n      \"task_id\": 1,\n      \"title\": \"彙整資料與列出簡報大綱\",\n      \"estimated_minutes\": 90,\n      \"calibrated_minutes\": 90,\n      \"energy_level\": \"high\",\n      \"priority\": 5,\n      \"depends_on_task_id\":"
+        },
+        {
+          "tool": "mcp__timeagent__solve_schedule_cpsat",
+          "input": {
+            "horizon_days": 3,
+            "apply": true
+          },
+          "status": "completed",
+          "result_preview": "{\n  \"solved\": true,\n  \"guard_passed\": true,\n  \"solve_ms\": 74,\n  \"snapshot_id\": 1,\n  \"duration_multiplier\": 1.0,\n  \"buffers\": {},\n  \"energy_curve\": {\n    \"is_fallback\": true,\n    \"energy_score\": 70,\n    \"fatigue_level\": \"unknown\",\n    \"recovery_break_minutes\": 0,\n    \"hourly_curve\": {\n      \"0\": 2,\n "
+        }
+      ],
+      "reason": "completed",
+      "final_text": "✅ 已排程完成！三個子任務依序寫入行事曆，**無連鎖風險預警**。\n\n## 📅 已排定任務時程表（截止：11/28 六 22:00）\n\n| 順序 | 子任務 | 工時 | 精力配對 | 排定時段 |\n|------|--------|------|---------|----------|\n| 1 | 彙整資料與列出簡報大綱 | 90 分 | high（高專注） | **11/26 四 07:00–08:30** |\n| 2 | 製作簡報投影片（含講稿重點） | 150 分 | medium | **11/26 四 08:30–11:00** |\n| 3 | 預演並潤飾最終版本 | 60 分 | low（收尾） | **11/26 四 11:00–12:00** |\n\n- **相依順序**：大綱 → 投影片 → 預演潤飾（嚴格前後依序）\n- **風險預警**：無 ⚠️ — 全部集中在今天上午，距離後天 22:00 截止有充足緩衝；明午 14:00–15:30 的彰化牙醫（已釘選）不受影響\n- **快照**：`snapshot_id = 1`（若排程要改動，可一鍵復原）\n- **行事曆**：已同步至 `calendar.ics`，可直接匯入 Apple／Google 行事曆\n\n💡 **小提醒**：求解器把三個任務都排在今天（11/26）上午，因為你這三天沒有其他行程。如果你更希望分散到三天（例如每天做一段），跟我說一聲，我重新求解即可。\n\n📌 每個子任務做完後，直接跟我說「第 X 個任務花了 XX 分鐘」，我會更新實際耗時，讓未來的工時預測越來越準。",
+      "errors": [],
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0
+      },
+      "db_after": {
+        "category": 6,
+        "event": 4,
+        "project": 1,
+        "project_task": 3,
+        "snapshot": 1,
+        "ingest_job": 5
+      }
+    },
+    "s5a_import_ics": {
+      "session_id": "session-e6cc442c-35a1-4254-a932-644f13e4de78",
+      "tool_calls": [
+        {
+          "tool": "mcp__timeagent__import_ics",
+          "input": {
+            "source": "~/sample_dsh_schedule.ics",
+            "category": "固定課表與會議"
+          },
+          "status": "completed",
+          "result_preview": "{\n  \"source_id\": 1,\n  \"kind\": \"ics_file\",\n  \"source\": \"/Users/wlk0615/sample_dsh_schedule.ics\",\n  \"category\": \"固定課表與會議\",\n  \"imported_count\": 1,\n  \"skipped_all_day\": 0,\n  \"window_days_back\": 1,\n  \"window_days_ahead\": 30,\n  \"ics_path\": \"/Users/wlk0615/.timeagent/calendar.ics\"\n}"
+        },
+        {
+          "tool": "mcp__timeagent__list_events",
+          "input": {
+            "category": "固定課表與會議",
+            "days": 30
+          },
+          "status": "completed",
+          "result_preview": "{\n  \"events\": [\n    {\n      \"id\": 5,\n      \"title\": \"資料結構與演算法\",\n      \"category\": \"固定課表與會議\",\n      \"location\": \"資工館 101\",\n      \"start_local\": \"2026-11-27 10:10 (週五)\",\n      \"end_local\": \"2026-11-27 12:00 (週五)\",\n      \"start_iso\": \"2026-11-27T10:10:00+08:00\",\n      \"end_iso\": \"2026-11-27T12:00:00+08"
+        }
+      ],
+      "reason": "completed",
+      "final_text": "✅ 匯入完成！已將 `~/sample_dsh_schedule.ics` 匯入「固定課表與會議」類別，共 **1 筆行程**：\n\n| 標題 | 時間 | 地點 |\n|------|------|------|\n| 資料結構與演算法 | 2026-11-27（週五）10:10–12:00 | 資工館 101 |\n\n已同步寫入行事曆（`calendar.ics`）。如需調整時間或釘選該課程，隨時告訴我！",
+      "errors": [],
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0
+      },
+      "db_after": {
+        "category": 6,
+        "event": 5,
+        "project": 1,
+        "project_task": 3,
+        "snapshot": 1,
+        "ingest_job": 5
+      }
+    },
+    "s5b_snapshot_restore": {
+      "session_id": "session-1b6e0272-4017-4628-bf4f-2bca95cfe0b4",
+      "tool_calls": [
+        {
+          "tool": "mcp__timeagent__list_snapshots",
+          "input": {
+            "limit": 10
+          },
+          "status": "completed",
+          "result_preview": "{\n  \"id\": 1,\n  \"parent_id\": null,\n  \"kind\": \"reschedule\",\n  \"message\": \"2026-11-26 02:00 情境感知 CP-SAT 重排前\",\n  \"restored_from\": null,\n  \"created_at\": \"2026-11-25T18:00:54+00:00\"\n}"
+        },
+        {
+          "tool": "mcp__timeagent__snapshot_restore",
+          "input": {
+            "snapshot_id": 1
+          },
+          "status": "completed",
+          "result_preview": "{\n  \"snapshot_id\": 3,\n  \"undo_to\": 2,\n  \"kept_newer_event_ids\": [\n    2,\n    3,\n    4,\n    5\n  ],\n  \"ics_path\": \"/Users/wlk0615/.timeagent/calendar.ics\"\n}"
+        }
+      ],
+      "reason": "completed",
+      "final_text": "已完成。目前系統中只有一個快照：\n\n| 快照 ID | 類型 | 說明 | 建立時間 |\n|---|---|---|---|\n| 1 | reschedule | 2026-11-26 02:00 情境感知 CP-SAT 重排前 | 2026-11-25 18:00 UTC |\n\n已恢復到該「重排前」快照，重點如下：\n\n- **保留的較新行程**（恢復不會刪除快照後新增的行程）：事件 2、3、4、5\n- **已同步** `calendar.ics`（`/Users/wlk0615/.timeagent/calendar.ics`）\n- **可隨時撤銷**：本次恢復對應快照 3，如需反悔可執行 `undo_to: 2`（即回到恢復前的狀態）\n\n需要我列出恢復後的行程確認結果，或反悔回上一版嗎？",
+      "errors": [],
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0
+      },
+      "db_after": {
+        "category": 6,
+        "event": 5,
+        "project": 1,
+        "project_task": 3,
+        "snapshot": 3,
+        "ingest_job": 5
+      }
+    }
+  },
+  "path_b_cordis_bundle": {
+    "bundle_dir": "/Users/wlk0615/dsh-timeagent-bundle",
+    "install_command": "dsh plugin --profile timeagent-bundle-test add /Users/wlk0615/dsh-timeagent-bundle",
+    "profile_bundles": [
+      "@deepseek-ai/dsh-base",
+      "@deepseek-ai/dsh-headless",
+      "dsh-timeagent-bundle"
+    ],
+    "live_test": {
+      "session_id": "session-ed92e053-c23a-4bbd-b4e2-f1d1293145d1",
+      "tool_calls": [
+        {
+          "tool": "skill",
+          "input": {
+            "name": "time-assistant-pipeline"
+          },
+          "status": "completed",
+          "result_preview": "<skill_content name=\"time-assistant-pipeline\">\n<skill_resources>\nBase directory for this skill: /Users/wlk0615/dsh-timeagent-bundle/skills/time-assistant-pipeline\nResolve relative paths mentioned by this skill against the base directory before using them. Load referenced resources only as needed.\n</"
+        },
+        {
+          "tool": "mcp__timeagent__list_events",
+          "input": {
+            "days": 7
+          },
+          "status": "completed",
+          "result_preview": "{\n  \"events\": [],\n  \"count\": 0,\n  \"window\": {\n    \"start_iso\": \"2026-11-26T02:03:11.434125+08:00\",\n    \"end_iso\": \"2026-12-03T02:03:11.434125+08:00\",\n    \"timezone\": \"Asia/Taipei\",\n    \"days\": 7,\n    \"include_past_hours\": 0,\n    \"category\": null\n  }\n}"
+        },
+        {
+          "tool": "mcp__timeagent__free_busy",
+          "input": {
+            "days": 7
+          },
+          "status": "completed",
+          "result_preview": "11/26（四）00:00–24:00 空\n11/27（五）00:00–24:00 空\n11/28（六）00:00–24:00 空\n11/29（日）00:00–24:00 空\n11/30（一）00:00–24:00 空\n12/01（二）00:00–24:00 空\n12/02（三）00:00–24:00 空"
+        }
+      ],
+      "reason": "completed",
+      "final_text": "這週（11/26 四 ～ 12/02 三）的行程與空檔如下：\n\n## 📅 本週行程\n目前**沒有任何已排定的行程**，行事曆是空的。\n\n## 🕐 空檔\n| 日期 | 狀態 |\n|------|------|\n| 11/26（四） | 整天空 |\n| 11/27（五） | 整天空 |\n| 11/28（六） | 整天空 |\n| 11/29（日） | 整天空 |\n| 11/30（一） | 整天空 |\n| 12/01（二） | 整天空 |\n| 12/02（三） | 整天空 |\n\n整週完全沒有安排，時間非常彈性 🎉\n\n需要我幫你：\n- **加入新行程**（例如會議、看醫生、約朋友）？\n- **匯入課表或外部日曆**（`.ics` 檔案或訂閱網址）？\n- **規劃一個專案**並把任務排進空檔裡？\n\n直接告訴我時間和事項就好！",
+      "errors": [],
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0
+      }
+    },
+    "skill_base_dir_verified": "/Users/wlk0615/dsh-timeagent-bundle/skills/time-assistant-pipeline",
+    "db_created": true
+  },
+  "verification": {
+    "doctor_healthy": true,
+    "doctor_categories": 6,
+    "doctor_events": 5,
+    "doctor_projects": 1,
+    "doctor_snapshots": 3,
+    "ics_valid_vevents": 5
+  },
+  "friction_findings": [
+    {
+      "id": "stage_event_draft_string_none",
+      "severity": "medium",
+      "observed_in": "s2_diamond_gate_missing_end",
+      "detail": "SKILL.md wrote Python None; Qwen3.8 passed literal string \"None\" for end_time twice (triggering date/time parse error), then guessed \"15:00\" (unconfirmed), before retrying \"\" to trigger Diamond Gate properly with 0 DB event rows.",
+      "fix": "Normalize string \"None\"/\"null\"/\"\" to None in stage_event_draft AND update SKILL.md to say null/omit instead of None."
+    },
+    {
+      "id": "list_projects_empty_and_missing_now",
+      "severity": "low",
+      "observed_in": "s4_structured_wbs_cpsat",
+      "detail": "list_projects_and_tasks returning [] produced no model-visible content in DSH MCP client and did not expose current local date, causing model to invoke bash date before create_project_wbs.",
+      "fix": "Return structured dict {projects: [], count: 0, now_local: ..., timezone: ...} from list_projects_and_tasks."
+    },
+    {
+      "id": "list_snapshots_utc_only",
+      "severity": "low",
+      "observed_in": "s5b_snapshot_restore",
+      "detail": "list_snapshots returns created_at in UTC without created_local, so model displayed UTC time instead of Asia/Taipei local time.",
+      "fix": "Include created_local formatted in settings.tz in list_snapshots output."
+    },
+    {
+      "id": "dsh_agent_instructions_path",
+      "severity": "low",
+      "observed_in": "path_a_and_b_setup",
+      "detail": "@deepseek-ai/dsh-agent-instructions loads AGENTS.md from DSH_HOME/AGENTS.md or project root AGENTS.md, not rules/AGENTS.md.",
+      "fix": "Copy or mount rules/AGENTS.md into DSH_HOME/AGENTS.md (or document in DSH setup guide)."
+    }
+  ]
+}
