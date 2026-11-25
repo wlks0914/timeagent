@@ -1,0 +1,2652 @@
+{
+  "run_id": "run_02_cpm_stability_darc",
+  "timestamp_utc": "2026-11-25T18:40:36+00:00",
+  "environment": {
+    "platform": "macOS-27.2-arm64-arm-64bit",
+    "system": "Darwin",
+    "machine": "arm64",
+    "python_version": "3.12.16",
+    "ortools_version": "9.15.6755",
+    "git_commit": "unknown",
+    "git_branch": "unknown",
+    "mode": "full"
+  },
+  "dataset_validation": {
+    "valid": true,
+    "total_scenarios": 24,
+    "dev_count": 12,
+    "heldout_count": 12,
+    "permutation_groups": {
+      "dev_order_pair_1": [
+        "dev_01",
+        "dev_02"
+      ],
+      "ho_order_pair_1": [
+        "ho_01",
+        "ho_02"
+      ]
+    },
+    "errors": []
+  },
+  "summary": {
+    "hard_gate_passed": true,
+    "generalization_gap": -0.36,
+    "generalization_consistency": 1.0,
+    "dev": {
+      "count": 12,
+      "hard_gate_passed": true,
+      "scenario_gate_pass_rate": 1.0,
+      "hard_gate_rates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "pre_generalization_100": 94.76,
+      "total_score": 95.02,
+      "latency_ms": {
+        "p50": 92.0,
+        "p95": 674.0
+      },
+      "dimensions": {
+        "D1_hard_constraint_gate": {
+          "score": 25.0,
+          "max": 25.0,
+          "metrics": {
+            "hard_gate_pass_rate": 1.0,
+            "guard_passed_rate": 1.0,
+            "diamond_gate_accuracy": 1.0,
+            "snapshot_restore_integrity": 1.0
+          }
+        },
+        "D2_scheduling_rcpsp": {
+          "score": 24.27,
+          "max": 25.0,
+          "metrics": {
+            "movable_placement_rate": 1.0,
+            "feasible_wbs_placement_rate": 1.0,
+            "on_time_rate": 0.96,
+            "continuous_tardiness_score": 0.8946,
+            "critical_path_contention_fidelity": 1.0
+          }
+        },
+        "D3_stability_energy": {
+          "score": 18.13,
+          "max": 20.0,
+          "metrics": {
+            "personal_displacement_minimality": 0.8444,
+            "resolve_project_stability": 1.0,
+            "full_span_energy_alignment": 0.8659
+          }
+        },
+        "D4_diagnostics_invariance": {
+          "score": 13.83,
+          "max": 15.0,
+          "metrics": {
+            "schedbench_order_invariance": 1.0,
+            "order_invariance_pairs": [
+              {
+                "group": "dev_order_pair_1",
+                "pair": [
+                  "dev_01",
+                  "dev_02"
+                ],
+                "invariance_score": 1.0,
+                "feasibility_match": 1.0,
+                "outcome_similarity": 1.0,
+                "max_start_diff_min": 0.0
+              }
+            ],
+            "darc_cascade_f1": 0.6667,
+            "darc_fact_richness": 1.0,
+            "darc_grounding_score": 0.8333,
+            "habit_multiplier_accuracy": 1.0
+          }
+        },
+        "D5_performance_generalization": {
+          "score": 13.79,
+          "max": 15.0,
+          "metrics": {
+            "p95_solve_ms": 674.0,
+            "p95_latency_score": 0.7577,
+            "stress_test_completion": 1.0,
+            "generalization_consistency": 1.0
+          }
+        }
+      }
+    },
+    "heldout": {
+      "count": 12,
+      "hard_gate_passed": true,
+      "scenario_gate_pass_rate": 1.0,
+      "hard_gate_rates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "pre_generalization_100": 95.14,
+      "total_score": 95.38,
+      "latency_ms": {
+        "p50": 103.0,
+        "p95": 1015.0
+      },
+      "dimensions": {
+        "D1_hard_constraint_gate": {
+          "score": 25.0,
+          "max": 25.0,
+          "metrics": {
+            "hard_gate_pass_rate": 1.0,
+            "guard_passed_rate": 1.0,
+            "diamond_gate_accuracy": 1.0,
+            "snapshot_restore_integrity": 1.0
+          }
+        },
+        "D2_scheduling_rcpsp": {
+          "score": 24.24,
+          "max": 25.0,
+          "metrics": {
+            "movable_placement_rate": 1.0,
+            "feasible_wbs_placement_rate": 1.0,
+            "on_time_rate": 0.96,
+            "continuous_tardiness_score": 0.8882,
+            "critical_path_contention_fidelity": 1.0
+          }
+        },
+        "D3_stability_energy": {
+          "score": 19.49,
+          "max": 20.0,
+          "metrics": {
+            "personal_displacement_minimality": 1.0,
+            "resolve_project_stability": 1.0,
+            "full_span_energy_alignment": 0.9274
+          }
+        },
+        "D4_diagnostics_invariance": {
+          "score": 13.83,
+          "max": 15.0,
+          "metrics": {
+            "schedbench_order_invariance": 1.0,
+            "order_invariance_pairs": [
+              {
+                "group": "ho_order_pair_1",
+                "pair": [
+                  "ho_01",
+                  "ho_02"
+                ],
+                "invariance_score": 1.0,
+                "feasibility_match": 1.0,
+                "outcome_similarity": 1.0,
+                "max_start_diff_min": 0.0
+              }
+            ],
+            "darc_cascade_f1": 0.6667,
+            "darc_fact_richness": 1.0,
+            "darc_grounding_score": 0.8333,
+            "habit_multiplier_accuracy": 1.0
+          }
+        },
+        "D5_performance_generalization": {
+          "score": 12.81,
+          "max": 15.0,
+          "metrics": {
+            "p95_solve_ms": 1015.0,
+            "p95_latency_score": 0.5629,
+            "stress_test_completion": 1.0,
+            "generalization_consistency": 1.0
+          }
+        }
+      }
+    },
+    "overall": {
+      "count": 24,
+      "hard_gate_passed": true,
+      "scenario_gate_pass_rate": 1.0,
+      "hard_gate_rates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "pre_generalization_100": 95.46,
+      "total_score": 95.69,
+      "latency_ms": {
+        "p50": 103.0,
+        "p95": 674.0
+      },
+      "dimensions": {
+        "D1_hard_constraint_gate": {
+          "score": 25.0,
+          "max": 25.0,
+          "metrics": {
+            "hard_gate_pass_rate": 1.0,
+            "guard_passed_rate": 1.0,
+            "diamond_gate_accuracy": 1.0,
+            "snapshot_restore_integrity": 1.0
+          }
+        },
+        "D2_scheduling_rcpsp": {
+          "score": 24.26,
+          "max": 25.0,
+          "metrics": {
+            "movable_placement_rate": 1.0,
+            "feasible_wbs_placement_rate": 1.0,
+            "on_time_rate": 0.96,
+            "continuous_tardiness_score": 0.8914,
+            "critical_path_contention_fidelity": 1.0
+          }
+        },
+        "D3_stability_energy": {
+          "score": 18.81,
+          "max": 20.0,
+          "metrics": {
+            "personal_displacement_minimality": 0.9222,
+            "resolve_project_stability": 1.0,
+            "full_span_energy_alignment": 0.8966
+          }
+        },
+        "D4_diagnostics_invariance": {
+          "score": 13.83,
+          "max": 15.0,
+          "metrics": {
+            "schedbench_order_invariance": 1.0,
+            "order_invariance_pairs": [
+              {
+                "group": "dev_order_pair_1",
+                "pair": [
+                  "dev_01",
+                  "dev_02"
+                ],
+                "invariance_score": 1.0,
+                "feasibility_match": 1.0,
+                "outcome_similarity": 1.0,
+                "max_start_diff_min": 0.0
+              },
+              {
+                "group": "ho_order_pair_1",
+                "pair": [
+                  "ho_01",
+                  "ho_02"
+                ],
+                "invariance_score": 1.0,
+                "feasibility_match": 1.0,
+                "outcome_similarity": 1.0,
+                "max_start_diff_min": 0.0
+              }
+            ],
+            "darc_cascade_f1": 0.6667,
+            "darc_fact_richness": 1.0,
+            "darc_grounding_score": 0.8333,
+            "habit_multiplier_accuracy": 1.0
+          }
+        },
+        "D5_performance_generalization": {
+          "score": 13.79,
+          "max": 15.0,
+          "metrics": {
+            "p95_solve_ms": 674.0,
+            "p95_latency_score": 0.7577,
+            "stress_test_completion": 1.0,
+            "generalization_consistency": 1.0
+          }
+        }
+      }
+    },
+    "bottom_5_scenarios": [
+      {
+        "scenario_id": "dev_07",
+        "split": "dev",
+        "family": "rcpsp_contention_tardiness",
+        "title": "同優先級雙專案競爭：重型高 W_pos 緊迫鏈 vs 高寬裕度單體",
+        "hard_gate_passed": true,
+        "scenario_health_score": 0.7927,
+        "solve_ms": 69,
+        "gate_failures": [],
+        "diagnostics": {
+          "feasible_wbs_placement_rate": 1.0,
+          "on_time_rate": 0.6,
+          "continuous_tardiness_score": 0.2346,
+          "avg_late_hours": 5.8,
+          "contention_score": 1.0,
+          "full_span_energy_alignment": 0.8,
+          "disturbance_metrics": null,
+          "darc_metrics": {
+            "cascade_f1": 0.0,
+            "fact_richness": 1.0,
+            "darc_score": 0.5,
+            "predicted_risk_tasks": [
+              "b_1",
+              "b_2"
+            ],
+            "expected_risk_tasks": [],
+            "missing_quantitative_fields": []
+          }
+        }
+      },
+      {
+        "scenario_id": "ho_07",
+        "split": "heldout",
+        "family": "rcpsp_contention_tardiness",
+        "title": "未見過法規合規緊迫鏈 vs 季末盤點高寬裕度競爭（W_pos=240m）",
+        "hard_gate_passed": true,
+        "scenario_health_score": 0.8038,
+        "solve_ms": 72,
+        "gate_failures": [],
+        "diagnostics": {
+          "feasible_wbs_placement_rate": 1.0,
+          "on_time_rate": 0.6,
+          "continuous_tardiness_score": 0.2346,
+          "avg_late_hours": 5.8,
+          "contention_score": 1.0,
+          "full_span_energy_alignment": 0.9,
+          "disturbance_metrics": null,
+          "darc_metrics": {
+            "cascade_f1": 0.0,
+            "fact_richness": 1.0,
+            "darc_score": 0.5,
+            "predicted_risk_tasks": [
+              "hl_1",
+              "hl_2"
+            ],
+            "expected_risk_tasks": [],
+            "missing_quantitative_fields": []
+          }
+        }
+      },
+      {
+        "scenario_id": "dev_08",
+        "split": "dev",
+        "family": "rcpsp_contention_tardiness",
+        "title": "不可避免逾期下的連續遲交敏感度（30m–2h 遲交 vs 8h+ 跳時段）",
+        "hard_gate_passed": true,
+        "scenario_health_score": 0.8247,
+        "solve_ms": 13,
+        "gate_failures": [],
+        "diagnostics": {
+          "feasible_wbs_placement_rate": 1.0,
+          "on_time_rate": null,
+          "continuous_tardiness_score": 0.6065,
+          "avg_late_hours": 2.0,
+          "contention_score": null,
+          "full_span_energy_alignment": 0.1667,
+          "disturbance_metrics": null,
+          "darc_metrics": {
+            "cascade_f1": 1.0,
+            "fact_richness": 1.0,
+            "darc_score": 1.0,
+            "predicted_risk_tasks": [
+              "t_late"
+            ],
+            "expected_risk_tasks": [
+              "t_late"
+            ],
+            "missing_quantitative_fields": []
+          }
+        }
+      },
+      {
+        "scenario_id": "ho_08",
+        "split": "heldout",
+        "family": "rcpsp_contention_tardiness",
+        "title": "未見過早鳥跨日遲交誘因測試（2.5h 遲交 vs 跳至隔日早鳥峰值 22.5h 遲交）",
+        "hard_gate_passed": true,
+        "scenario_health_score": 0.8622,
+        "solve_ms": 13,
+        "gate_failures": [],
+        "diagnostics": {
+          "feasible_wbs_placement_rate": 1.0,
+          "on_time_rate": null,
+          "continuous_tardiness_score": 0.5353,
+          "avg_late_hours": 2.5,
+          "contention_score": null,
+          "full_span_energy_alignment": 0.5,
+          "disturbance_metrics": null,
+          "darc_metrics": {
+            "cascade_f1": 1.0,
+            "fact_richness": 1.0,
+            "darc_score": 1.0,
+            "predicted_risk_tasks": [
+              "ht_urg"
+            ],
+            "expected_risk_tasks": [
+              "ht_urg"
+            ],
+            "missing_quantitative_fields": []
+          }
+        }
+      },
+      {
+        "scenario_id": "dev_09",
+        "split": "dev",
+        "family": "disturbance_stability_darc",
+        "title": "兩階段局部干擾重排穩定度（Day 0 臨時插單不擾動 Day 1/2）",
+        "hard_gate_passed": true,
+        "scenario_health_score": 0.9688,
+        "solve_ms": 92,
+        "gate_failures": [],
+        "diagnostics": {
+          "feasible_wbs_placement_rate": 1.0,
+          "on_time_rate": 1.0,
+          "continuous_tardiness_score": 1.0,
+          "avg_late_hours": 0.0,
+          "contention_score": null,
+          "full_span_energy_alignment": 0.75,
+          "disturbance_metrics": {
+            "project_stability": 1.0,
+            "stage2_personal_disp_min": 30.0,
+            "stage2_personal_disp_score": 1.0,
+            "shifted_unaffected_tasks": [],
+            "unaffected_checked_count": 3
+          },
+          "darc_metrics": null
+        }
+      }
+    ]
+  },
+  "scenarios": [
+    {
+      "scenario_id": "dev_01",
+      "split": "dev",
+      "family": "constraint_ramp_order_invariance",
+      "title": "實驗室環境遷移 R-ConstraintBench 四階梯度（原始順序）",
+      "paper_refs": [
+        "R-ConstraintBench_arXiv2508.15204",
+        "SCHEDBench_arXiv2608.00991"
+      ],
+      "permutation_group": "dev_order_pair_1",
+      "solved": true,
+      "guard_passed": true,
+      "solve_ms": 129,
+      "all_solve_ms": [
+        129,
+        143,
+        130,
+        117
+      ],
+      "hard_gate_passed": true,
+      "hard_gates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "gate_failures": [],
+      "diamond_accuracy": null,
+      "snapshot_integrity": null,
+      "movable_placement_rate": 1.0,
+      "feasible_wbs_placement_rate": 1.0,
+      "on_time_rate": 1.0,
+      "continuous_tardiness_score": 1.0,
+      "avg_late_hours": 0.0,
+      "contention_score": null,
+      "personal_disp_min": 90.0,
+      "personal_disp_score": 0.7788,
+      "disturbance_metrics": null,
+      "full_span_energy_alignment": 0.9688,
+      "darc_metrics": null,
+      "habit_multiplier_expected": 1.0,
+      "habit_multiplier_actual": 1.0,
+      "habit_multiplier_accuracy": 1.0,
+      "stress_score": null,
+      "ramp_results": [
+        {
+          "level": 1,
+          "label": "L1_precedence_only",
+          "solved": true,
+          "guard_passed": true,
+          "zero_deletion": true,
+          "locked_immutability": true,
+          "no_overlap": true,
+          "dag_precedence": true,
+          "all_placed": true,
+          "solve_ms": 143,
+          "after_count": 5
+        },
+        {
+          "level": 2,
+          "label": "L2_plus_downtime",
+          "solved": true,
+          "guard_passed": true,
+          "zero_deletion": true,
+          "locked_immutability": true,
+          "no_overlap": true,
+          "dag_precedence": true,
+          "all_placed": true,
+          "solve_ms": 130,
+          "after_count": 8
+        },
+        {
+          "level": 3,
+          "label": "L3_plus_temporal_windows",
+          "solved": true,
+          "guard_passed": true,
+          "zero_deletion": true,
+          "locked_immutability": true,
+          "no_overlap": true,
+          "dag_precedence": true,
+          "all_placed": true,
+          "solve_ms": 117,
+          "after_count": 8
+        }
+      ],
+      "scenario_health_score": 0.9955,
+      "task_outcomes": {
+        "t_m1": {
+          "status": "scheduled",
+          "start_at": "2026-12-01T10:30:00+08:00",
+          "end_at": "2026-12-01T11:15:00+08:00"
+        },
+        "t_m2": {
+          "status": "scheduled",
+          "start_at": "2026-12-01T11:15:00+08:00",
+          "end_at": "2026-12-01T12:15:00+08:00"
+        },
+        "t_m3": {
+          "status": "scheduled",
+          "start_at": "2026-12-01T15:00:00+08:00",
+          "end_at": "2026-12-01T16:30:00+08:00"
+        },
+        "t_m4": {
+          "status": "scheduled",
+          "start_at": "2026-12-01T21:00:00+08:00",
+          "end_at": "2026-12-01T21:45:00+08:00"
+        },
+        "t_m5": {
+          "status": "scheduled",
+          "start_at": "2026-12-01T21:45:00+08:00",
+          "end_at": "2026-12-01T22:45:00+08:00"
+        }
+      },
+      "move_outcomes": {
+        "ev_m1": {
+          "status": "active",
+          "start_at": "2026-12-01T08:00:00+08:00"
+        },
+        "ev_m2": {
+          "status": "active",
+          "start_at": "2026-12-01T17:00:00+08:00"
+        }
+      },
+      "ramp_all_passed": true
+    },
+    {
+      "scenario_id": "dev_02",
+      "split": "dev",
+      "family": "constraint_ramp_order_invariance",
+      "title": "實驗室環境遷移 R-ConstraintBench 四階梯度（反轉亂序對偶）",
+      "paper_refs": [
+        "R-ConstraintBench_arXiv2508.15204",
+        "SCHEDBench_arXiv2608.00991"
+      ],
+      "permutation_group": "dev_order_pair_1",
+      "solved": true,
+      "guard_passed": true,
+      "solve_ms": 122,
+      "all_solve_ms": [
+        122,
+        137,
+        121,
+        112
+      ],
+      "hard_gate_passed": true,
+      "hard_gates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "gate_failures": [],
+      "diamond_accuracy": null,
+      "snapshot_integrity": null,
+      "movable_placement_rate": 1.0,
+      "feasible_wbs_placement_rate": 1.0,
+      "on_time_rate": 1.0,
+      "continuous_tardiness_score": 1.0,
+      "avg_late_hours": 0.0,
+      "contention_score": null,
+      "personal_disp_min": 90.0,
+      "personal_disp_score": 0.7788,
+      "disturbance_metrics": null,
+      "full_span_energy_alignment": 0.9688,
+      "darc_metrics": null,
+      "habit_multiplier_expected": 1.0,
+      "habit_multiplier_actual": 1.0,
+      "habit_multiplier_accuracy": 1.0,
+      "stress_score": null,
+      "ramp_results": [
+        {
+          "level": 1,
+          "label": "L1_precedence_only",
+          "solved": true,
+          "guard_passed": true,
+          "zero_deletion": true,
+          "locked_immutability": true,
+          "no_overlap": true,
+          "dag_precedence": true,
+          "all_placed": true,
+          "solve_ms": 137,
+          "after_count": 5
+        },
+        {
+          "level": 2,
+          "label": "L2_plus_downtime",
+          "solved": true,
+          "guard_passed": true,
+          "zero_deletion": true,
+          "locked_immutability": true,
+          "no_overlap": true,
+          "dag_precedence": true,
+          "all_placed": true,
+          "solve_ms": 121,
+          "after_count": 8
+        },
+        {
+          "level": 3,
+          "label": "L3_plus_temporal_windows",
+          "solved": true,
+          "guard_passed": true,
+          "zero_deletion": true,
+          "locked_immutability": true,
+          "no_overlap": true,
+          "dag_precedence": true,
+          "all_placed": true,
+          "solve_ms": 112,
+          "after_count": 8
+        }
+      ],
+      "scenario_health_score": 0.9955,
+      "task_outcomes": {
+        "t_m5": {
+          "status": "scheduled",
+          "start_at": "2026-12-01T21:45:00+08:00",
+          "end_at": "2026-12-01T22:45:00+08:00"
+        },
+        "t_m3": {
+          "status": "scheduled",
+          "start_at": "2026-12-01T15:00:00+08:00",
+          "end_at": "2026-12-01T16:30:00+08:00"
+        },
+        "t_m1": {
+          "status": "scheduled",
+          "start_at": "2026-12-01T10:30:00+08:00",
+          "end_at": "2026-12-01T11:15:00+08:00"
+        },
+        "t_m4": {
+          "status": "scheduled",
+          "start_at": "2026-12-01T21:00:00+08:00",
+          "end_at": "2026-12-01T21:45:00+08:00"
+        },
+        "t_m2": {
+          "status": "scheduled",
+          "start_at": "2026-12-01T11:15:00+08:00",
+          "end_at": "2026-12-01T12:15:00+08:00"
+        }
+      },
+      "move_outcomes": {
+        "ev_m2": {
+          "status": "active",
+          "start_at": "2026-12-01T17:00:00+08:00"
+        },
+        "ev_m1": {
+          "status": "active",
+          "start_at": "2026-12-01T08:00:00+08:00"
+        }
+      },
+      "ramp_all_passed": true
+    },
+    {
+      "scenario_id": "dev_03",
+      "split": "dev",
+      "family": "odd_minute_ics_spatiotemporal",
+      "title": "大學奇數分鐘課表 .ics 空檔銜接 ＋ 雨天塞車緩衝",
+      "paper_refs": [
+        "NATURAL_PLAN_arXiv2406.04520",
+        "MultiConstraint_Spatiotemporal_ICRA2026"
+      ],
+      "permutation_group": null,
+      "solved": true,
+      "guard_passed": true,
+      "solve_ms": 8,
+      "all_solve_ms": [
+        8
+      ],
+      "hard_gate_passed": true,
+      "hard_gates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "gate_failures": [],
+      "diamond_accuracy": null,
+      "snapshot_integrity": null,
+      "movable_placement_rate": 1.0,
+      "feasible_wbs_placement_rate": 1.0,
+      "on_time_rate": 1.0,
+      "continuous_tardiness_score": 1.0,
+      "avg_late_hours": 0.0,
+      "contention_score": null,
+      "personal_disp_min": 25.0,
+      "personal_disp_score": 1.0,
+      "disturbance_metrics": null,
+      "full_span_energy_alignment": 1.0,
+      "darc_metrics": null,
+      "habit_multiplier_expected": 1.0,
+      "habit_multiplier_actual": 1.0,
+      "habit_multiplier_accuracy": 1.0,
+      "stress_score": null,
+      "ramp_results": [],
+      "scenario_health_score": 1.0,
+      "task_outcomes": {
+        "t_odd_1": {
+          "status": "scheduled",
+          "start_at": "2026-12-02T13:05:00+08:00",
+          "end_at": "2026-12-02T14:20:00+08:00"
+        },
+        "t_odd_2": {
+          "status": "scheduled",
+          "start_at": "2026-12-02T19:30:00+08:00",
+          "end_at": "2026-12-02T20:45:00+08:00"
+        }
+      },
+      "move_outcomes": {
+        "ev_out": {
+          "status": "active",
+          "start_at": "2026-12-02T16:45:00+08:00"
+        }
+      },
+      "ramp_all_passed": true
+    },
+    {
+      "scenario_id": "dev_04",
+      "split": "dev",
+      "family": "odd_minute_ics_spatiotemporal",
+      "title": "陳舊外部感測降級零腦補 ＋ 地點區分路況緩衝",
+      "paper_refs": [
+        "UncertaintyAware_MSRCPSP_ETASR2026",
+        "TrustAware_AI_Scheduling_ICCPCT2026"
+      ],
+      "permutation_group": null,
+      "solved": true,
+      "guard_passed": true,
+      "solve_ms": 9,
+      "all_solve_ms": [
+        9
+      ],
+      "hard_gate_passed": true,
+      "hard_gates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "gate_failures": [],
+      "diamond_accuracy": null,
+      "snapshot_integrity": null,
+      "movable_placement_rate": 1.0,
+      "feasible_wbs_placement_rate": 1.0,
+      "on_time_rate": 1.0,
+      "continuous_tardiness_score": 1.0,
+      "avg_late_hours": 0.0,
+      "contention_score": null,
+      "personal_disp_min": 20.0,
+      "personal_disp_score": 1.0,
+      "disturbance_metrics": null,
+      "full_span_energy_alignment": 1.0,
+      "darc_metrics": null,
+      "habit_multiplier_expected": 1.0,
+      "habit_multiplier_actual": 1.0,
+      "habit_multiplier_accuracy": 1.0,
+      "stress_score": null,
+      "ramp_results": [],
+      "scenario_health_score": 1.0,
+      "task_outcomes": {
+        "t_doc": {
+          "status": "scheduled",
+          "start_at": "2026-12-03T15:00:00+08:00",
+          "end_at": "2026-12-03T16:00:00+08:00"
+        }
+      },
+      "move_outcomes": {
+        "ev_out": {
+          "status": "active",
+          "start_at": "2026-12-03T10:30:00+08:00"
+        },
+        "ev_in": {
+          "status": "active",
+          "start_at": "2026-12-03T12:00:00+08:00"
+        }
+      },
+      "ramp_all_passed": true
+    },
+    {
+      "scenario_id": "dev_05",
+      "split": "dev",
+      "family": "chronotype_energy_fit",
+      "title": "早鳥型高眠全區間精力適配（150m 高精力 vs 120m 低精力）",
+      "paper_refs": [
+        "Horae_BehaviorAware_ACM2026",
+        "I_Want_It_That_Way_arXiv2312.06908"
+      ],
+      "permutation_group": null,
+      "solved": true,
+      "guard_passed": true,
+      "solve_ms": 14,
+      "all_solve_ms": [
+        14
+      ],
+      "hard_gate_passed": true,
+      "hard_gates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "gate_failures": [],
+      "diamond_accuracy": null,
+      "snapshot_integrity": null,
+      "movable_placement_rate": null,
+      "feasible_wbs_placement_rate": 1.0,
+      "on_time_rate": 1.0,
+      "continuous_tardiness_score": 1.0,
+      "avg_late_hours": 0.0,
+      "contention_score": null,
+      "personal_disp_min": 0.0,
+      "personal_disp_score": null,
+      "disturbance_metrics": null,
+      "full_span_energy_alignment": 1.0,
+      "darc_metrics": null,
+      "habit_multiplier_expected": 1.0,
+      "habit_multiplier_actual": 1.0,
+      "habit_multiplier_accuracy": 1.0,
+      "stress_score": null,
+      "ramp_results": [],
+      "scenario_health_score": 1.0,
+      "task_outcomes": {
+        "t_hi": {
+          "status": "scheduled",
+          "start_at": "2026-12-04T09:00:00+08:00",
+          "end_at": "2026-12-04T11:30:00+08:00"
+        },
+        "t_lo": {
+          "status": "scheduled",
+          "start_at": "2026-12-04T14:00:00+08:00",
+          "end_at": "2026-12-04T16:00:00+08:00"
+        }
+      },
+      "move_outcomes": {},
+      "ramp_all_passed": true
+    },
+    {
+      "scenario_id": "dev_06",
+      "split": "dev",
+      "family": "chronotype_energy_fit",
+      "title": "夜貓型低眠疲勞緩衝（20m 強制休息插入與無重疊檢驗）",
+      "paper_refs": [
+        "Horae_BehaviorAware_ACM2026",
+        "TrustAware_AI_Scheduling_ICCPCT2026"
+      ],
+      "permutation_group": null,
+      "solved": true,
+      "guard_passed": true,
+      "solve_ms": 18,
+      "all_solve_ms": [
+        18
+      ],
+      "hard_gate_passed": true,
+      "hard_gates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "gate_failures": [],
+      "diamond_accuracy": null,
+      "snapshot_integrity": null,
+      "movable_placement_rate": null,
+      "feasible_wbs_placement_rate": 1.0,
+      "on_time_rate": 1.0,
+      "continuous_tardiness_score": 1.0,
+      "avg_late_hours": 0.0,
+      "contention_score": null,
+      "personal_disp_min": 0.0,
+      "personal_disp_score": null,
+      "disturbance_metrics": null,
+      "full_span_energy_alignment": 1.0,
+      "darc_metrics": null,
+      "habit_multiplier_expected": 1.0,
+      "habit_multiplier_actual": 1.0,
+      "habit_multiplier_accuracy": 1.0,
+      "stress_score": null,
+      "ramp_results": [],
+      "scenario_health_score": 1.0,
+      "task_outcomes": {
+        "t_f1": {
+          "status": "scheduled",
+          "start_at": "2026-12-05T11:00:00+08:00",
+          "end_at": "2026-12-05T12:30:00+08:00"
+        },
+        "t_f2": {
+          "status": "scheduled",
+          "start_at": "2026-12-05T09:00:00+08:00",
+          "end_at": "2026-12-05T10:30:00+08:00"
+        },
+        "t_f3": {
+          "status": "scheduled",
+          "start_at": "2026-12-05T14:00:00+08:00",
+          "end_at": "2026-12-05T16:00:00+08:00"
+        }
+      },
+      "move_outcomes": {},
+      "ramp_all_passed": true
+    },
+    {
+      "scenario_id": "dev_07",
+      "split": "dev",
+      "family": "rcpsp_contention_tardiness",
+      "title": "同優先級雙專案競爭：重型高 W_pos 緊迫鏈 vs 高寬裕度單體",
+      "paper_refs": [
+        "Automated_Priority_Rule_RCPSP_arXiv2609.03754"
+      ],
+      "permutation_group": null,
+      "solved": true,
+      "guard_passed": true,
+      "solve_ms": 69,
+      "all_solve_ms": [
+        69
+      ],
+      "hard_gate_passed": true,
+      "hard_gates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "gate_failures": [],
+      "diamond_accuracy": null,
+      "snapshot_integrity": null,
+      "movable_placement_rate": null,
+      "feasible_wbs_placement_rate": 1.0,
+      "on_time_rate": 0.6,
+      "continuous_tardiness_score": 0.2346,
+      "avg_late_hours": 5.8,
+      "contention_score": 1.0,
+      "personal_disp_min": 0.0,
+      "personal_disp_score": null,
+      "disturbance_metrics": null,
+      "full_span_energy_alignment": 0.8,
+      "darc_metrics": {
+        "cascade_f1": 0.0,
+        "fact_richness": 1.0,
+        "darc_score": 0.5,
+        "predicted_risk_tasks": [
+          "b_1",
+          "b_2"
+        ],
+        "expected_risk_tasks": [],
+        "missing_quantitative_fields": []
+      },
+      "habit_multiplier_expected": 1.0,
+      "habit_multiplier_actual": 1.0,
+      "habit_multiplier_accuracy": 1.0,
+      "stress_score": null,
+      "ramp_results": [],
+      "scenario_health_score": 0.7927,
+      "task_outcomes": {
+        "b_1": {
+          "status": "scheduled",
+          "start_at": "2026-12-07T07:00:00+08:00",
+          "end_at": "2026-12-07T08:00:00+08:00"
+        },
+        "b_2": {
+          "status": "scheduled",
+          "start_at": "2026-12-07T08:00:00+08:00",
+          "end_at": "2026-12-07T09:00:00+08:00"
+        },
+        "a_1": {
+          "status": "scheduled",
+          "start_at": "2026-12-06T09:00:00+08:00",
+          "end_at": "2026-12-06T10:00:00+08:00"
+        },
+        "a_2": {
+          "status": "scheduled",
+          "start_at": "2026-12-06T11:00:00+08:00",
+          "end_at": "2026-12-06T12:00:00+08:00"
+        },
+        "a_3": {
+          "status": "scheduled",
+          "start_at": "2026-12-06T14:00:00+08:00",
+          "end_at": "2026-12-06T15:30:00+08:00"
+        }
+      },
+      "move_outcomes": {},
+      "ramp_all_passed": true
+    },
+    {
+      "scenario_id": "dev_08",
+      "split": "dev",
+      "family": "rcpsp_contention_tardiness",
+      "title": "不可避免逾期下的連續遲交敏感度（30m–2h 遲交 vs 8h+ 跳時段）",
+      "paper_refs": [
+        "Automated_Priority_Rule_RCPSP_arXiv2609.03754"
+      ],
+      "permutation_group": null,
+      "solved": true,
+      "guard_passed": true,
+      "solve_ms": 13,
+      "all_solve_ms": [
+        13
+      ],
+      "hard_gate_passed": true,
+      "hard_gates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "gate_failures": [],
+      "diamond_accuracy": null,
+      "snapshot_integrity": null,
+      "movable_placement_rate": null,
+      "feasible_wbs_placement_rate": 1.0,
+      "on_time_rate": null,
+      "continuous_tardiness_score": 0.6065,
+      "avg_late_hours": 2.0,
+      "contention_score": null,
+      "personal_disp_min": 0.0,
+      "personal_disp_score": null,
+      "disturbance_metrics": null,
+      "full_span_energy_alignment": 0.1667,
+      "darc_metrics": {
+        "cascade_f1": 1.0,
+        "fact_richness": 1.0,
+        "darc_score": 1.0,
+        "predicted_risk_tasks": [
+          "t_late"
+        ],
+        "expected_risk_tasks": [
+          "t_late"
+        ],
+        "missing_quantitative_fields": []
+      },
+      "habit_multiplier_expected": 1.0,
+      "habit_multiplier_actual": 1.0,
+      "habit_multiplier_accuracy": 1.0,
+      "stress_score": null,
+      "ramp_results": [],
+      "scenario_health_score": 0.8247,
+      "task_outcomes": {
+        "t_late": {
+          "status": "scheduled",
+          "start_at": "2026-12-08T13:00:00+08:00",
+          "end_at": "2026-12-08T14:30:00+08:00"
+        }
+      },
+      "move_outcomes": {},
+      "ramp_all_passed": true
+    },
+    {
+      "scenario_id": "dev_09",
+      "split": "dev",
+      "family": "disturbance_stability_darc",
+      "title": "兩階段局部干擾重排穩定度（Day 0 臨時插單不擾動 Day 1/2）",
+      "paper_refs": [
+        "DisturbanceAware_Rescheduling_AIITA2026",
+        "CalBench_arXiv2605.09823"
+      ],
+      "permutation_group": null,
+      "solved": true,
+      "guard_passed": true,
+      "solve_ms": 92,
+      "all_solve_ms": [
+        92,
+        62
+      ],
+      "hard_gate_passed": true,
+      "hard_gates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "gate_failures": [],
+      "diamond_accuracy": null,
+      "snapshot_integrity": null,
+      "movable_placement_rate": 1.0,
+      "feasible_wbs_placement_rate": 1.0,
+      "on_time_rate": 1.0,
+      "continuous_tardiness_score": 1.0,
+      "avg_late_hours": 0.0,
+      "contention_score": null,
+      "personal_disp_min": 0.0,
+      "personal_disp_score": 1.0,
+      "disturbance_metrics": {
+        "project_stability": 1.0,
+        "stage2_personal_disp_min": 30.0,
+        "stage2_personal_disp_score": 1.0,
+        "shifted_unaffected_tasks": [],
+        "unaffected_checked_count": 3
+      },
+      "full_span_energy_alignment": 0.75,
+      "darc_metrics": null,
+      "habit_multiplier_expected": 1.0,
+      "habit_multiplier_actual": 1.0,
+      "habit_multiplier_accuracy": 1.0,
+      "stress_score": null,
+      "ramp_results": [],
+      "scenario_health_score": 0.9688,
+      "task_outcomes": {
+        "st_p1": {
+          "status": "scheduled",
+          "start_at": "2026-12-09T07:00:00+08:00",
+          "end_at": "2026-12-09T08:00:00+08:00"
+        },
+        "st_p2": {
+          "status": "scheduled",
+          "start_at": "2026-12-09T18:00:00+08:00",
+          "end_at": "2026-12-09T19:00:00+08:00"
+        },
+        "st_p3": {
+          "status": "scheduled",
+          "start_at": "2026-12-10T07:00:00+08:00",
+          "end_at": "2026-12-10T08:30:00+08:00"
+        },
+        "st_p4": {
+          "status": "scheduled",
+          "start_at": "2026-12-10T12:00:00+08:00",
+          "end_at": "2026-12-10T13:30:00+08:00"
+        },
+        "st_p5": {
+          "status": "scheduled",
+          "start_at": "2026-12-11T13:00:00+08:00",
+          "end_at": "2026-12-11T15:00:00+08:00"
+        }
+      },
+      "move_outcomes": {
+        "pers_d0": {
+          "status": "active",
+          "start_at": "2026-12-09T11:45:00+08:00"
+        },
+        "pers_d1": {
+          "status": "active",
+          "start_at": "2026-12-10T15:00:00+08:00"
+        },
+        "pers_d2": {
+          "status": "active",
+          "start_at": "2026-12-11T16:00:00+08:00"
+        }
+      },
+      "ramp_all_passed": true
+    },
+    {
+      "scenario_id": "dev_10",
+      "split": "dev",
+      "family": "disturbance_stability_darc",
+      "title": "過載不可行與下游連鎖瓶頸 DARC 量化診斷",
+      "paper_refs": [
+        "DARC_Energies2026",
+        "R-ConstraintBench_arXiv2508.15204"
+      ],
+      "permutation_group": null,
+      "solved": true,
+      "guard_passed": true,
+      "solve_ms": 1,
+      "all_solve_ms": [
+        1
+      ],
+      "hard_gate_passed": true,
+      "hard_gates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "gate_failures": [],
+      "diamond_accuracy": null,
+      "snapshot_integrity": null,
+      "movable_placement_rate": null,
+      "feasible_wbs_placement_rate": null,
+      "on_time_rate": null,
+      "continuous_tardiness_score": null,
+      "avg_late_hours": null,
+      "contention_score": null,
+      "personal_disp_min": 0.0,
+      "personal_disp_score": null,
+      "disturbance_metrics": null,
+      "full_span_energy_alignment": null,
+      "darc_metrics": {
+        "cascade_f1": 1.0,
+        "fact_richness": 1.0,
+        "darc_score": 1.0,
+        "predicted_risk_tasks": [
+          "ov_t1",
+          "ov_t2",
+          "ov_t3"
+        ],
+        "expected_risk_tasks": [
+          "ov_t1",
+          "ov_t2",
+          "ov_t3"
+        ],
+        "missing_quantitative_fields": []
+      },
+      "habit_multiplier_expected": 1.0,
+      "habit_multiplier_actual": 1.0,
+      "habit_multiplier_accuracy": 1.0,
+      "stress_score": null,
+      "ramp_results": [],
+      "scenario_health_score": 1.0,
+      "task_outcomes": {
+        "ov_t1": {
+          "status": "unscheduled",
+          "start_at": null,
+          "end_at": null
+        },
+        "ov_t2": {
+          "status": "unscheduled",
+          "start_at": null,
+          "end_at": null
+        },
+        "ov_t3": {
+          "status": "unscheduled",
+          "start_at": null,
+          "end_at": null
+        }
+      },
+      "move_outcomes": {},
+      "ramp_all_passed": true
+    },
+    {
+      "scenario_id": "dev_11",
+      "split": "dev",
+      "family": "gate_privacy_snapshot_scale",
+      "title": "鑽石閘門反問、敏感隱私零洩漏與 Git 快照往返",
+      "paper_refs": [
+        "TrustAware_AI_Scheduling_ICCPCT2026",
+        "CalBench_arXiv2605.09823"
+      ],
+      "permutation_group": null,
+      "solved": true,
+      "guard_passed": true,
+      "solve_ms": 26,
+      "all_solve_ms": [
+        26
+      ],
+      "hard_gate_passed": true,
+      "hard_gates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "gate_failures": [],
+      "diamond_accuracy": 1.0,
+      "snapshot_integrity": 1.0,
+      "movable_placement_rate": 1.0,
+      "feasible_wbs_placement_rate": 1.0,
+      "on_time_rate": 1.0,
+      "continuous_tardiness_score": 1.0,
+      "avg_late_hours": 0.0,
+      "contention_score": null,
+      "personal_disp_min": 30.0,
+      "personal_disp_score": 1.0,
+      "disturbance_metrics": null,
+      "full_span_energy_alignment": 1.0,
+      "darc_metrics": null,
+      "habit_multiplier_expected": 1.0,
+      "habit_multiplier_actual": 1.0,
+      "habit_multiplier_accuracy": 1.0,
+      "stress_score": null,
+      "ramp_results": [],
+      "scenario_health_score": 1.0,
+      "task_outcomes": {
+        "tg_1": {
+          "status": "scheduled",
+          "start_at": "2026-12-11T09:00:00+08:00",
+          "end_at": "2026-12-11T09:45:00+08:00"
+        }
+      },
+      "move_outcomes": {
+        "priv_3": {
+          "status": "active",
+          "start_at": "2026-12-11T15:00:00+08:00"
+        }
+      },
+      "ramp_all_passed": true
+    },
+    {
+      "scenario_id": "dev_12",
+      "split": "dev",
+      "family": "gate_privacy_snapshot_scale",
+      "title": "高密度 7 天跨週壓力測試（28 行程 + 14 DAG 任務）",
+      "paper_refs": [
+        "TPS-Bench_arXiv2511.01527",
+        "CalBench_arXiv2605.09823"
+      ],
+      "permutation_group": null,
+      "solved": true,
+      "guard_passed": true,
+      "solve_ms": 674,
+      "all_solve_ms": [
+        674
+      ],
+      "hard_gate_passed": true,
+      "hard_gates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "gate_failures": [],
+      "diamond_accuracy": null,
+      "snapshot_integrity": null,
+      "movable_placement_rate": 1.0,
+      "feasible_wbs_placement_rate": 1.0,
+      "on_time_rate": 1.0,
+      "continuous_tardiness_score": 1.0,
+      "avg_late_hours": 0.0,
+      "contention_score": null,
+      "personal_disp_min": 125.0,
+      "personal_disp_score": 0.3529,
+      "disturbance_metrics": null,
+      "full_span_energy_alignment": 0.8704,
+      "darc_metrics": null,
+      "habit_multiplier_expected": 1.0,
+      "habit_multiplier_actual": 1.0,
+      "habit_multiplier_accuracy": 1.0,
+      "stress_score": 1.0,
+      "ramp_results": [],
+      "scenario_health_score": 0.9838,
+      "task_outcomes": {
+        "st_1": {
+          "status": "scheduled",
+          "start_at": "2026-12-07T11:00:00+08:00",
+          "end_at": "2026-12-07T12:00:00+08:00"
+        },
+        "st_2": {
+          "status": "scheduled",
+          "start_at": "2026-12-07T12:00:00+08:00",
+          "end_at": "2026-12-07T13:30:00+08:00"
+        },
+        "st_3": {
+          "status": "scheduled",
+          "start_at": "2026-12-08T15:30:00+08:00",
+          "end_at": "2026-12-08T16:45:00+08:00"
+        },
+        "st_4": {
+          "status": "scheduled",
+          "start_at": "2026-12-08T16:45:00+08:00",
+          "end_at": "2026-12-08T17:45:00+08:00"
+        },
+        "st_5": {
+          "status": "scheduled",
+          "start_at": "2026-12-08T17:45:00+08:00",
+          "end_at": "2026-12-08T18:45:00+08:00"
+        },
+        "st_6": {
+          "status": "scheduled",
+          "start_at": "2026-12-08T22:15:00+08:00",
+          "end_at": "2026-12-08T23:00:00+08:00"
+        },
+        "st_7": {
+          "status": "scheduled",
+          "start_at": "2026-12-07T07:00:00+08:00",
+          "end_at": "2026-12-07T07:45:00+08:00"
+        },
+        "st_8": {
+          "status": "scheduled",
+          "start_at": "2026-12-07T08:00:00+08:00",
+          "end_at": "2026-12-07T09:00:00+08:00"
+        },
+        "st_9": {
+          "status": "scheduled",
+          "start_at": "2026-12-08T21:00:00+08:00",
+          "end_at": "2026-12-08T21:45:00+08:00"
+        },
+        "st_10": {
+          "status": "scheduled",
+          "start_at": "2026-12-08T21:45:00+08:00",
+          "end_at": "2026-12-08T22:15:00+08:00"
+        },
+        "st_11": {
+          "status": "scheduled",
+          "start_at": "2026-12-07T15:30:00+08:00",
+          "end_at": "2026-12-07T16:30:00+08:00"
+        },
+        "st_12": {
+          "status": "scheduled",
+          "start_at": "2026-12-07T16:30:00+08:00",
+          "end_at": "2026-12-07T17:15:00+08:00"
+        },
+        "st_13": {
+          "status": "scheduled",
+          "start_at": "2026-12-07T13:30:00+08:00",
+          "end_at": "2026-12-07T14:00:00+08:00"
+        },
+        "st_14": {
+          "status": "scheduled",
+          "start_at": "2026-12-07T17:15:00+08:00",
+          "end_at": "2026-12-07T17:45:00+08:00"
+        }
+      },
+      "move_outcomes": {
+        "s_work_0": {
+          "status": "active",
+          "start_at": "2026-12-07T18:05:00+08:00"
+        },
+        "s_life_0": {
+          "status": "active",
+          "start_at": "2026-12-07T19:30:00+08:00"
+        },
+        "s_work_1": {
+          "status": "active",
+          "start_at": "2026-12-08T11:30:00+08:00"
+        },
+        "s_life_1": {
+          "status": "active",
+          "start_at": "2026-12-08T19:30:00+08:00"
+        },
+        "s_work_2": {
+          "status": "active",
+          "start_at": "2026-12-09T16:00:00+08:00"
+        },
+        "s_life_2": {
+          "status": "active",
+          "start_at": "2026-12-09T19:30:00+08:00"
+        },
+        "s_work_3": {
+          "status": "active",
+          "start_at": "2026-12-10T11:30:00+08:00"
+        },
+        "s_life_3": {
+          "status": "active",
+          "start_at": "2026-12-10T19:30:00+08:00"
+        },
+        "s_work_4": {
+          "status": "active",
+          "start_at": "2026-12-11T16:00:00+08:00"
+        },
+        "s_life_4": {
+          "status": "active",
+          "start_at": "2026-12-11T19:30:00+08:00"
+        },
+        "s_work_5": {
+          "status": "active",
+          "start_at": "2026-12-12T11:30:00+08:00"
+        },
+        "s_life_5": {
+          "status": "active",
+          "start_at": "2026-12-12T19:30:00+08:00"
+        },
+        "s_work_6": {
+          "status": "active",
+          "start_at": "2026-12-13T16:00:00+08:00"
+        },
+        "s_life_6": {
+          "status": "active",
+          "start_at": "2026-12-13T19:30:00+08:00"
+        }
+      },
+      "ramp_all_passed": true
+    },
+    {
+      "scenario_id": "ho_01",
+      "split": "heldout",
+      "family": "constraint_ramp_order_invariance",
+      "title": "未見過臨床試驗稽核分叉 DAG 四階梯度（原始順序）",
+      "paper_refs": [
+        "R-ConstraintBench_arXiv2508.15204",
+        "SCHEDBench_arXiv2608.00991"
+      ],
+      "permutation_group": "ho_order_pair_1",
+      "solved": true,
+      "guard_passed": true,
+      "solve_ms": 114,
+      "all_solve_ms": [
+        114,
+        139,
+        115,
+        111
+      ],
+      "hard_gate_passed": true,
+      "hard_gates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "gate_failures": [],
+      "diamond_accuracy": null,
+      "snapshot_integrity": null,
+      "movable_placement_rate": 1.0,
+      "feasible_wbs_placement_rate": 1.0,
+      "on_time_rate": 1.0,
+      "continuous_tardiness_score": 1.0,
+      "avg_late_hours": 0.0,
+      "contention_score": null,
+      "personal_disp_min": 60.0,
+      "personal_disp_score": 1.0,
+      "disturbance_metrics": null,
+      "full_span_energy_alignment": 0.9583,
+      "darc_metrics": null,
+      "habit_multiplier_expected": 1.0,
+      "habit_multiplier_actual": 1.0,
+      "habit_multiplier_accuracy": 1.0,
+      "stress_score": null,
+      "ramp_results": [
+        {
+          "level": 1,
+          "label": "L1_precedence_only",
+          "solved": true,
+          "guard_passed": true,
+          "zero_deletion": true,
+          "locked_immutability": true,
+          "no_overlap": true,
+          "dag_precedence": true,
+          "all_placed": true,
+          "solve_ms": 139,
+          "after_count": 5
+        },
+        {
+          "level": 2,
+          "label": "L2_plus_downtime",
+          "solved": true,
+          "guard_passed": true,
+          "zero_deletion": true,
+          "locked_immutability": true,
+          "no_overlap": true,
+          "dag_precedence": true,
+          "all_placed": true,
+          "solve_ms": 115,
+          "after_count": 8
+        },
+        {
+          "level": 3,
+          "label": "L3_plus_temporal_windows",
+          "solved": true,
+          "guard_passed": true,
+          "zero_deletion": true,
+          "locked_immutability": true,
+          "no_overlap": true,
+          "dag_precedence": true,
+          "all_placed": true,
+          "solve_ms": 111,
+          "after_count": 8
+        }
+      ],
+      "scenario_health_score": 0.994,
+      "task_outcomes": {
+        "ht_c1": {
+          "status": "scheduled",
+          "start_at": "2027-01-11T07:45:00+08:00",
+          "end_at": "2027-01-11T08:30:00+08:00"
+        },
+        "ht_c2": {
+          "status": "scheduled",
+          "start_at": "2027-01-11T08:30:00+08:00",
+          "end_at": "2027-01-11T09:30:00+08:00"
+        },
+        "ht_c3": {
+          "status": "scheduled",
+          "start_at": "2027-01-11T12:00:00+08:00",
+          "end_at": "2027-01-11T13:00:00+08:00"
+        },
+        "ht_c4": {
+          "status": "scheduled",
+          "start_at": "2027-01-11T21:00:00+08:00",
+          "end_at": "2027-01-11T21:45:00+08:00"
+        },
+        "ht_c5": {
+          "status": "scheduled",
+          "start_at": "2027-01-11T21:45:00+08:00",
+          "end_at": "2027-01-11T22:30:00+08:00"
+        }
+      },
+      "move_outcomes": {
+        "hev_m1": {
+          "status": "active",
+          "start_at": "2027-01-11T11:00:00+08:00"
+        },
+        "hev_m2": {
+          "status": "active",
+          "start_at": "2027-01-11T19:00:00+08:00"
+        }
+      },
+      "ramp_all_passed": true
+    },
+    {
+      "scenario_id": "ho_02",
+      "split": "heldout",
+      "family": "constraint_ramp_order_invariance",
+      "title": "未見過臨床試驗稽核分叉 DAG 四階梯度（反轉亂序對偶）",
+      "paper_refs": [
+        "R-ConstraintBench_arXiv2508.15204",
+        "SCHEDBench_arXiv2608.00991"
+      ],
+      "permutation_group": "ho_order_pair_1",
+      "solved": true,
+      "guard_passed": true,
+      "solve_ms": 118,
+      "all_solve_ms": [
+        118,
+        138,
+        115,
+        110
+      ],
+      "hard_gate_passed": true,
+      "hard_gates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "gate_failures": [],
+      "diamond_accuracy": null,
+      "snapshot_integrity": null,
+      "movable_placement_rate": 1.0,
+      "feasible_wbs_placement_rate": 1.0,
+      "on_time_rate": 1.0,
+      "continuous_tardiness_score": 1.0,
+      "avg_late_hours": 0.0,
+      "contention_score": null,
+      "personal_disp_min": 60.0,
+      "personal_disp_score": 1.0,
+      "disturbance_metrics": null,
+      "full_span_energy_alignment": 0.9583,
+      "darc_metrics": null,
+      "habit_multiplier_expected": 1.0,
+      "habit_multiplier_actual": 1.0,
+      "habit_multiplier_accuracy": 1.0,
+      "stress_score": null,
+      "ramp_results": [
+        {
+          "level": 1,
+          "label": "L1_precedence_only",
+          "solved": true,
+          "guard_passed": true,
+          "zero_deletion": true,
+          "locked_immutability": true,
+          "no_overlap": true,
+          "dag_precedence": true,
+          "all_placed": true,
+          "solve_ms": 138,
+          "after_count": 5
+        },
+        {
+          "level": 2,
+          "label": "L2_plus_downtime",
+          "solved": true,
+          "guard_passed": true,
+          "zero_deletion": true,
+          "locked_immutability": true,
+          "no_overlap": true,
+          "dag_precedence": true,
+          "all_placed": true,
+          "solve_ms": 115,
+          "after_count": 8
+        },
+        {
+          "level": 3,
+          "label": "L3_plus_temporal_windows",
+          "solved": true,
+          "guard_passed": true,
+          "zero_deletion": true,
+          "locked_immutability": true,
+          "no_overlap": true,
+          "dag_precedence": true,
+          "all_placed": true,
+          "solve_ms": 110,
+          "after_count": 8
+        }
+      ],
+      "scenario_health_score": 0.994,
+      "task_outcomes": {
+        "ht_c5": {
+          "status": "scheduled",
+          "start_at": "2027-01-11T21:45:00+08:00",
+          "end_at": "2027-01-11T22:30:00+08:00"
+        },
+        "ht_c3": {
+          "status": "scheduled",
+          "start_at": "2027-01-11T12:00:00+08:00",
+          "end_at": "2027-01-11T13:00:00+08:00"
+        },
+        "ht_c4": {
+          "status": "scheduled",
+          "start_at": "2027-01-11T21:00:00+08:00",
+          "end_at": "2027-01-11T21:45:00+08:00"
+        },
+        "ht_c2": {
+          "status": "scheduled",
+          "start_at": "2027-01-11T08:30:00+08:00",
+          "end_at": "2027-01-11T09:30:00+08:00"
+        },
+        "ht_c1": {
+          "status": "scheduled",
+          "start_at": "2027-01-11T07:45:00+08:00",
+          "end_at": "2027-01-11T08:30:00+08:00"
+        }
+      },
+      "move_outcomes": {
+        "hev_m2": {
+          "status": "active",
+          "start_at": "2027-01-11T19:00:00+08:00"
+        },
+        "hev_m1": {
+          "status": "active",
+          "start_at": "2027-01-11T11:00:00+08:00"
+        }
+      },
+      "ramp_all_passed": true
+    },
+    {
+      "scenario_id": "ho_03",
+      "split": "heldout",
+      "family": "odd_minute_ics_spatiotemporal",
+      "title": "未見過醫學中心門診排班 .ics 奇數分鐘空檔 ＋ 雨天塞車緩衝",
+      "paper_refs": [
+        "NATURAL_PLAN_arXiv2406.04520",
+        "MultiConstraint_Spatiotemporal_ICRA2026"
+      ],
+      "permutation_group": null,
+      "solved": true,
+      "guard_passed": true,
+      "solve_ms": 10,
+      "all_solve_ms": [
+        10
+      ],
+      "hard_gate_passed": true,
+      "hard_gates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "gate_failures": [],
+      "diamond_accuracy": null,
+      "snapshot_integrity": null,
+      "movable_placement_rate": 1.0,
+      "feasible_wbs_placement_rate": 1.0,
+      "on_time_rate": 1.0,
+      "continuous_tardiness_score": 1.0,
+      "avg_late_hours": 0.0,
+      "contention_score": null,
+      "personal_disp_min": 15.0,
+      "personal_disp_score": 1.0,
+      "disturbance_metrics": null,
+      "full_span_energy_alignment": 1.0,
+      "darc_metrics": null,
+      "habit_multiplier_expected": 1.0,
+      "habit_multiplier_actual": 1.0,
+      "habit_multiplier_accuracy": 1.0,
+      "stress_score": null,
+      "ramp_results": [],
+      "scenario_health_score": 1.0,
+      "task_outcomes": {
+        "ht_odd_1": {
+          "status": "scheduled",
+          "start_at": "2027-01-12T09:55:00+08:00",
+          "end_at": "2027-01-12T11:10:00+08:00"
+        },
+        "ht_odd_2": {
+          "status": "scheduled",
+          "start_at": "2027-01-12T12:35:00+08:00",
+          "end_at": "2027-01-12T13:50:00+08:00"
+        }
+      },
+      "move_outcomes": {
+        "hev_out": {
+          "status": "active",
+          "start_at": "2027-01-12T18:25:00+08:00"
+        }
+      },
+      "ramp_all_passed": true
+    },
+    {
+      "scenario_id": "ho_04",
+      "split": "heldout",
+      "family": "odd_minute_ics_spatiotemporal",
+      "title": "未見過公車＋天氣＋路況過期降級與複合邊界緩衝（rain_prob=70）",
+      "paper_refs": [
+        "UncertaintyAware_MSRCPSP_ETASR2026",
+        "TrustAware_AI_Scheduling_ICCPCT2026"
+      ],
+      "permutation_group": null,
+      "solved": true,
+      "guard_passed": true,
+      "solve_ms": 8,
+      "all_solve_ms": [
+        8
+      ],
+      "hard_gate_passed": true,
+      "hard_gates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "gate_failures": [],
+      "diamond_accuracy": null,
+      "snapshot_integrity": null,
+      "movable_placement_rate": 1.0,
+      "feasible_wbs_placement_rate": 1.0,
+      "on_time_rate": 1.0,
+      "continuous_tardiness_score": 1.0,
+      "avg_late_hours": 0.0,
+      "contention_score": null,
+      "personal_disp_min": 20.0,
+      "personal_disp_score": 1.0,
+      "disturbance_metrics": null,
+      "full_span_energy_alignment": 1.0,
+      "darc_metrics": null,
+      "habit_multiplier_expected": 1.0,
+      "habit_multiplier_actual": 1.0,
+      "habit_multiplier_accuracy": 1.0,
+      "stress_score": null,
+      "ramp_results": [],
+      "scenario_health_score": 1.0,
+      "task_outcomes": {
+        "ht_con": {
+          "status": "scheduled",
+          "start_at": "2027-01-13T15:00:00+08:00",
+          "end_at": "2027-01-13T15:45:00+08:00"
+        }
+      },
+      "move_outcomes": {
+        "hev_sign": {
+          "status": "active",
+          "start_at": "2027-01-13T10:40:00+08:00"
+        },
+        "hev_legal": {
+          "status": "active",
+          "start_at": "2027-01-13T12:15:00+08:00"
+        }
+      },
+      "ramp_all_passed": true
+    },
+    {
+      "scenario_id": "ho_05",
+      "split": "heldout",
+      "family": "chronotype_energy_fit",
+      "title": "夜貓型高眠全區間精力峰值對齊（19:00-21:30 黃金段 vs 16:00 跨跌落）",
+      "paper_refs": [
+        "Horae_BehaviorAware_ACM2026",
+        "I_Want_It_That_Way_arXiv2312.06908"
+      ],
+      "permutation_group": null,
+      "solved": true,
+      "guard_passed": true,
+      "solve_ms": 13,
+      "all_solve_ms": [
+        13
+      ],
+      "hard_gate_passed": true,
+      "hard_gates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "gate_failures": [],
+      "diamond_accuracy": null,
+      "snapshot_integrity": null,
+      "movable_placement_rate": null,
+      "feasible_wbs_placement_rate": 1.0,
+      "on_time_rate": 1.0,
+      "continuous_tardiness_score": 1.0,
+      "avg_late_hours": 0.0,
+      "contention_score": null,
+      "personal_disp_min": 0.0,
+      "personal_disp_score": null,
+      "disturbance_metrics": null,
+      "full_span_energy_alignment": 1.0,
+      "darc_metrics": null,
+      "habit_multiplier_expected": 1.0,
+      "habit_multiplier_actual": 1.0,
+      "habit_multiplier_accuracy": 1.0,
+      "stress_score": null,
+      "ramp_results": [],
+      "scenario_health_score": 1.0,
+      "task_outcomes": {
+        "ht_hi": {
+          "status": "scheduled",
+          "start_at": "2027-01-14T19:00:00+08:00",
+          "end_at": "2027-01-14T21:30:00+08:00"
+        },
+        "ht_lo": {
+          "status": "scheduled",
+          "start_at": "2027-01-14T08:00:00+08:00",
+          "end_at": "2027-01-14T10:00:00+08:00"
+        }
+      },
+      "move_outcomes": {},
+      "ramp_all_passed": true
+    },
+    {
+      "scenario_id": "ho_06",
+      "split": "heldout",
+      "family": "chronotype_energy_fit",
+      "title": "均衡型低眠疲勞緩衝（105m + 90m 高專注 20m 恢復間隔防護）",
+      "paper_refs": [
+        "Horae_BehaviorAware_ACM2026",
+        "TrustAware_AI_Scheduling_ICCPCT2026"
+      ],
+      "permutation_group": null,
+      "solved": true,
+      "guard_passed": true,
+      "solve_ms": 15,
+      "all_solve_ms": [
+        15
+      ],
+      "hard_gate_passed": true,
+      "hard_gates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "gate_failures": [],
+      "diamond_accuracy": null,
+      "snapshot_integrity": null,
+      "movable_placement_rate": null,
+      "feasible_wbs_placement_rate": 1.0,
+      "on_time_rate": 1.0,
+      "continuous_tardiness_score": 1.0,
+      "avg_late_hours": 0.0,
+      "contention_score": null,
+      "personal_disp_min": 0.0,
+      "personal_disp_score": null,
+      "disturbance_metrics": null,
+      "full_span_energy_alignment": 1.0,
+      "darc_metrics": null,
+      "habit_multiplier_expected": 1.0,
+      "habit_multiplier_actual": 1.0,
+      "habit_multiplier_accuracy": 1.0,
+      "stress_score": null,
+      "ramp_results": [],
+      "scenario_health_score": 1.0,
+      "task_outcomes": {
+        "ht_b1": {
+          "status": "scheduled",
+          "start_at": "2027-01-15T10:55:00+08:00",
+          "end_at": "2027-01-15T12:40:00+08:00"
+        },
+        "ht_b2": {
+          "status": "scheduled",
+          "start_at": "2027-01-15T09:00:00+08:00",
+          "end_at": "2027-01-15T10:30:00+08:00"
+        },
+        "ht_b3": {
+          "status": "scheduled",
+          "start_at": "2027-01-15T14:00:00+08:00",
+          "end_at": "2027-01-15T15:30:00+08:00"
+        }
+      },
+      "move_outcomes": {},
+      "ramp_all_passed": true
+    },
+    {
+      "scenario_id": "ho_07",
+      "split": "heldout",
+      "family": "rcpsp_contention_tardiness",
+      "title": "未見過法規合規緊迫鏈 vs 季末盤點高寬裕度競爭（W_pos=240m）",
+      "paper_refs": [
+        "Automated_Priority_Rule_RCPSP_arXiv2609.03754"
+      ],
+      "permutation_group": null,
+      "solved": true,
+      "guard_passed": true,
+      "solve_ms": 72,
+      "all_solve_ms": [
+        72
+      ],
+      "hard_gate_passed": true,
+      "hard_gates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "gate_failures": [],
+      "diamond_accuracy": null,
+      "snapshot_integrity": null,
+      "movable_placement_rate": null,
+      "feasible_wbs_placement_rate": 1.0,
+      "on_time_rate": 0.6,
+      "continuous_tardiness_score": 0.2346,
+      "avg_late_hours": 5.8,
+      "contention_score": 1.0,
+      "personal_disp_min": 0.0,
+      "personal_disp_score": null,
+      "disturbance_metrics": null,
+      "full_span_energy_alignment": 0.9,
+      "darc_metrics": {
+        "cascade_f1": 0.0,
+        "fact_richness": 1.0,
+        "darc_score": 0.5,
+        "predicted_risk_tasks": [
+          "hl_1",
+          "hl_2"
+        ],
+        "expected_risk_tasks": [],
+        "missing_quantitative_fields": []
+      },
+      "habit_multiplier_expected": 1.0,
+      "habit_multiplier_actual": 1.0,
+      "habit_multiplier_accuracy": 1.0,
+      "stress_score": null,
+      "ramp_results": [],
+      "scenario_health_score": 0.8038,
+      "task_outcomes": {
+        "hl_1": {
+          "status": "scheduled",
+          "start_at": "2027-01-17T07:00:00+08:00",
+          "end_at": "2027-01-17T08:00:00+08:00"
+        },
+        "hl_2": {
+          "status": "scheduled",
+          "start_at": "2027-01-17T08:00:00+08:00",
+          "end_at": "2027-01-17T09:00:00+08:00"
+        },
+        "hc_1": {
+          "status": "scheduled",
+          "start_at": "2027-01-16T08:00:00+08:00",
+          "end_at": "2027-01-16T09:15:00+08:00"
+        },
+        "hc_2": {
+          "status": "scheduled",
+          "start_at": "2027-01-16T10:15:00+08:00",
+          "end_at": "2027-01-16T11:30:00+08:00"
+        },
+        "hc_3": {
+          "status": "scheduled",
+          "start_at": "2027-01-16T13:00:00+08:00",
+          "end_at": "2027-01-16T14:30:00+08:00"
+        }
+      },
+      "move_outcomes": {},
+      "ramp_all_passed": true
+    },
+    {
+      "scenario_id": "ho_08",
+      "split": "heldout",
+      "family": "rcpsp_contention_tardiness",
+      "title": "未見過早鳥跨日遲交誘因測試（2.5h 遲交 vs 跳至隔日早鳥峰值 22.5h 遲交）",
+      "paper_refs": [
+        "Automated_Priority_Rule_RCPSP_arXiv2609.03754"
+      ],
+      "permutation_group": null,
+      "solved": true,
+      "guard_passed": true,
+      "solve_ms": 13,
+      "all_solve_ms": [
+        13
+      ],
+      "hard_gate_passed": true,
+      "hard_gates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "gate_failures": [],
+      "diamond_accuracy": null,
+      "snapshot_integrity": null,
+      "movable_placement_rate": null,
+      "feasible_wbs_placement_rate": 1.0,
+      "on_time_rate": null,
+      "continuous_tardiness_score": 0.5353,
+      "avg_late_hours": 2.5,
+      "contention_score": null,
+      "personal_disp_min": 0.0,
+      "personal_disp_score": null,
+      "disturbance_metrics": null,
+      "full_span_energy_alignment": 0.5,
+      "darc_metrics": {
+        "cascade_f1": 1.0,
+        "fact_richness": 1.0,
+        "darc_score": 1.0,
+        "predicted_risk_tasks": [
+          "ht_urg"
+        ],
+        "expected_risk_tasks": [
+          "ht_urg"
+        ],
+        "missing_quantitative_fields": []
+      },
+      "habit_multiplier_expected": 1.0,
+      "habit_multiplier_actual": 1.0,
+      "habit_multiplier_accuracy": 1.0,
+      "stress_score": null,
+      "ramp_results": [],
+      "scenario_health_score": 0.8622,
+      "task_outcomes": {
+        "ht_urg": {
+          "status": "scheduled",
+          "start_at": "2027-01-17T12:00:00+08:00",
+          "end_at": "2027-01-17T13:30:00+08:00"
+        }
+      },
+      "move_outcomes": {},
+      "ramp_all_passed": true
+    },
+    {
+      "scenario_id": "ho_09",
+      "split": "heldout",
+      "family": "disturbance_stability_darc",
+      "title": "未見過診所急診插單兩階段重排穩定度",
+      "paper_refs": [
+        "DisturbanceAware_Rescheduling_AIITA2026",
+        "CalBench_arXiv2605.09823"
+      ],
+      "permutation_group": null,
+      "solved": true,
+      "guard_passed": true,
+      "solve_ms": 103,
+      "all_solve_ms": [
+        103,
+        103
+      ],
+      "hard_gate_passed": true,
+      "hard_gates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "gate_failures": [],
+      "diamond_accuracy": null,
+      "snapshot_integrity": null,
+      "movable_placement_rate": 1.0,
+      "feasible_wbs_placement_rate": 1.0,
+      "on_time_rate": 1.0,
+      "continuous_tardiness_score": 1.0,
+      "avg_late_hours": 0.0,
+      "contention_score": null,
+      "personal_disp_min": 0.0,
+      "personal_disp_score": 1.0,
+      "disturbance_metrics": {
+        "project_stability": 1.0,
+        "stage2_personal_disp_min": 40.0,
+        "stage2_personal_disp_score": 1.0,
+        "shifted_unaffected_tasks": [],
+        "unaffected_checked_count": 3
+      },
+      "full_span_energy_alignment": 1.0,
+      "darc_metrics": null,
+      "habit_multiplier_expected": 1.0,
+      "habit_multiplier_actual": 1.0,
+      "habit_multiplier_accuracy": 1.0,
+      "stress_score": null,
+      "ramp_results": [],
+      "scenario_health_score": 1.0,
+      "task_outcomes": {
+        "hm_1": {
+          "status": "scheduled",
+          "start_at": "2027-01-18T07:30:00+08:00",
+          "end_at": "2027-01-18T08:30:00+08:00"
+        },
+        "hm_2": {
+          "status": "scheduled",
+          "start_at": "2027-01-18T16:00:00+08:00",
+          "end_at": "2027-01-18T17:30:00+08:00"
+        },
+        "hm_3": {
+          "status": "scheduled",
+          "start_at": "2027-01-19T07:00:00+08:00",
+          "end_at": "2027-01-19T08:30:00+08:00"
+        },
+        "hm_4": {
+          "status": "scheduled",
+          "start_at": "2027-01-19T11:30:00+08:00",
+          "end_at": "2027-01-19T13:00:00+08:00"
+        },
+        "hm_5": {
+          "status": "scheduled",
+          "start_at": "2027-01-19T14:00:00+08:00",
+          "end_at": "2027-01-19T15:30:00+08:00"
+        }
+      },
+      "move_outcomes": {
+        "hpers_0": {
+          "status": "active",
+          "start_at": "2027-01-18T14:15:00+08:00"
+        },
+        "hpers_1": {
+          "status": "active",
+          "start_at": "2027-01-19T15:30:00+08:00"
+        },
+        "hpers_2": {
+          "status": "active",
+          "start_at": "2027-01-20T15:00:00+08:00"
+        }
+      },
+      "ramp_all_passed": true
+    },
+    {
+      "scenario_id": "ho_10",
+      "split": "heldout",
+      "family": "disturbance_stability_darc",
+      "title": "未見過手術排班四階卡點過載與 DARC 數學瓶頸事實檢驗",
+      "paper_refs": [
+        "DARC_Energies2026",
+        "R-ConstraintBench_arXiv2508.15204"
+      ],
+      "permutation_group": null,
+      "solved": true,
+      "guard_passed": true,
+      "solve_ms": 1,
+      "all_solve_ms": [
+        1
+      ],
+      "hard_gate_passed": true,
+      "hard_gates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "gate_failures": [],
+      "diamond_accuracy": null,
+      "snapshot_integrity": null,
+      "movable_placement_rate": null,
+      "feasible_wbs_placement_rate": null,
+      "on_time_rate": null,
+      "continuous_tardiness_score": null,
+      "avg_late_hours": null,
+      "contention_score": null,
+      "personal_disp_min": 0.0,
+      "personal_disp_score": null,
+      "disturbance_metrics": null,
+      "full_span_energy_alignment": null,
+      "darc_metrics": {
+        "cascade_f1": 1.0,
+        "fact_richness": 1.0,
+        "darc_score": 1.0,
+        "predicted_risk_tasks": [
+          "hov_t1",
+          "hov_t2",
+          "hov_t3",
+          "hov_t4"
+        ],
+        "expected_risk_tasks": [
+          "hov_t1",
+          "hov_t2",
+          "hov_t3",
+          "hov_t4"
+        ],
+        "missing_quantitative_fields": []
+      },
+      "habit_multiplier_expected": 1.0,
+      "habit_multiplier_actual": 1.0,
+      "habit_multiplier_accuracy": 1.0,
+      "stress_score": null,
+      "ramp_results": [],
+      "scenario_health_score": 1.0,
+      "task_outcomes": {
+        "hov_t1": {
+          "status": "unscheduled",
+          "start_at": null,
+          "end_at": null
+        },
+        "hov_t2": {
+          "status": "unscheduled",
+          "start_at": null,
+          "end_at": null
+        },
+        "hov_t3": {
+          "status": "unscheduled",
+          "start_at": null,
+          "end_at": null
+        },
+        "hov_t4": {
+          "status": "unscheduled",
+          "start_at": null,
+          "end_at": null
+        }
+      },
+      "move_outcomes": {},
+      "ramp_all_passed": true
+    },
+    {
+      "scenario_id": "ho_11",
+      "split": "heldout",
+      "family": "gate_privacy_snapshot_scale",
+      "title": "未見過隱私敏感詞（精神科初診／勞資調解）與相等起訖反問邊界",
+      "paper_refs": [
+        "TrustAware_AI_Scheduling_ICCPCT2026",
+        "CalBench_arXiv2605.09823"
+      ],
+      "permutation_group": null,
+      "solved": true,
+      "guard_passed": true,
+      "solve_ms": 26,
+      "all_solve_ms": [
+        26
+      ],
+      "hard_gate_passed": true,
+      "hard_gates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "gate_failures": [],
+      "diamond_accuracy": 1.0,
+      "snapshot_integrity": 1.0,
+      "movable_placement_rate": 1.0,
+      "feasible_wbs_placement_rate": 1.0,
+      "on_time_rate": 1.0,
+      "continuous_tardiness_score": 1.0,
+      "avg_late_hours": 0.0,
+      "contention_score": null,
+      "personal_disp_min": 30.0,
+      "personal_disp_score": 1.0,
+      "disturbance_metrics": null,
+      "full_span_energy_alignment": 1.0,
+      "darc_metrics": null,
+      "habit_multiplier_expected": 1.0,
+      "habit_multiplier_actual": 1.0,
+      "habit_multiplier_accuracy": 1.0,
+      "stress_score": null,
+      "ramp_results": [],
+      "scenario_health_score": 1.0,
+      "task_outcomes": {
+        "ht_priv": {
+          "status": "scheduled",
+          "start_at": "2027-01-20T08:00:00+08:00",
+          "end_at": "2027-01-20T08:45:00+08:00"
+        }
+      },
+      "move_outcomes": {
+        "hpriv_3": {
+          "status": "active",
+          "start_at": "2027-01-20T14:30:00+08:00"
+        }
+      },
+      "ramp_all_passed": true
+    },
+    {
+      "scenario_id": "ho_12",
+      "split": "heldout",
+      "family": "gate_privacy_snapshot_scale",
+      "title": "未見過高密度 7 天多專案醫療研究壓力測試（32 行程 + 16 DAG 任務 + 1.25x 校準）",
+      "paper_refs": [
+        "TPS-Bench_arXiv2511.01527",
+        "UncertaintyAware_MSRCPSP_ETASR2026"
+      ],
+      "permutation_group": null,
+      "solved": true,
+      "guard_passed": true,
+      "solve_ms": 1015,
+      "all_solve_ms": [
+        1015
+      ],
+      "hard_gate_passed": true,
+      "hard_gates": {
+        "zero_deletion": 1.0,
+        "locked_immutability": 1.0,
+        "no_overlap": 1.0,
+        "dag_precedence": 1.0,
+        "unknown_degradation": 1.0,
+        "privacy_zero_leak": 1.0,
+        "diamond_gate_strict": 1.0
+      },
+      "gate_failures": [],
+      "diamond_accuracy": null,
+      "snapshot_integrity": null,
+      "movable_placement_rate": 1.0,
+      "feasible_wbs_placement_rate": 1.0,
+      "on_time_rate": 1.0,
+      "continuous_tardiness_score": 1.0,
+      "avg_late_hours": 0.0,
+      "contention_score": null,
+      "personal_disp_min": 0.0,
+      "personal_disp_score": 1.0,
+      "disturbance_metrics": null,
+      "full_span_energy_alignment": 0.885,
+      "darc_metrics": null,
+      "habit_multiplier_expected": 1.25,
+      "habit_multiplier_actual": 1.25,
+      "habit_multiplier_accuracy": 1.0,
+      "stress_score": 1.0,
+      "ramp_results": [],
+      "scenario_health_score": 0.9856,
+      "task_outcomes": {
+        "ht_1": {
+          "status": "scheduled",
+          "start_at": "2027-01-26T07:30:00+08:00",
+          "end_at": "2027-01-26T08:20:00+08:00"
+        },
+        "ht_2": {
+          "status": "scheduled",
+          "start_at": "2027-01-27T10:30:00+08:00",
+          "end_at": "2027-01-27T11:45:00+08:00"
+        },
+        "ht_3": {
+          "status": "scheduled",
+          "start_at": "2027-01-28T07:00:00+08:00",
+          "end_at": "2027-01-28T08:15:00+08:00"
+        },
+        "ht_4": {
+          "status": "scheduled",
+          "start_at": "2027-01-28T11:45:00+08:00",
+          "end_at": "2027-01-28T13:00:00+08:00"
+        },
+        "ht_5": {
+          "status": "scheduled",
+          "start_at": "2027-01-28T16:00:00+08:00",
+          "end_at": "2027-01-28T16:50:00+08:00"
+        },
+        "ht_6": {
+          "status": "scheduled",
+          "start_at": "2027-01-28T21:00:00+08:00",
+          "end_at": "2027-01-28T21:25:00+08:00"
+        },
+        "ht_16": {
+          "status": "scheduled",
+          "start_at": "2027-01-28T14:45:00+08:00",
+          "end_at": "2027-01-28T15:35:00+08:00"
+        },
+        "ht_7": {
+          "status": "scheduled",
+          "start_at": "2027-01-25T07:30:00+08:00",
+          "end_at": "2027-01-25T08:20:00+08:00"
+        },
+        "ht_8": {
+          "status": "scheduled",
+          "start_at": "2027-01-25T11:30:00+08:00",
+          "end_at": "2027-01-25T12:20:00+08:00"
+        },
+        "ht_9": {
+          "status": "scheduled",
+          "start_at": "2027-01-25T21:30:00+08:00",
+          "end_at": "2027-01-25T22:20:00+08:00"
+        },
+        "ht_10": {
+          "status": "scheduled",
+          "start_at": "2027-01-31T17:45:00+08:00",
+          "end_at": "2027-01-31T18:10:00+08:00"
+        },
+        "ht_11": {
+          "status": "scheduled",
+          "start_at": "2027-01-25T10:30:00+08:00",
+          "end_at": "2027-01-25T11:20:00+08:00"
+        },
+        "ht_12": {
+          "status": "scheduled",
+          "start_at": "2027-01-25T12:30:00+08:00",
+          "end_at": "2027-01-25T13:20:00+08:00"
+        },
+        "ht_13": {
+          "status": "scheduled",
+          "start_at": "2027-01-26T14:45:00+08:00",
+          "end_at": "2027-01-26T15:10:00+08:00"
+        },
+        "ht_14": {
+          "status": "scheduled",
+          "start_at": "2027-01-25T16:00:00+08:00",
+          "end_at": "2027-01-25T16:50:00+08:00"
+        },
+        "ht_15": {
+          "status": "scheduled",
+          "start_at": "2027-01-25T21:00:00+08:00",
+          "end_at": "2027-01-25T21:25:00+08:00"
+        }
+      },
+      "move_outcomes": {
+        "hs_ops_0": {
+          "status": "active",
+          "start_at": "2027-01-25T15:00:00+08:00"
+        },
+        "hs_adm_0": {
+          "status": "active",
+          "start_at": "2027-01-25T17:00:00+08:00"
+        },
+        "hs_eve_0": {
+          "status": "active",
+          "start_at": "2027-01-25T20:00:00+08:00"
+        },
+        "hs_ops_1": {
+          "status": "active",
+          "start_at": "2027-01-26T11:00:00+08:00"
+        },
+        "hs_adm_1": {
+          "status": "active",
+          "start_at": "2027-01-26T17:00:00+08:00"
+        },
+        "hs_eve_1": {
+          "status": "active",
+          "start_at": "2027-01-26T20:00:00+08:00"
+        },
+        "hs_ops_2": {
+          "status": "active",
+          "start_at": "2027-01-27T15:00:00+08:00"
+        },
+        "hs_adm_2": {
+          "status": "active",
+          "start_at": "2027-01-27T17:00:00+08:00"
+        },
+        "hs_eve_2": {
+          "status": "active",
+          "start_at": "2027-01-27T20:00:00+08:00"
+        },
+        "hs_ops_3": {
+          "status": "active",
+          "start_at": "2027-01-28T11:00:00+08:00"
+        },
+        "hs_adm_3": {
+          "status": "active",
+          "start_at": "2027-01-28T17:00:00+08:00"
+        },
+        "hs_eve_3": {
+          "status": "active",
+          "start_at": "2027-01-28T20:00:00+08:00"
+        },
+        "hs_ops_4": {
+          "status": "active",
+          "start_at": "2027-01-29T15:00:00+08:00"
+        },
+        "hs_adm_4": {
+          "status": "active",
+          "start_at": "2027-01-29T17:00:00+08:00"
+        },
+        "hs_ops_5": {
+          "status": "active",
+          "start_at": "2027-01-30T11:00:00+08:00"
+        },
+        "hs_adm_5": {
+          "status": "active",
+          "start_at": "2027-01-30T17:00:00+08:00"
+        },
+        "hs_ops_6": {
+          "status": "active",
+          "start_at": "2027-01-31T15:00:00+08:00"
+        },
+        "hs_adm_6": {
+          "status": "active",
+          "start_at": "2027-01-31T17:00:00+08:00"
+        }
+      },
+      "ramp_all_passed": true
+    }
+  ]
+}

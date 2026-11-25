@@ -110,3 +110,34 @@
 - **新發現之問題（驅動 Iteration 2）**：
   1. **D5 延遲退化（P95 由 `379ms -> 1677ms` / `ho_12 1920ms`）**：7 日高密度壓測（`dev_12`, `ho_12`）因每項任務建立 5 組 `add_division_equality`（4 個精力切片＋1 個時間懲罰）、`num_search_workers=4` 多執行緒協調與 `relative_gap_limit=0.002` 收緊證明，導致求解時間接近 2s 上限（其餘 22 組情境皆 `<= 114ms`）。
   2. **D4 數學瓶頸事實仍為 `0.00`（`darc_fact_richness = 0.00`）**：`_collect_cascade_alerts` 尚未計算與輸出 CPM 總浮時 $TF_j$、位置權重 $W_{\text{pos}}$、最大連續空檔 `max_contiguous_free_minutes` 與 `bottleneck_factors`；亦缺乏顯式 CPM 關鍵鏈權重與 `prev_start_min` 二階段穩定錨定懲罰以確保更複雜衝突下的泛化性。
+
+---
+
+### Iteration 2｜`run_02_cpm_stability_darc`（CPM 正反向掃描、二階段穩定錨定、DARC 量化診斷與延遲修復）
+
+- **程式修改 Commit**：`cac1b38`（合併至 `main` `c9e287d`）
+- **修改對象**：[pm_planner.py](file:///Users/wlk/timeagent/backend/app/pm_planner.py)、[test_pm_planner.py](file:///Users/wlk/timeagent/backend/tests/test_pm_planner.py)
+- **修改原因與推測（Hypothesis & Rationale）**：
+  1. **CPM 正反向掃描與同優先級權重（*Automated Priority Rule RCPSP*）**：實作 `compute_cpm_metrics` 計算每項任務之 $ES, EF, LS, LF, TF_j, \text{downstream\_count}, W_{\text{pos}}$（含 `fixed_task_spans` 與無截止期限後備界線），並納入標準排序鍵與有界目標函數偏置，在不跨越用戶 `priority` 階梯（`40_000`）的前提下優先保障高下游影響鏈。
+  2. **二階段局部干擾穩定錨定（*Disturbance-Aware AIITA 2026*）**：針對未鎖定之已排定專案子任務保留 `prev_start_min` 於候選域，加入嚴格門控於 `p` 之穩定度錨定項，避免 Day 0 突發干擾使 Day 1/2 任務無故漂移。
+  3. **DARC 因果診斷量化接地（*DARC Energies 2026*）**：新增 `_window_free_stats` 並升級 `_collect_cascade_alerts`，輸出標準數學瓶頸欄位 `total_float_min`、`positional_weight_min`、`max_contiguous_free_minutes` 與 `bottleneck_factors`（`calibrated_required_minutes`、`recovery_break_minutes`、`effective_span_minutes`、`fixed_blocked_minutes`、`available_free_minutes`、`max_contiguous_free_minutes`、`chain_required_minutes`、`slack_deficit_min`）及定量建議。**推測**：可將 `darc_fact_richness` 由 `0.00` 推升至 `1.00`。
+  4. **D5 延遲修復（去除多餘整數除法）**：將 `raw_time_pen` 的 `s // 15` 整數除法改為比例對等之線性 `-eff_s`（整體縮放 `obj_scale = 15`），一般規模改用單一決定性搜尋執行緒 (`num_search_workers = 1`) 消除執行緒啟動開銷；大尺度 (`horizon_days > 4 or len(tasks) > 10`) 改用單一 `r30 = s // 30` 四切片查表搭配 `num_search_workers = 4`。**推測**：在不犧牲 `order_invariance == 1.00` 與全區間精力適配度的前提下，大幅壓低 `dev_12`/`ho_12` P95 求解延遲。
+- **測試機實測原始數據（`test-mac`，`pytest`: 77 passed in 4.04s）**：
+  - **原始輸出保存**：[run_02_cpm_stability_darc.json](file:///Users/wlk/timeagent/benchmarks/results/run_02_cpm_stability_darc.json)
+
+| 指標 / 維度 | Baseline (`run_00`) | Iteration 1 (`run_01`) | Iteration 2 (`run_02`) | vs Baseline (Δ) | Dev (12) | Held-out (12) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Hard Safety Gate** | PASS | PASS | **PASS** | 全項 `1.0000` | PASS | PASS |
+| **Total Score (/100)** | 81.16 | 89.34 | **95.69** | **+14.53** | 95.02 (`+14.70`) | 95.38 (`+13.52`) |
+| **D1 硬約束與閘門 (/25)** | 25.00 | 25.00 | **25.00** | 0.00 | 25.00 | 25.00 |
+| **D2 排程效能與 RCPSP (/25)** | 20.98 | 24.26 | **24.26** | **+3.28** | 24.27 | 24.24 |
+| **D3 穩定度與精力適配 (/20)** | 11.73 | 18.83 | **18.81** | **+7.08** | 18.13 | 19.49 |
+| **D4 診斷與順序不變性 (/15)** | 8.81 | 10.33 | **13.83** | **+5.02** | 13.83 | 13.83 |
+| **D5 效能與泛化 (/15)** | 14.63 | 10.92 | **13.79** | `-0.84` (`+2.87` vs R1) | 13.79 | 12.81 |
+
+- **關鍵改善與泛化驗證**：
+  - **`darc_fact_richness` 由 `0.00 -> 1.0000`**（`darc_grounding_score` `0.3333 -> 0.8333`，D4 提升 **+3.50** 分，Dev 與 Held-out 完全同步）。
+  - **延遲大幅修復**：Overall／Dev P95 由 `1677.0ms -> 674.0ms`，Held-out P95（`ho_12`）由 `1920.0ms -> 1015.0ms`，全其餘 22 組情境 `<= 129ms`（100% 壓力測試完成度）。
+  - `schedbench_order_invariance` 維持 **`1.0000`**（`0.0m` 差異）、`resolve_project_stability` 維持 **`1.0000`**、`full_span_energy_alignment` 維持 **`0.8966`**（僅差 `0.0015`），Dev 與 Held-out 泛化落差縮小至 **`-0.36`**（Consistency `1.0000`）。
+- **遺留項目（交由 Iteration 3）**：
+  - 針對實機 DSH `0.2.2-rc.5` 與 Hermes `v0.23.2` + `Qwen3.8-27B-oQ8h-mtp:nothink` 測得之 4 項跨 Harness UX 摩擦（`"None"` 字串正規化、Skill 描述改為 JSON `null`/省略、常用類別別名寬容解析、`list_snapshots` 與 `list_events` 本地日期時間補齊），於 Iteration 3 執行介面一般化修正並進行最終實機驗收。
