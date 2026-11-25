@@ -1,0 +1,11 @@
+{
+  "name": "timeagent",
+  "displayName": "TimeAgent 時間代理人",
+  "description": "零設定、純本機確定性時間與專案排程插件：整合 OR-Tools CP-SAT 智慧重排、Guard 零刪除守門員、WBS 專案拆解、Git 式快照恢復與 .ics 行事曆自動同步。",
+  "version": "2.2.0",
+  "suggestedPrompts": [
+    "幫我查看未來三天行程，並整理可對外分享的空忙時段",
+    "幫我把這個新專案拆成 WBS 子任務並排進本週行程，檢查有沒有延期風險",
+    "我昨晚只睡 5 小時、今天精神普通，請重新最佳化接下來三天的排程"
+  ]
+}
