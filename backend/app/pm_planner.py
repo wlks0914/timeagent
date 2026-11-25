@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import time
-from collections import defaultdict
+from collections import defaultdict, deque
 from datetime import datetime, timedelta, tzinfo
 from typing import Any
 
@@ -108,10 +108,10 @@ def decompose_goal_to_wbs(
         else now.astimezone(tz).replace(hour=22, minute=0, second=0, microsecond=0) + timedelta(days=1)
     )
     templates = [
-        (f"{goal_text}：需求規格與介面定義", 60, "high", 5, base_deadline - timedelta(hours=8)),
-        (f"{goal_text}：核心模組與排程實作", 90, "high", 5, base_deadline - timedelta(hours=4)),
-        (f"{goal_text}：自動化驗證與基準實測", 60, "medium", 4, base_deadline - timedelta(hours=2)),
-        (f"{goal_text}：成果簡報與 Demo 準備", 45, "low", 3, base_deadline),
+        (f"{goal_text}：目標盤點與規劃", 60, "high", 5, base_deadline - timedelta(hours=8)),
+        (f"{goal_text}：核心執行階段", 90, "high", 5, base_deadline - timedelta(hours=4)),
+        (f"{goal_text}：檢查修正與測試", 60, "medium", 4, base_deadline - timedelta(hours=2)),
+        (f"{goal_text}：收尾整理與交付", 45, "low", 3, base_deadline),
     ]
     created_ids: list[int] = []
     prev_id: int | None = None
@@ -129,6 +129,160 @@ def decompose_goal_to_wbs(
         created_ids.append(tid)
         prev_id = tid
     return created_ids
+
+
+def create_structured_wbs(
+    conn: sqlite3.Connection,
+    project_id: int,
+    tasks_spec: list[dict[str, Any]],
+    tz: tzinfo,
+    now: datetime,
+) -> list[dict[str, Any]]:
+    """依宿主 Agent 產生的結構化 WBS 規格驗證 DAG、寫入子任務並回傳含校準工時之任務清單。"""
+    proj = conn.execute("SELECT id FROM project WHERE id = ?", (project_id,)).fetchone()
+    if not proj:
+        raise KeyError(f"找不到專案 {project_id}")
+    if not tasks_spec:
+        raise ValueError("WBS 任務清單不可為空，請至少提供一個子任務。")
+
+    n = len(tasks_spec)
+    normalized: list[dict[str, Any]] = []
+    for idx, raw in enumerate(tasks_spec):
+        if not isinstance(raw, dict):
+            raise ValueError(f"第 {idx} 項任務格式必須為物件（dict）。")
+        title = str(raw.get("title") or "").strip()
+        if not title:
+            raise ValueError(f"第 {idx} 項任務缺少有效的標題（title）。")
+
+        est_raw = raw.get("estimated_minutes")
+        if est_raw is None:
+            estimated_minutes = 60
+        else:
+            if isinstance(est_raw, bool):
+                raise ValueError(f"任務「{title}」的 estimated_minutes 必須為整數。")
+            try:
+                est_val = int(est_raw)
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"任務「{title}」的 estimated_minutes 無效：{est_raw}") from exc
+            if est_val <= 0:
+                raise ValueError(f"任務「{title}」的預估工時必須大於 0 分鐘。")
+            estimated_minutes = max(5, min(480, est_val))
+
+        energy_raw = raw.get("energy_level")
+        energy_level = "medium" if energy_raw is None else str(energy_raw).strip().lower()
+        if energy_level not in ("high", "medium", "low"):
+            raise ValueError(f"任務「{title}」的 energy_level 必須為 high、medium 或 low。")
+
+        prio_raw = raw.get("priority")
+        if prio_raw is None:
+            priority = 3
+        else:
+            if isinstance(prio_raw, bool):
+                raise ValueError(f"任務「{title}」的 priority 必須為 1 到 5 的整數。")
+            try:
+                prio_val = int(prio_raw)
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"任務「{title}」的 priority 無效：{prio_raw}") from exc
+            priority = max(1, min(5, prio_val))
+
+        dep_idx = raw.get("depends_on_index")
+        if dep_idx is not None:
+            if isinstance(dep_idx, bool) or not isinstance(dep_idx, int):
+                raise ValueError(f"任務「{title}」的 depends_on_index 必須為 0-based 整數索引。")
+            if dep_idx < 0 or dep_idx >= n:
+                raise ValueError(
+                    f"任務「{title}」的 depends_on_index={dep_idx} 超出範圍（有效索引為 0..{n - 1}）。"
+                )
+            if dep_idx == idx:
+                raise ValueError(f"任務「{title}」不可將自己設為前置相依任務（depends_on_index={dep_idx}）。")
+
+        dl_raw = raw.get("deadline_iso")
+        dl_dt: datetime | None = None
+        if dl_raw is not None and str(dl_raw).strip():
+            try:
+                dl_dt = datetime.fromisoformat(str(dl_raw).strip().replace("Z", "+00:00"))
+            except ValueError as exc:
+                raise ValueError(f"任務「{title}」的 deadline_iso 格式無效：{dl_raw}") from exc
+            if dl_dt.tzinfo is None:
+                dl_dt = dl_dt.replace(tzinfo=tz)
+
+        normalized.append(
+            {
+                "title": title,
+                "estimated_minutes": estimated_minutes,
+                "energy_level": energy_level,
+                "priority": priority,
+                "depends_on_index": dep_idx,
+                "deadline_dt": dl_dt,
+            }
+        )
+
+    # 先進行拓撲排序與循環依賴檢查，通過後才寫入資料庫
+    children: dict[int, list[int]] = defaultdict(list)
+    indegree = [0] * n
+    for idx, spec in enumerate(normalized):
+        dep = spec["depends_on_index"]
+        if dep is not None:
+            children[dep].append(idx)
+            indegree[idx] += 1
+
+    queue: deque[int] = deque(i for i in range(n) if indegree[i] == 0)
+    topo_order: list[int] = []
+    while queue:
+        u = queue.popleft()
+        topo_order.append(u)
+        for v in children[u]:
+            indegree[v] -= 1
+            if indegree[v] == 0:
+                queue.append(v)
+
+    if len(topo_order) != n:
+        raise ValueError("專案任務相依關係存在循環依賴（Cycle），請修正 depends_on_index 後重試。")
+
+    habit_profile = habits.compute_habit_profile(conn)
+    duration_mult = float(habit_profile["duration_multiplier"])
+    aware_now = now if now.tzinfo is not None else now.replace(tzinfo=tz)
+    now_str = repo.to_db(aware_now)
+    index_to_task_id: dict[int, int] = {}
+    results_by_idx: dict[int, dict[str, Any]] = {}
+
+    with conn:
+        for idx in topo_order:
+            spec = normalized[idx]
+            dep_idx = spec["depends_on_index"]
+            dep_task_id = index_to_task_id[dep_idx] if dep_idx is not None else None
+            dl_str = repo.to_db(spec["deadline_dt"]) if spec["deadline_dt"] else None
+            tid = int(
+                conn.execute(
+                    """INSERT INTO project_task
+                       (project_id, title, estimated_minutes, energy_level, priority,
+                        depends_on_task_id, deadline_at, status, created_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, 'todo', ?)""",
+                    (
+                        project_id,
+                        spec["title"],
+                        spec["estimated_minutes"],
+                        spec["energy_level"],
+                        spec["priority"],
+                        dep_task_id,
+                        dl_str,
+                        now_str,
+                    ),
+                ).lastrowid
+            )
+            index_to_task_id[idx] = tid
+            results_by_idx[idx] = {
+                "task_id": tid,
+                "title": spec["title"],
+                "estimated_minutes": spec["estimated_minutes"],
+                "calibrated_minutes": _round_up_5(int(round(spec["estimated_minutes"] * duration_mult))),
+                "energy_level": spec["energy_level"],
+                "priority": spec["priority"],
+                "depends_on_task_id": dep_task_id,
+                "deadline_at": dl_str,
+            }
+
+    return [results_by_idx[i] for i in range(n)]
 
 
 def _load_event_meta(conn: sqlite3.Connection) -> dict[int, dict[str, Any]]:

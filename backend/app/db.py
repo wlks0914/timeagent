@@ -4,7 +4,17 @@
 這樣字串比大小就等於時間比大小，CHECK (end_at > start_at) 才會正確。
 """
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
+
+DEFAULT_CATEGORIES: tuple[dict[str, Any], ...] = (
+    {"name": "工作", "color": "#2E6DB4", "pinned": 0, "allow_reschedule": 1},
+    {"name": "學習與專案", "color": "#6B4E9B", "pinned": 0, "allow_reschedule": 1},
+    {"name": "個人與生活", "color": "#1D7F6E", "pinned": 0, "allow_reschedule": 1},
+    {"name": "固定課表與會議", "color": "#C44536", "pinned": 1, "allow_reschedule": 0},
+    {"name": "醫療與重要事項", "color": "#B85D19", "pinned": 1, "allow_reschedule": 0},
+)
 
 SCHEMA = """
 PRAGMA foreign_keys = ON;
@@ -261,3 +271,30 @@ def connect(path: str | Path) -> sqlite3.Connection:
 def init_db(conn: sqlite3.Connection) -> None:
     conn.executescript(SCHEMA)
     conn.commit()
+
+
+def ensure_default_categories(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    """當分類表為空時寫入預設 5 個常用行程分類，並回傳目前所有分類。"""
+    count = conn.execute("SELECT COUNT(*) FROM category").fetchone()[0]
+    if count == 0:
+        now_str = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        with conn:
+            for cat in DEFAULT_CATEGORIES:
+                conn.execute(
+                    """INSERT OR IGNORE INTO category (name, color, pinned, allow_reschedule, created_at)
+                       VALUES (?, ?, ?, ?, ?)""",
+                    (cat["name"], cat["color"], int(cat["pinned"]), int(cat["allow_reschedule"]), now_str),
+                )
+    rows = conn.execute(
+        "SELECT id, name, color, pinned, allow_reschedule FROM category ORDER BY id"
+    ).fetchall()
+    return [
+        {
+            "id": int(r["id"]),
+            "name": str(r["name"]),
+            "color": str(r["color"]),
+            "pinned": bool(r["pinned"]),
+            "allow_reschedule": bool(r["allow_reschedule"]),
+        }
+        for r in rows
+    ]

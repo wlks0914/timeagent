@@ -1,16 +1,35 @@
-"""執行設定：全部從環境變數讀，金鑰不寫進程式碼。"""
+"""執行設定：全部從環境變數與本地 .env 讀，金鑰不寫進程式碼。"""
 import os
 from dataclasses import dataclass, field
+from pathlib import Path
 from zoneinfo import ZoneInfo
+
+from dotenv import load_dotenv
+
+
+def _load_env_files() -> None:
+    """自動載入 ~/.timeagent/.env 與專案根目錄 .env，絕不覆蓋已存在環境變數。"""
+    user_env = Path.home() / ".timeagent" / ".env"
+    repo_env = Path(__file__).resolve().parent.parent.parent / ".env"
+    load_dotenv(user_env, override=False)
+    load_dotenv(repo_env, override=False)
+
+
+_load_env_files()
 
 
 def _env(name: str, default: str) -> str:
     return os.getenv(name, default)
 
 
+def _default_data_dir() -> Path:
+    raw = os.getenv("TP_DATA_DIR") or str(Path.home() / ".timeagent")
+    return Path(raw).expanduser()
+
+
 @dataclass(frozen=True)
 class Settings:
-    db_path: str = field(default_factory=lambda: _env("TP_DB_PATH", "data/timeportal.db"))
+    db_path: str = field(default_factory=lambda: _env("TP_DB_PATH", str(_default_data_dir() / "timeagent.db")))
     timezone: str = field(default_factory=lambda: _env("TP_TIMEZONE", "Asia/Taipei"))
     owner_token: str = field(default_factory=lambda: _env("TP_OWNER_TOKEN", ""))
     secret_key: str = field(default_factory=lambda: _env("TP_SECRET_KEY", ""))  # 加密金鑰欄位用
@@ -20,10 +39,11 @@ class Settings:
     snapshot_keep_days: int = field(default_factory=lambda: int(_env("TP_SNAPSHOT_KEEP_DAYS", "30")))
     proxy_confirm_minutes: int = field(default_factory=lambda: int(_env("TP_PROXY_CONFIRM_MINUTES", "5")))
     run_scheduler: bool = field(default_factory=lambda: _env("TP_RUN_SCHEDULER", "1") == "1")
+    auto_export_ics: bool = field(default_factory=lambda: _env("TP_AUTO_EXPORT_ICS", "1") == "1")
 
     # 記憶系統可插拔設定（預設 lite：100% 本地合規且不依賴外部服務）
     memory_provider: str = field(default_factory=lambda: _env("TP_MEMORY_PROVIDER", "lite"))
-    memory_dir: str = field(default_factory=lambda: _env("TP_MEMORY_DIR", "data/memory"))
+    memory_dir: str = field(default_factory=lambda: _env("TP_MEMORY_DIR", str(_default_data_dir() / "memory")))
     openviking_url: str = field(default_factory=lambda: _env("TP_OPENVIKING_URL", "http://127.0.0.1:1933"))
     mem0_url: str = field(default_factory=lambda: _env("TP_MEM0_URL", ""))
 
