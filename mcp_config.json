@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "timeagent": {
+      "command": "uv",
+      "args": [
+        "--directory",
+        "backend",
+        "run",
+        "timeagent-mcp"
+      ]
+    }
+  }
+}

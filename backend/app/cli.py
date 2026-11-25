@@ -1,30 +1,104 @@
-"""TimeAgent Headless CLI 管理工具（取代網頁設定頁與控台）。
+"""TimeAgent Headless CLI 管理工具（支援零設定 MCP 插件安裝、健康檢查與行事曆同步）。
 
 執行方式（請在 backend/ 目錄下透過 uv run 使用）：
-  uv run python -m app.cli --help
+  uv run timeagent --help
 """
 from __future__ import annotations
 
+import importlib.util
 import json
+import shutil
 import sqlite3
+import sys
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import click
+import httpx
 from cryptography.fernet import Fernet
 
 from . import ai_models, context_providers, crypto, external, pm_planner, repo, snapshot, visual_cards
 from .calendars import ics
 from .config import settings
-from .db import connect, init_db
+from .db import connect, ensure_default_categories, init_db
 from .ingest import azure_client
+
+WEEKDAYS = "一二三四五六日"
+
+
+def _repo_root() -> Path:
+    return Path(__file__).resolve().parent.parent.parent
+
+
+def _backend_dir() -> Path:
+    return Path(__file__).resolve().parent.parent
+
+
+def _find_uv_binary() -> str:
+    found = shutil.which("uv")
+    if found:
+        return found
+    for candidate in (
+        Path.home() / ".local" / "bin" / "uv",
+        Path("/opt/homebrew/bin/uv"),
+        Path("/usr/local/bin/uv"),
+        Path.home() / ".cargo" / "bin" / "uv",
+    ):
+        if candidate.is_file():
+            return str(candidate)
+    return "uv"
+
+
+def _db_file() -> Path | None:
+    if settings.db_path == ":memory:":
+        return None
+    return Path(settings.db_path).expanduser()
+
+
+def _ics_file() -> Path:
+    db_file = _db_file()
+    if db_file is not None:
+        return db_file.parent / "calendar.ics"
+    return Path("data/calendar.ics")
+
+
+def _export_ics_to_path(conn: sqlite3.Connection, out: Path, *, days: int = 30, privacy: bool = False) -> int:
+    start = datetime.now(settings.tz).replace(hour=0, minute=0, second=0, microsecond=0)
+    events = repo.load_events(conn, start, start + timedelta(days=days))
+    data = ics.export_ics(events, repo.load_categories(conn), privacy_mode=privacy)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(data)
+    return len(events)
 
 
 def _conn() -> sqlite3.Connection:
-    Path(settings.db_path).parent.mkdir(parents=True, exist_ok=True)
-    c = connect(settings.db_path)
+    db_file = _db_file()
+    if db_file is not None:
+        db_file.parent.mkdir(parents=True, exist_ok=True)
+        c = connect(db_file)
+    else:
+        c = connect(settings.db_path)
     init_db(c)
+    ensure_default_categories(c)
     return c
+
+
+def _ensure_category(conn: sqlite3.Connection, name: str) -> int:
+    row = conn.execute("SELECT id FROM category WHERE name = ?", (name,)).fetchone()
+    if row is not None:
+        return int(row["id"])
+    locked = name in ("固定課表與會議", "醫療與重要事項", "上課", "醫療")
+    with conn:
+        return repo.insert_category(conn, name, pinned=locked, allow_reschedule=not locked)
+
+
+def _optional_status(value: str) -> dict[str, Any]:
+    configured = bool(value and value.strip())
+    return {
+        "configured": configured,
+        "status": "已設定" if configured else "選配：未設定（自動安全降級，不影響核心功能）",
+    }
 
 
 @click.group()
@@ -34,8 +108,8 @@ def cli() -> None:
 
 @cli.command()
 def init() -> None:
-    """初始化專案 .env（補上 Fernet 金鑰）與 SQLite 資料庫。"""
-    root_env = Path(__file__).resolve().parent.parent.parent / ".env"
+    """初始化本機資料庫、預設類別、.env 金鑰與初始 calendar.ics。"""
+    root_env = _repo_root() / ".env"
     example_env = root_env.with_name(".env.example")
     if not root_env.exists() and example_env.exists():
         root_env.write_text(example_env.read_text(encoding="utf-8"), encoding="utf-8")
@@ -51,14 +125,339 @@ def init() -> None:
                 updated.append(line)
         if changed:
             root_env.write_text("\n".join(updated) + "\n", encoding="utf-8")
+
     c = _conn()
-    c.close()
-    click.echo(f"已完成初始化：db={settings.db_path}, memory_provider={settings.memory_provider}")
+    try:
+        cat_count = c.execute("SELECT COUNT(*) FROM category").fetchone()[0]
+        ics_path = _ics_file()
+        exported_count = _export_ics_to_path(c, ics_path, days=30, privacy=False)
+    finally:
+        c.close()
+
+    click.echo(
+        f"已完成初始化：\n"
+        f"  - 資料庫：{settings.db_path}（已備妥 {cat_count} 個預設類別）\n"
+        f"  - 行事曆：{ics_path}（初始匯出 {exported_count} 筆行程）\n"
+        f"  - 記憶系統：{settings.memory_provider}\n"
+        f"\n下一步建議：\n"
+        f"  1. 執行環境檢查：uv run timeagent doctor\n"
+        f"  2. 產生或安裝各 AI Agent 平台設定：uv run timeagent install --target all --dry-run"
+    )
+
+
+@cli.command()
+@click.option("--json", "as_json", is_flag=True, help="以 JSON 格式輸出檢查結果")
+def doctor(as_json: bool) -> None:
+    """檢查 Python、核心套件、資料庫、.ics 與選配整合狀態。"""
+    py_ver = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
+    py_ok = sys.version_info >= (3, 10)
+
+    deps = {
+        pkg: importlib.util.find_spec(pkg) is not None
+        for pkg in ("ortools", "mcp", "icalendar")
+    }
+    deps_ok = all(deps.values())
+
+    db_file = _db_file()
+    db_exists = db_file.exists() if db_file is not None else True
+    db_initialized = False
+    db_readable = True
+    counts = {"categories": 0, "events": 0, "projects": 0, "snapshots": 0}
+
+    if db_file is not None and db_exists:
+        c: sqlite3.Connection | None = None
+        try:
+            c = connect(db_file)
+            tables = {
+                r[0]
+                for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+            }
+            if {"category", "event", "project", "snapshot"}.issubset(tables):
+                db_initialized = True
+                counts = {
+                    "categories": int(c.execute("SELECT COUNT(*) FROM category").fetchone()[0]),
+                    "events": int(c.execute("SELECT COUNT(*) FROM event").fetchone()[0]),
+                    "projects": int(c.execute("SELECT COUNT(*) FROM project").fetchone()[0]),
+                    "snapshots": int(c.execute("SELECT COUNT(*) FROM snapshot").fetchone()[0]),
+                }
+        except sqlite3.DatabaseError:
+            db_readable = False
+        finally:
+            if c is not None:
+                c.close()
+
+    ics_path = _ics_file()
+    ics_exists = ics_path.exists()
+    uv_path = _find_uv_binary()
+    uv_found = uv_path != "uv" or shutil.which("uv") is not None
+    optional = {
+        "cwa_weather": _optional_status(settings.cwa_api_key),
+        "google_routes": _optional_status(settings.google_routes_api_key),
+        "telegram_bot": _optional_status(settings.telegram_bot_token),
+    }
+
+    healthy = py_ok and deps_ok and db_readable
+    report: dict[str, Any] = {
+        "healthy": healthy,
+        "python": {"version": py_ver, "ok": py_ok},
+        "dependencies": deps,
+        "database": {
+            "path": str(db_file) if db_file is not None else settings.db_path,
+            "exists": db_exists,
+            "initialized": db_initialized,
+            "readable": db_readable,
+            **counts,
+        },
+        "ics": {
+            "path": str(ics_path),
+            "exists": ics_exists,
+            "auto_export": bool(getattr(settings, "auto_export_ics", True)),
+        },
+        "memory_provider": settings.memory_provider,
+        "uv_path": uv_path if uv_found else None,
+        "optional_integrations": optional,
+    }
+
+    if as_json:
+        click.echo(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        click.echo("TimeAgent 健康檢查報告")
+        click.echo(f"  [{'OK' if py_ok else 'FAIL'}] Python 版本：{py_ver}（需求 >= 3.10）")
+        click.echo(
+            f"  [{'OK' if deps_ok else 'FAIL'}] 核心套件："
+            f"ortools={'OK' if deps['ortools'] else '缺失'}, "
+            f"mcp={'OK' if deps['mcp'] else '缺失'}, "
+            f"icalendar={'OK' if deps['icalendar'] else '缺失'}"
+        )
+        if not db_readable:
+            click.echo(f"  [FAIL] 資料庫無法讀取：{report['database']['path']}")
+        elif db_initialized:
+            click.echo(
+                f"  [OK] 資料庫：{report['database']['path']} "
+                f"（類別 {counts['categories']}｜行程 {counts['events']}｜"
+                f"專案 {counts['projects']}｜快照 {counts['snapshots']}）"
+            )
+        else:
+            click.echo(f"  [!] 資料庫尚未初始化：{report['database']['path']}（請執行 timeagent init）")
+        click.echo(
+            f"  [{'OK' if ics_exists else '!'}] .ics 行事曆：{ics_path} "
+            f"（{'已建立' if ics_exists else '尚未產生，可執行 timeagent init 或 export-ics'}）"
+        )
+        click.echo(f"  [OK] 記憶系統：TP_MEMORY_PROVIDER={settings.memory_provider}")
+        click.echo(f"  [{'OK' if uv_found else '!'}] uv 執行檔：{uv_path if uv_found else '未找到（請安裝 uv 或加入 PATH）'}")
+        click.echo("  選配外部整合：")
+        click.echo(f"    - CWA 天氣：{optional['cwa_weather']['status']}")
+        click.echo(f"    - Google Routes 路況：{optional['google_routes']['status']}")
+        click.echo(f"    - Telegram Bot：{optional['telegram_bot']['status']}")
+
+    if not healthy:
+        raise click.ClickException("TimeAgent 核心檢查未通過，請確認 Python >= 3.10、依賴套件與資料庫檔案。")
+
+
+@cli.command()
+@click.option(
+    "--target",
+    type=click.Choice(["antigravity", "claude-code", "claude-desktop", "cursor", "hermes", "all"]),
+    default="all",
+    show_default=True,
+    help="指定要安裝或產生設定的 AI Agent 平台",
+)
+@click.option("--dry-run", is_flag=True, help="僅印出指令與設定檔內容，不實際修改家目錄檔案")
+@click.option("--force", is_flag=True, help="若 Antigravity Plugin 目標已存在則覆蓋重建")
+def install(target: str, dry_run: bool, force: bool) -> None:
+    """安裝或產生各 AI Agent 平台（Antigravity / Hermes / Claude / Cursor）的 MCP 與 Skill 設定。"""
+    repo_root = _repo_root()
+    backend_dir = _backend_dir()
+    uv_path = _find_uv_binary()
+
+    targets = (
+        ["antigravity", "hermes", "claude-code", "claude-desktop", "cursor"]
+        if target == "all"
+        else [target]
+    )
+
+    mcp_json_obj = {
+        "mcpServers": {
+            "timeagent": {
+                "command": uv_path,
+                "args": ["--directory", str(backend_dir), "run", "timeagent-mcp"],
+            }
+        }
+    }
+    mcp_json_text = json.dumps(mcp_json_obj, ensure_ascii=False, indent=2)
+
+    for idx, t in enumerate(targets):
+        if idx > 0:
+            click.echo("")
+        if t == "antigravity":
+            link_path = Path.home() / ".gemini" / "config" / "plugins" / "timeagent"
+            click.echo("=== Antigravity Plugin ===")
+            if dry_run:
+                click.echo(f"[dry-run] 將建立軟連結：{link_path} -> {repo_root}")
+                click.echo(f"  mkdir -p {link_path.parent} && ln -s {'-f ' if force else ''}{repo_root} {link_path}")
+            else:
+                link_path.parent.mkdir(parents=True, exist_ok=True)
+                if link_path.is_symlink() or link_path.exists():
+                    if link_path.is_symlink() and link_path.resolve() == repo_root.resolve() and not force:
+                        click.echo(f"已存在指向同一專案的 Plugin 軟連結：{link_path} -> {repo_root}")
+                        continue
+                    if not force:
+                        raise click.ClickException(f"目標路徑已存在：{link_path}（請加上 --force 覆蓋）")
+                    if link_path.is_symlink() or link_path.is_file():
+                        link_path.unlink()
+                    else:
+                        shutil.rmtree(link_path)
+                link_path.symlink_to(repo_root, target_is_directory=True)
+                click.echo(f"已建立 Antigravity Plugin 軟連結：{link_path} -> {repo_root}")
+                click.echo("請在 Antigravity Customizations 頁面確認啟用 timeagent 插件。")
+
+        elif t == "hermes":
+            click.echo("=== Hermes Agent (~/.hermes/config.yaml + ~/.hermes/skills/) ===")
+            click.echo("1) 請將以下 YAML 片段加入 ~/.hermes/config.yaml：")
+            click.echo(
+                "mcp_servers:\n"
+                "  timeagent:\n"
+                f'    command: "{uv_path}"\n'
+                "    args:\n"
+                '      - "--directory"\n'
+                f'      - "{backend_dir}"\n'
+                '      - "run"\n'
+                '      - "timeagent-mcp"\n'
+                "    enabled: true"
+            )
+            click.echo("2) 複製 Portable Skills 至 ~/.hermes/skills/：")
+            click.echo(f"mkdir -p ~/.hermes/skills && cp -R {repo_root / 'skills'}/* ~/.hermes/skills/")
+
+        elif t == "claude-code":
+            click.echo("=== Claude Code ===")
+            click.echo("1) 註冊本機 stdio MCP Server：")
+            click.echo(f"claude mcp add timeagent -- uv --directory {backend_dir} run timeagent-mcp")
+            if uv_path != "uv":
+                click.echo(f"# 若 GUI 或子程序找不到 uv，請改用絕對路徑：")
+                click.echo(f"# claude mcp add timeagent -- {uv_path} --directory {backend_dir} run timeagent-mcp")
+            click.echo("2) 安裝 Portable Skills 至 ~/.claude/skills/：")
+            click.echo(f"mkdir -p ~/.claude/skills && cp -R {repo_root / 'skills'}/* ~/.claude/skills/")
+
+        elif t == "claude-desktop":
+            click.echo("=== Claude Desktop (~/Library/Application Support/Claude/claude_desktop_config.json) ===")
+            click.echo(mcp_json_text)
+
+        elif t == "cursor":
+            click.echo("=== Cursor (~/.cursor/mcp.json) ===")
+            click.echo(mcp_json_text)
+
+
+@cli.command("import-ics")
+@click.argument("source")
+@click.option("--category", default="固定課表與會議", show_default=True, help="匯入行程預設歸屬類別")
+@click.option("--days", default=30, show_default=True, help="匯入未來幾天的行程")
+@click.option("--days-back", default=1, show_default=True, help="包含過去幾天的行程")
+def import_ics_cmd(source: str, category: str, days: int, days_back: int) -> None:
+    """從本機 .ics 檔案或 https:// / webcal:// 訂閱網址匯入行程。"""
+    if source.startswith(("http://", "https://", "webcal://")):
+        url = "https://" + source[len("webcal://"):] if source.startswith("webcal://") else source
+        try:
+            resp = httpx.get(url, timeout=15.0, follow_redirects=True)
+            resp.raise_for_status()
+        except httpx.HTTPError as exc:
+            raise click.ClickException(f"無法下載 .ics 訂閱網址（{url}）：{exc}") from exc
+        raw_bytes = resp.content
+        source_kind, source_name = "ics_url", url
+    else:
+        src_path = Path(source).expanduser()
+        if not src_path.exists():
+            raise click.ClickException(f"找不到 .ics 檔案：{src_path}")
+        raw_bytes = src_path.read_bytes()
+        source_kind, source_name = "ics_file", str(src_path.resolve())
+
+    c = _conn()
+    try:
+        cat_id = _ensure_category(c, category)
+        existing = c.execute(
+            "SELECT id FROM calendar_source WHERE kind = ? AND name = ?",
+            (source_kind, source_name),
+        ).fetchone()
+        if existing is not None:
+            source_id = int(existing["id"])
+        else:
+            with c:
+                source_id = int(
+                    c.execute(
+                        "INSERT INTO calendar_source (kind, name, default_category_id, last_status) VALUES (?, ?, ?, 'never')",
+                        (source_kind, source_name, cat_id),
+                    ).lastrowid
+                )
+
+        now = datetime.now(settings.tz)
+        anchor = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        items, skipped_all_day = ics.parse(
+            raw_bytes,
+            anchor - timedelta(days=days_back),
+            anchor + timedelta(days=days),
+            settings.tz,
+        )
+        count = ics.upsert(c, source_id, cat_id, items)
+        with c:
+            c.execute(
+                "UPDATE calendar_source SET last_sync_at = ?, last_status = 'ok' WHERE id = ?",
+                (repo.to_db(repo.now_utc()), source_id),
+            )
+
+        ics_note = ""
+        if settings.db_path != ":memory:" and getattr(settings, "auto_export_ics", True):
+            out = _ics_file()
+            _export_ics_to_path(c, out, days=max(days, 30), privacy=False)
+            ics_note = f"，並已更新 {out}"
+
+        click.echo(
+            f"已匯入 {count} 筆行程至類別「{category}」（略過全天行程 {skipped_all_day} 筆）{ics_note}"
+        )
+    finally:
+        c.close()
+
+
+@cli.command("events")
+@click.option("--days", default=7, show_default=True, help="顯示未來幾天的行程")
+@click.option("--category", default=None, help="只顯示指定類別名稱")
+def events_cmd(days: int, category: str | None) -> None:
+    """列出未來數日內的行程。"""
+    c = _conn()
+    try:
+        start = datetime.now(settings.tz).replace(hour=0, minute=0, second=0, microsecond=0)
+        events = repo.load_events(c, start, start + timedelta(days=days))
+        cats = repo.load_categories(c)
+        if category:
+            events = [
+                ev
+                for ev in events
+                if ev.category_id in cats and cats[ev.category_id].name == category
+            ]
+        if not events:
+            click.echo(f"未來 {days} 天目前沒有行程。")
+            return
+
+        click.echo(f"未來 {days} 天行程（共 {len(events)} 筆）：")
+        for ev in events:
+            st = ev.start_at.astimezone(settings.tz)
+            en = ev.end_at.astimezone(settings.tz)
+            cat_name = cats[ev.category_id].name if ev.category_id in cats else "未分類"
+            tags = ""
+            if ev.status == "conflict":
+                tags += " [⚠️衝突]"
+            if ev.pinned:
+                tags += " [📌釘選]"
+            loc = f" @ {ev.location}" if ev.location else ""
+            click.echo(
+                f"  #{ev.id:<3} {st:%m/%d}（{WEEKDAYS[st.weekday()]}）"
+                f"{st:%H:%M}–{en:%H:%M}  [{cat_name}] {ev.title}{loc}{tags}"
+            )
+    finally:
+        c.close()
 
 
 @cli.group()
 def model() -> None:
-    """管理加密後的 AI 模型清單（取代原 /settings 網頁）。"""
+    """管理加密後的 AI 模型清單（選配，供 Telegram / Webhook 使用）。"""
 
 
 @model.command("list")
@@ -156,6 +555,8 @@ def solve(dry_run: bool, horizon: int, save_card: str | None) -> None:
         res = pm_planner.solve_unified_schedule(
             c, settings.tz, now, external.latest_context(c, now), horizon_days=horizon, apply=not dry_run
         )
+        if not dry_run and settings.db_path != ":memory:" and getattr(settings, "auto_export_ics", True):
+            _export_ics_to_path(c, _ics_file(), days=30, privacy=False)
         if save_card:
             Path(save_card).write_bytes(visual_cards.render_schedule_card(res, settings.tz))
         click.echo(json.dumps(res, ensure_ascii=False, indent=2))
@@ -184,26 +585,24 @@ def snap_restore(snapshot_id: int) -> None:
     c = _conn()
     try:
         res = snapshot.restore(c, snapshot_id)
+        if settings.db_path != ":memory:" and getattr(settings, "auto_export_ics", True):
+            _export_ics_to_path(c, _ics_file(), days=30, privacy=False)
         click.echo(json.dumps(res, ensure_ascii=False, indent=2))
     finally:
         c.close()
 
 
 @cli.command("export-ics")
-@click.argument("output_path", default="data/timeagent.ics")
-@click.option("--days", default=14, show_default=True)
+@click.argument("output_path", required=False, default=None)
+@click.option("--days", default=30, show_default=True)
 @click.option("--privacy", is_flag=True, help="隱私模式：僅輸出類型與忙，不含行程名稱")
-def export_ics_cmd(output_path: str, days: int, privacy: bool) -> None:
+def export_ics_cmd(output_path: str | None, days: int, privacy: bool) -> None:
     """匯出標準 .ics 行事曆檔（可匯入 Apple / Google 日曆）。"""
     c = _conn()
     try:
-        start = datetime.now(settings.tz).replace(hour=0, minute=0, second=0, microsecond=0)
-        events = repo.load_events(c, start, start + timedelta(days=days))
-        data = ics.export_ics(events, repo.load_categories(c), privacy_mode=privacy)
-        out = Path(output_path)
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_bytes(data)
-        click.echo(f"已匯出 {len(events)} 筆行程至 {out}（privacy={privacy}）")
+        out = Path(output_path).expanduser() if output_path else _ics_file()
+        count = _export_ics_to_path(c, out, days=days, privacy=privacy)
+        click.echo(f"已匯出 {count} 筆行程至 {out}（privacy={privacy}）")
     finally:
         c.close()
 

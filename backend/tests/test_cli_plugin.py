@@ -1,0 +1,263 @@
+"""CLI 擴充功能、Native Plugin Bundle、Portable Skills 與文件規格測試。"""
+from __future__ import annotations
+
+import dataclasses
+import json
+from datetime import datetime, timedelta
+from pathlib import Path
+from types import SimpleNamespace
+
+import httpx
+from click.testing import CliRunner
+from icalendar import Calendar, Event as ICalEvent
+
+from app import cli
+from app.db import connect
+from conftest import TZ
+
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+SKILL_NAMES = ("time-assistant-pipeline", "pm-partner-wbs", "habit-memory-curator")
+FORBIDDEN_TERMS = ("qwen", "deepseek", "doubao", "ernie", "baichuan", "zhipu", "chatglm", "moonshot", "kimi", "minimax", "yi-")
+
+
+def _isolated_cfg(tmp_path: Path):
+    data_dir = tmp_path / "timeagent_home"
+    return dataclasses.replace(
+        cli.settings,
+        db_path=str(data_dir / "timeagent.db"),
+        memory_provider="lite",
+        memory_dir=str(data_dir / "memory"),
+        cwa_api_key="",
+        google_routes_api_key="",
+        telegram_bot_token="",
+    )
+
+
+def _sample_ics_bytes(base_day: datetime) -> bytes:
+    cal = Calendar()
+    cal.add("version", "2.0")
+    cal.add("prodid", "-//TimeAgent Test//ICS//ZH")
+
+    ev1 = ICalEvent()
+    ev1.add("uid", "test-course-1")
+    ev1.add("summary", "人工智慧導論")
+    ev1.add("location", "資工系館 301")
+    ev1.add("dtstart", base_day + timedelta(hours=9))
+    ev1.add("dtend", base_day + timedelta(hours=11))
+    cal.add_component(ev1)
+
+    ev2 = ICalEvent()
+    ev2.add("uid", "test-course-2")
+    ev2.add("summary", "專題指導會議")
+    ev2.add("dtstart", base_day + timedelta(hours=14))
+    ev2.add("dtend", base_day + timedelta(hours=15, minutes=30))
+    cal.add_component(ev2)
+
+    ev_allday = ICalEvent()
+    ev_allday.add("uid", "test-allday-1")
+    ev_allday.add("summary", "校慶全天活動")
+    ev_allday.add("dtstart", base_day.date())
+    ev_allday.add("dtend", (base_day + timedelta(days=1)).date())
+    cal.add_component(ev_allday)
+
+    return cal.to_ical()
+
+
+def test_cli_init_and_doctor(tmp_path, monkeypatch):
+    fake_repo = tmp_path / "repo"
+    fake_repo.mkdir()
+    (fake_repo / ".env.example").write_text("TP_TIMEZONE=Asia/Taipei\nTP_SECRET_KEY=\nTP_MEMORY_PROVIDER=lite\n", encoding="utf-8")
+
+    cfg = _isolated_cfg(tmp_path)
+    monkeypatch.setattr(cli, "settings", cfg)
+    monkeypatch.setattr(cli, "_repo_root", lambda: fake_repo)
+
+    runner = CliRunner()
+
+    pre_doc = runner.invoke(cli.cli, ["doctor", "--json"])
+    assert pre_doc.exit_code == 0, pre_doc.output
+    pre_data = json.loads(pre_doc.output)
+    assert pre_data["healthy"] is True
+    assert pre_data["database"]["initialized"] is False
+
+    res_init = runner.invoke(cli.cli, ["init"])
+    assert res_init.exit_code == 0, res_init.output
+    assert "timeagent doctor" in res_init.output
+    assert "timeagent install" in res_init.output
+
+    env_text = (fake_repo / ".env").read_text(encoding="utf-8")
+    assert "TP_SECRET_KEY=\n" not in env_text
+    assert Path(cfg.db_path).exists()
+    assert (Path(cfg.db_path).parent / "calendar.ics").exists()
+
+    post_doc = runner.invoke(cli.cli, ["doctor", "--json"])
+    assert post_doc.exit_code == 0, post_doc.output
+    post_data = json.loads(post_doc.output)
+    assert post_data["healthy"] is True
+    assert post_data["database"]["initialized"] is True
+    assert post_data["database"]["categories"] == 5
+    assert post_data["ics"]["exists"] is True
+    assert post_data["memory_provider"] == "lite"
+    for key in ("cwa_weather", "google_routes", "telegram_bot"):
+        assert post_data["optional_integrations"][key]["configured"] is False
+        assert "選配：未設定（自動安全降級，不影響核心功能）" in post_data["optional_integrations"][key]["status"]
+
+    human_doc = runner.invoke(cli.cli, ["doctor"])
+    assert human_doc.exit_code == 0, human_doc.output
+    assert "[OK] Python" in human_doc.output
+    assert "TP_MEMORY_PROVIDER=lite" in human_doc.output
+    assert "選配：未設定（自動安全降級，不影響核心功能）" in human_doc.output
+
+
+def test_cli_install_dry_run_and_antigravity_symlink(tmp_path, monkeypatch):
+    fake_home = tmp_path / "fake_home"
+    fake_home.mkdir()
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: fake_home))
+
+    runner = CliRunner()
+    res_dry = runner.invoke(cli.cli, ["install", "--target", "all", "--dry-run"])
+    assert res_dry.exit_code == 0, res_dry.output
+    assert not (fake_home / ".gemini").exists()
+    assert "mcp_servers:" in res_dry.output
+    assert "timeagent-mcp" in res_dry.output
+    assert "~/.hermes/skills/" in res_dry.output
+    assert "claude mcp add timeagent -- uv --directory" in res_dry.output
+    assert '"mcpServers"' in res_dry.output
+
+    res_agy = runner.invoke(cli.cli, ["install", "--target", "antigravity"])
+    assert res_agy.exit_code == 0, res_agy.output
+    link_path = fake_home / ".gemini" / "config" / "plugins" / "timeagent"
+    assert link_path.is_symlink()
+    assert link_path.resolve() == cli._repo_root().resolve()
+
+    # 重複執行指向同一位置不報錯
+    res_again = runner.invoke(cli.cli, ["install", "--target", "antigravity"])
+    assert res_again.exit_code == 0, res_again.output
+
+    # 若既有目錄存在，未加 --force 應拒絕、加 --force 可覆蓋
+    link_path.unlink()
+    link_path.mkdir()
+    res_conflict = runner.invoke(cli.cli, ["install", "--target", "antigravity"])
+    assert res_conflict.exit_code != 0
+
+    res_force = runner.invoke(cli.cli, ["install", "--target", "antigravity", "--force"])
+    assert res_force.exit_code == 0, res_force.output
+    assert link_path.is_symlink()
+
+
+def test_cli_import_ics_events_and_privacy_export(tmp_path, monkeypatch):
+    cfg = _isolated_cfg(tmp_path)
+    monkeypatch.setattr(cli, "settings", cfg)
+
+    tomorrow = datetime.now(TZ).replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+    ics_bytes = _sample_ics_bytes(tomorrow)
+    sample_file = tmp_path / "schedule.ics"
+    sample_file.write_bytes(ics_bytes)
+
+    runner = CliRunner()
+    res_imp = runner.invoke(cli.cli, ["import-ics", str(sample_file), "--category", "固定課表與會議", "--days", "14"])
+    assert res_imp.exit_code == 0, res_imp.output
+    assert "已匯入 2 筆行程" in res_imp.output
+    assert "略過全天行程 1 筆" in res_imp.output
+
+    # 冪等重複匯入不產生重複事件
+    res_imp2 = runner.invoke(cli.cli, ["import-ics", str(sample_file), "--category", "固定課表與會議", "--days", "14"])
+    assert res_imp2.exit_code == 0, res_imp2.output
+    conn = connect(cfg.db_path)
+    try:
+        ev_count = conn.execute("SELECT COUNT(*) FROM event").fetchone()[0]
+        assert ev_count == 2
+    finally:
+        conn.close()
+
+    # webcal:// 網址匯入支援
+    requested_urls: list[str] = []
+
+    def fake_get(url: str, timeout: float = 15.0, follow_redirects: bool = True):
+        requested_urls.append(url)
+        return SimpleNamespace(content=ics_bytes, raise_for_status=lambda: None)
+
+    monkeypatch.setattr(httpx, "get", fake_get)
+    res_url = runner.invoke(cli.cli, ["import-ics", "webcal://example.com/cal.ics", "--category", "固定課表與會議"])
+    assert res_url.exit_code == 0, res_url.output
+    assert requested_urls == ["https://example.com/cal.ics"]
+
+    # events 子命令輸出
+    res_events = runner.invoke(cli.cli, ["events", "--days", "7"])
+    assert res_events.exit_code == 0, res_events.output
+    assert "人工智慧導論" in res_events.output
+    assert "固定課表與會議" in res_events.output
+    assert "資工系館 301" in res_events.output
+
+    # 隱私模式 export-ics
+    priv_out = tmp_path / "privacy.ics"
+    res_priv = runner.invoke(cli.cli, ["export-ics", str(priv_out), "--privacy"])
+    assert res_priv.exit_code == 0, res_priv.output
+    priv_text = priv_out.read_text(encoding="utf-8")
+    assert "[固定課表與會議] 忙" in priv_text
+    assert "人工智慧導論" not in priv_text
+    assert "資工系館 301" not in priv_text
+
+
+def test_plugin_manifests_skills_and_docs_compliance():
+    plugin_data = json.loads((REPO_ROOT / "plugin.json").read_text(encoding="utf-8"))
+    allowed_fields = {
+        "name",
+        "displayName",
+        "description",
+        "version",
+        "suggestedPrompts",
+        "logo",
+        "author",
+        "homepage",
+        "repository",
+        "disabled",
+    }
+    assert set(plugin_data.keys()).issubset(allowed_fields)
+    assert plugin_data["name"] == "timeagent"
+    assert isinstance(plugin_data["suggestedPrompts"], list) and len(plugin_data["suggestedPrompts"]) == 3
+
+    mcp_cfg = json.loads((REPO_ROOT / "mcp_config.json").read_text(encoding="utf-8"))
+    assert mcp_cfg == {
+        "mcpServers": {
+            "timeagent": {
+                "command": "uv",
+                "args": ["--directory", "backend", "run", "timeagent-mcp"],
+            }
+        }
+    }
+
+    rules_text = (REPO_ROOT / "rules" / "AGENTS.md").read_text(encoding="utf-8")
+    assert not rules_text.lstrip().startswith("---")
+    for tool_name in ("stage_event_draft", "confirm_event_draft", "solve_schedule_cpsat", "free_busy"):
+        assert tool_name in rules_text
+
+    files_to_scan = [
+        REPO_ROOT / "plugin.json",
+        REPO_ROOT / "mcp_config.json",
+        REPO_ROOT / "rules" / "AGENTS.md",
+        REPO_ROOT / "README.md",
+        REPO_ROOT / "docs" / "USER_GUIDE.md",
+        REPO_ROOT / "SPEC.md",
+    ]
+    for name in SKILL_NAMES:
+        p1 = REPO_ROOT / "skills" / name / "SKILL.md"
+        p2 = REPO_ROOT / ".agents" / "skills" / name / "SKILL.md"
+        assert p1.exists() and p2.exists()
+        t1, t2 = p1.read_text(encoding="utf-8"), p2.read_text(encoding="utf-8")
+        assert t1 == t2
+        assert t1.startswith("---\n") and f"name: {name}" in t1 and "description:" in t1
+        files_to_scan.extend([p1, p2])
+
+    readme_text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    guide_text = (REPO_ROOT / "docs" / "USER_GUIDE.md").read_text(encoding="utf-8")
+    spec_text = (REPO_ROOT / "SPEC.md").read_text(encoding="utf-8")
+    assert "docs/USER_GUIDE.md" in readme_text
+    assert "mcp_servers:" in guide_text
+    assert "timeagent doctor" in guide_text
+    assert "v2.2" in spec_text
+
+    for f in files_to_scan:
+        lower = f.read_text(encoding="utf-8").lower()
+        for term in FORBIDDEN_TERMS:
+            assert term not in lower, f"禁止字詞 {term!r} 出現在 {f}"
