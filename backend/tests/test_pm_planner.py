@@ -210,3 +210,129 @@ def test_unplaced_task_does_not_distort_energy_alignment(conn, cats, tmp_path):
     assert by_id[t_imposs]["start_at"] is None
     feas_start = repo.from_db(by_id[t_feas]["start_at"]).astimezone(TZ)
     assert at(11, 8, 0) <= feas_start <= at(11, 11, 0)
+
+
+def test_cpm_forward_backward_pass_and_wpos_contention(conn, cats):
+    now = at(11, 7)
+    origin = now.replace(hour=0, minute=0, second=0, microsecond=0)
+
+    def to_min(dt):
+        return int((dt - origin).total_seconds() // 60)
+
+    # 測試 compute_cpm_metrics 正反向掃描（分支 DAG + 固定區間）
+    p_id = pm_planner.create_project(conn, "CPM 測試", deadline_at=at(11, 18))
+    a1 = pm_planner.add_project_task(conn, p_id, "根任務", estimated_minutes=60, energy_level="medium", priority=4, deadline_at=at(11, 15, 30))
+    a2 = pm_planner.add_project_task(conn, p_id, "中繼任務", estimated_minutes=60, energy_level="medium", priority=4, depends_on_task_id=a1, deadline_at=at(11, 15, 30))
+    a3 = pm_planner.add_project_task(conn, p_id, "收尾任務", estimated_minutes=90, energy_level="medium", priority=4, depends_on_task_id=a2, deadline_at=at(11, 15, 30))
+    b1 = pm_planner.add_project_task(conn, p_id, "寬裕單體", estimated_minutes=60, energy_level="medium", priority=4, deadline_at=at(11, 18))
+
+    rows = {
+        int(r["id"]): dict(r) | {"calibrated_minutes": int(r["estimated_minutes"])}
+        for r in conn.execute("SELECT * FROM project_task").fetchall()
+    }
+    cpm = pm_planner.compute_cpm_metrics(rows, now_min=to_min(now), horizon_end_min=1440, to_min=to_min)
+    assert cpm[a1]["positional_weight_min"] == 210
+    assert cpm[a1]["downstream_count"] == 2
+    assert cpm[a1]["es_min"] == 420 and cpm[a1]["ef_min"] == 480
+    assert cpm[a3]["lf_min"] == to_min(at(11, 15, 30))
+    assert cpm[a1]["total_float_min"] < cpm[b1]["total_float_min"]
+
+    # 驗證同優先級競爭時，高 W_pos 緊迫鏈優先取得當日僅存空檔
+    with conn:
+        repo.insert_event(conn, category_id=cats["上課"], title="早課", start_at=at(11, 7), end_at=at(11, 9), pinned=True)
+        repo.insert_event(conn, category_id=cats["上課"], title="短會", start_at=at(11, 10), end_at=at(11, 11), pinned=True)
+        repo.insert_event(conn, category_id=cats["上課"], title="午會", start_at=at(11, 12), end_at=at(11, 14), pinned=True)
+        repo.insert_event(conn, category_id=cats["上課"], title="晚會", start_at=at(11, 15, 30), end_at=at(11, 23), pinned=True)
+
+    res = pm_planner.solve_unified_schedule(conn, TZ, now, external.latest_context(conn, now), horizon_days=2)
+    assert res["solved"] and res["guard_passed"]
+    by_id = {t["task_id"]: t for t in res["scheduled_tasks"]}
+    assert repo.from_db(by_id[a3]["end_at"]) <= at(11, 15, 30)
+    assert repo.from_db(by_id[b1]["start_at"]) >= at(12, 7)
+
+
+def test_two_stage_disturbance_stability_anchor(conn, cats):
+    now = at(11, 7)
+    with conn:
+        repo.insert_event(conn, category_id=cats["上課"], title="Day0 上午課", start_at=at(11, 8), end_at=at(11, 11, 30), pinned=True)
+        repo.insert_event(conn, category_id=cats["上課"], title="Day0 下午課", start_at=at(11, 13, 30), end_at=at(11, 18), pinned=True)
+        repo.insert_event(conn, category_id=cats["上課"], title="Day1 會議", start_at=at(12, 9), end_at=at(12, 12), pinned=True)
+        repo.insert_event(conn, category_id=cats["上課"], title="Day2 講座", start_at=at(13, 10), end_at=at(13, 12), pinned=True)
+
+    pid = pm_planner.create_project(conn, "跨日鏈", deadline_at=at(13, 21))
+    t1 = pm_planner.add_project_task(conn, pid, "階段一", estimated_minutes=60, energy_level="high", priority=5, deadline_at=at(11, 19))
+    t2 = pm_planner.add_project_task(conn, pid, "階段二", estimated_minutes=90, energy_level="high", priority=4, depends_on_task_id=t1, deadline_at=at(12, 18))
+    t3 = pm_planner.add_project_task(conn, pid, "階段三", estimated_minutes=90, energy_level="low", priority=3, depends_on_task_id=t2, deadline_at=at(13, 20))
+
+    res1 = pm_planner.solve_unified_schedule(conn, TZ, now, external.latest_context(conn, now), horizon_days=3)
+    assert res1["solved"]
+    s1_by_id = {t["task_id"]: (t["start_at"], t["end_at"]) for t in res1["scheduled_tasks"]}
+
+    # Stage 2：僅於 Day 0 中午插入突發固定行程，驗證 Day 1/2 任務完全維持原位
+    with conn:
+        repo.insert_event(conn, category_id=cats["上課"], title="突發對齊會", start_at=at(11, 11, 30), end_at=at(11, 12, 15), pinned=True)
+
+    res2 = pm_planner.solve_unified_schedule(conn, TZ, now, external.latest_context(conn, now), horizon_days=3)
+    assert res2["solved"] and res2["guard_passed"]
+    s2_by_id = {t["task_id"]: (t["start_at"], t["end_at"]) for t in res2["scheduled_tasks"]}
+    assert s2_by_id[t2] == s1_by_id[t2]
+    assert s2_by_id[t3] == s1_by_id[t3]
+
+
+def test_darc_quantitative_alert_diagnostics(conn, cats):
+    now = at(11, 7)
+    with conn:
+        repo.insert_event(conn, category_id=cats["上課"], title="早間訓練", start_at=at(11, 8), end_at=at(11, 12), pinned=True)
+        repo.insert_event(conn, category_id=cats["上課"], title="下午評鑑", start_at=at(11, 13), end_at=at(11, 18, 30), pinned=True)
+        repo.insert_event(conn, category_id=cats["上課"], title="晚間檢討", start_at=at(11, 19), end_at=at(11, 22), pinned=True)
+
+    external.record_payload(conn, "health", {"sleep_hours": 4.2, "hrv_ms": 22, "subjective_energy": 1}, now)
+    pid = pm_planner.create_project(conn, "過載專案", deadline_at=at(11, 20))
+    t1 = pm_planner.add_project_task(conn, pid, "壓力測試", estimated_minutes=120, energy_level="high", priority=5, deadline_at=at(11, 17))
+    t2 = pm_planner.add_project_task(conn, pid, "瓶頸修補", estimated_minutes=60, energy_level="medium", priority=5, depends_on_task_id=t1, deadline_at=at(11, 19))
+
+    res = pm_planner.solve_unified_schedule(conn, TZ, now, external.latest_context(conn, now), horizon_days=1)
+    alerts_by_tid = {a["task_id"]: a for a in res["risk_alerts"]}
+    assert t1 in alerts_by_tid and t2 in alerts_by_tid
+
+    a1 = alerts_by_tid[t1]
+    assert a1["max_contiguous_free_minutes"] == 60
+    assert a1["positional_weight_min"] == 180
+    assert isinstance(a1["total_float_min"], int)
+    bf = a1["bottleneck_factors"]
+    assert bf["calibrated_required_minutes"] == 120
+    assert bf["recovery_break_minutes"] == 20
+    assert bf["effective_span_minutes"] == 140
+    assert bf["slack_deficit_min"] >= 80
+    assert a1["diagnostics"]["max_contiguous_free_minutes"] == 60
+    assert "60" in a1["suggested_actions"][0]
+
+
+def test_large_horizon_7day_latency_and_full_placement(conn, cats):
+    now = at(11, 7)
+    with conn:
+        for d in range(7):
+            day = 11 + d
+            repo.insert_event(conn, category_id=cats["上課"], title=f"D{d}上午課", start_at=at(day, 9, 10), end_at=at(day, 11), pinned=True)
+            repo.insert_event(conn, category_id=cats["上課"], title=f"D{d}下午課", start_at=at(day, 14), end_at=at(day, 15, 30), pinned=True)
+            repo.insert_event(conn, category_id=cats["工作"], title=f"D{d}維運", start_at=at(day, 16), end_at=at(day, 16, 45))
+            repo.insert_event(conn, category_id=cats["休閒"], title=f"D{d}運動", start_at=at(day, 19, 30), end_at=at(day, 20, 30))
+
+    pid = pm_planner.create_project(conn, "七日衝刺", deadline_at=at(17, 21))
+    prev = None
+    for idx in range(12):
+        prev = pm_planner.add_project_task(
+            conn,
+            pid,
+            f"任務-{idx}",
+            estimated_minutes=60 if idx % 2 == 0 else 45,
+            energy_level="high" if idx < 4 else ("medium" if idx < 8 else "low"),
+            priority=5 if idx < 6 else 4,
+            depends_on_task_id=prev if (idx % 4 != 0) else None,
+            deadline_at=at(11 + min(6, idx // 2 + 1), 21),
+        )
+
+    res = pm_planner.solve_unified_schedule(conn, TZ, now, external.latest_context(conn, now), horizon_days=7)
+    assert res["solved"] and res["guard_passed"]
+    assert all(t["start_at"] is not None for t in res["scheduled_tasks"])
+    assert res["solve_ms"] < 1500

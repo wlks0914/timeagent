@@ -12,6 +12,7 @@ import json
 import sqlite3
 import time
 from collections import defaultdict, deque
+from collections.abc import Callable
 from datetime import datetime, timedelta, tzinfo
 from typing import Any
 
@@ -290,9 +291,173 @@ def _load_event_meta(conn: sqlite3.Connection) -> dict[int, dict[str, Any]]:
     return {int(r["event_id"]): dict(r) for r in rows}
 
 
+def compute_cpm_metrics(
+    tasks_by_id: dict[int, dict[str, Any]],
+    *,
+    now_min: int,
+    horizon_end_min: int,
+    to_min: Callable[[datetime], int],
+    fixed_task_spans: dict[int, tuple[int, int]] | None = None,
+    rec_break_high: int = 0,
+) -> dict[int, dict[str, int]]:
+    """執行 CPM 正向／反向掃描，計算各任務 ES/EF/LS/LF、總浮時與位置權重 W_pos。"""
+    if not tasks_by_id:
+        return {}
+    fixed_spans_map = fixed_task_spans or {}
+    children: dict[int, list[int]] = defaultdict(list)
+    parent_of: dict[int, int | None] = {}
+    indegree: dict[int, int] = {tid: 0 for tid in tasks_by_id}
+
+    for tid in sorted(tasks_by_id):
+        dep = tasks_by_id[tid].get("depends_on_task_id")
+        if dep is not None and int(dep) in tasks_by_id and int(dep) != tid:
+            pid = int(dep)
+            parent_of[tid] = pid
+            children[pid].append(tid)
+            indegree[tid] += 1
+        else:
+            parent_of[tid] = None
+
+    queue: deque[int] = deque(tid for tid in sorted(tasks_by_id) if indegree[tid] == 0)
+    topo_order: list[int] = []
+    while queue:
+        u = queue.popleft()
+        topo_order.append(u)
+        for v in children[u]:
+            indegree[v] -= 1
+            if indegree[v] == 0:
+                queue.append(v)
+    if len(topo_order) < len(tasks_by_id):
+        seen_topo = set(topo_order)
+        topo_order.extend(tid for tid in sorted(tasks_by_id) if tid not in seen_topo)
+
+    es_map: dict[int, int] = {}
+    ef_map: dict[int, int] = {}
+    for tid in topo_order:
+        if tid in fixed_spans_map:
+            fs, fe = fixed_spans_map[tid]
+            es_map[tid] = fs
+            ef_map[tid] = fe
+            continue
+        dur = int(tasks_by_id[tid]["calibrated_minutes"])
+        pid = parent_of[tid]
+        if pid is not None:
+            p_extra = (
+                rec_break_high
+                if (
+                    pid not in fixed_spans_map
+                    and tasks_by_id[pid].get("energy_level") == "high"
+                    and rec_break_high > 0
+                )
+                else 0
+            )
+            es_val = max(now_min, ef_map[pid] + p_extra)
+        else:
+            es_val = now_min
+        es_map[tid] = es_val
+        ef_map[tid] = es_val + dur
+
+    ls_map: dict[int, int] = {}
+    lf_map: dict[int, int] = {}
+    for tid in reversed(topo_order):
+        if tid in fixed_spans_map:
+            fs, fe = fixed_spans_map[tid]
+            ls_map[tid] = fs
+            lf_map[tid] = fe
+            continue
+        t = tasks_by_id[tid]
+        dur = int(t["calibrated_minutes"])
+        eff_dl = t.get("deadline_at") or t.get("project_deadline")
+        own_lf = to_min(repo.from_db(eff_dl)) if eff_dl else horizon_end_min
+        lf_val = own_lf
+        self_extra = rec_break_high if (t.get("energy_level") == "high" and rec_break_high > 0) else 0
+        for cid in children[tid]:
+            lf_val = min(lf_val, ls_map[cid] - self_extra)
+        lf_map[tid] = lf_val
+        ls_map[tid] = lf_val - dur
+
+    metrics: dict[int, dict[str, int]] = {}
+    for tid in tasks_by_id:
+        seen_desc: set[int] = set()
+        stack = list(children[tid])
+        while stack:
+            cur = stack.pop()
+            if cur in seen_desc or cur == tid:
+                continue
+            seen_desc.add(cur)
+            stack.extend(children[cur])
+        dur = int(tasks_by_id[tid]["calibrated_minutes"])
+        w_pos = dur + sum(int(tasks_by_id[d]["calibrated_minutes"]) for d in seen_desc)
+        metrics[tid] = {
+            "es_min": es_map[tid],
+            "ef_min": ef_map[tid],
+            "ls_min": ls_map[tid],
+            "lf_min": lf_map[tid],
+            "total_float_min": ls_map[tid] - es_map[tid],
+            "downstream_count": len(seen_desc),
+            "positional_weight_min": w_pos,
+        }
+    return metrics
+
+
+def _window_free_stats(
+    fixed_spans: list[tuple[int, int]],
+    *,
+    horizon_days: int,
+    day_start_hour: int,
+    day_end_hour: int,
+    window_start: int,
+    window_end: int,
+) -> tuple[int, int, int]:
+    """計算指定時間窗內之 (max_contiguous_free_minutes, available_free_minutes, fixed_blocked_minutes)。"""
+    if window_end <= window_start:
+        return 0, 0, 0
+    max_gap = 0
+    avail_free = 0
+    fixed_blocked = 0
+    for d_idx in range(horizon_days):
+        d_lo = d_idx * 1440 + day_start_hour * 60
+        d_hi = d_idx * 1440 + day_end_hour * 60
+        seg_lo = max(d_lo, window_start)
+        seg_hi = min(d_hi, window_end)
+        if seg_lo >= seg_hi:
+            continue
+        cur = seg_lo
+        for fs, fe in fixed_spans:
+            if fe <= cur:
+                continue
+            if fs >= seg_hi:
+                break
+            cfs = max(cur, fs)
+            cfe = min(seg_hi, fe)
+            if cfs > cur:
+                gap = cfs - cur
+                avail_free += gap
+                if gap > max_gap:
+                    max_gap = gap
+            if cfe > cfs:
+                fixed_blocked += cfe - cfs
+            cur = max(cur, cfe)
+        if cur < seg_hi:
+            gap = seg_hi - cur
+            avail_free += gap
+            if gap > max_gap:
+                max_gap = gap
+    return max_gap, avail_free, fixed_blocked
+
+
 def _collect_cascade_alerts(
     tasks_by_id: dict[int, dict[str, Any]],
     task_results: dict[int, dict[str, Any]],
+    *,
+    cpm_metrics: dict[int, dict[str, int]] | None = None,
+    fixed_spans: list[tuple[int, int]] | None = None,
+    now_min: int = 0,
+    horizon_days: int = 3,
+    day_start_hour: int = 7,
+    day_end_hour: int = 23,
+    rec_break_high: int = 0,
+    to_min: Callable[[datetime], int] | None = None,
 ) -> list[dict[str, Any]]:
     children: dict[int, list[int]] = defaultdict(list)
     for tid, t in tasks_by_id.items():
@@ -311,12 +476,56 @@ def _collect_cascade_alerts(
             queue.extend(children[cur])
         return names
 
+    cpm_map = cpm_metrics or {}
+    spans = fixed_spans or []
+    horizon_end_min = horizon_days * 1440
+
     alerts: list[dict[str, Any]] = []
     for tid, res in task_results.items():
         if res["status"] != "at_risk":
             continue
         t = tasks_by_id[tid]
         downstream = _downstream(tid)
+        dur = int(t.get("calibrated_minutes") or t.get("estimated_minutes") or 0)
+        rec_break = rec_break_high if (t.get("energy_level") == "high" and rec_break_high > 0) else 0
+        eff_span = dur + rec_break
+
+        cpm_m = cpm_map.get(tid, {})
+        total_float_min = int(cpm_m.get("total_float_min", 0))
+        w_pos = int(cpm_m.get("positional_weight_min", dur))
+        win_start = max(now_min, int(cpm_m.get("es_min", now_min)))
+        eff_dl = t.get("deadline_at") or t.get("project_deadline")
+        if eff_dl and to_min is not None:
+            dl_min = to_min(repo.from_db(eff_dl))
+            win_end = min(dl_min, horizon_end_min)
+        else:
+            win_end = horizon_end_min
+
+        max_gap, avail_free, fixed_blocked = _window_free_stats(
+            spans,
+            horizon_days=horizon_days,
+            day_start_hour=day_start_hour,
+            day_end_hour=day_end_hour,
+            window_start=win_start,
+            window_end=win_end,
+        )
+        slack_deficit_min = max(0, eff_span - max_gap, -total_float_min)
+        bottleneck_factors = {
+            "calibrated_required_minutes": dur,
+            "recovery_break_minutes": rec_break,
+            "effective_span_minutes": eff_span,
+            "fixed_blocked_minutes": fixed_blocked,
+            "available_free_minutes": avail_free,
+            "max_contiguous_free_minutes": max_gap,
+            "chain_required_minutes": w_pos,
+            "slack_deficit_min": slack_deficit_min,
+        }
+        diagnostics = {
+            "total_float_min": total_float_min,
+            "positional_weight_min": w_pos,
+            "max_contiguous_free_minutes": max_gap,
+            "bottleneck_factors": bottleneck_factors,
+        }
         alerts.append(
             {
                 "task_id": tid,
@@ -326,9 +535,21 @@ def _collect_cascade_alerts(
                 "severity": "high" if downstream or t["priority"] >= 4 else "medium",
                 "reason": res["reason"],
                 "downstream_impacted": downstream,
+                "total_float_min": total_float_min,
+                "positional_weight_min": w_pos,
+                "max_contiguous_free_minutes": max_gap,
+                "bottleneck_factors": bottleneck_factors,
+                "diagnostics": diagnostics,
                 "suggested_actions": [
-                    f"建議將「{t['title']}」拆分為兩個較小工期時段" if t["calibrated_minutes"] >= 60 else f"建議調整「{t['title']}」優先級或截止時間",
-                    *( [f"下游連帶受影響任務：{' → '.join(downstream)}"] if downstream else [] ),
+                    (
+                        f"可用最大連續空檔 {max_gap} 分鐘，所需區間 {eff_span} 分鐘（全鏈路需求 {w_pos} 分鐘、總浮時 {total_float_min} 分鐘）；"
+                        + (
+                            f"建議將「{t['title']}」拆分為兩個較小工期時段"
+                            if dur >= 60
+                            else f"建議調整「{t['title']}」優先級或截止時間"
+                        )
+                    ),
+                    *([f"下游連帶受影響任務：{' → '.join(downstream)}"] if downstream else []),
                 ],
             }
         )
@@ -416,6 +637,8 @@ def solve_unified_schedule(
     ]
 
     now_min = max(0, to_min(now))
+    horizon_end_min = horizon_days * 1440
+    obj_scale = 15  # 縮放係數使線性早排懲罰 -2*eff_s 與原 15 分鐘刻度一致，徹底移除 s//15 整數除法
     ev_vars: dict[int, tuple[cp_model.IntVar, cp_model.BoolVar, int]] = {}
     obj_terms: list[Any] = []
 
@@ -439,11 +662,12 @@ def solve_unified_schedule(
         model.add(dev >= orig - s).only_enforce_if(p)
         model.add(dev == 0).only_enforce_if(~p)
         ev_vars[ev.id] = (s, p, orig)
-        obj_terms.append(100_000 * p)
-        obj_terms.append(-20 * dev)
+        obj_terms.append(100_000 * obj_scale * p)
+        obj_terms.append(-20 * obj_scale * dev)
 
     # 2) PM 專案子任務（已釘選之舊專案事件視為固定完成位置，其餘全部聯合最佳化）
     fixed_task_spans: dict[int, tuple[int, int]] = {}
+    prev_task_starts: dict[int, int] = {}
     schedulable_tasks: list[dict[str, Any]] = []
     for tid, t in tasks_by_id.items():
         eid = t.get("scheduled_event_id")
@@ -452,11 +676,24 @@ def solve_unified_schedule(
             if is_locked(ev, categories) or ev.id in started_ids:
                 fixed_task_spans[tid] = (to_min(ev.start_at), to_min(ev.end_at))
                 continue
+            prev_task_starts[tid] = to_min(ev.start_at)
         schedulable_tasks.append(t)
+
+    rec_break_high = int(energy_curve["recovery_break_minutes"])
+    cpm_metrics = compute_cpm_metrics(
+        tasks_by_id,
+        now_min=now_min,
+        horizon_end_min=horizon_end_min,
+        to_min=to_min,
+        fixed_task_spans=fixed_task_spans,
+        rec_break_high=rec_break_high,
+    )
 
     schedulable_tasks.sort(
         key=lambda t: (
             -int(t["priority"]),
+            -cpm_metrics[int(t["id"])]["positional_weight_min"],
+            cpm_metrics[int(t["id"])]["total_float_min"],
             int(t["calibrated_minutes"]),
             t.get("deadline_at") or t.get("project_deadline") or "",
             t["title"],
@@ -464,7 +701,6 @@ def solve_unified_schedule(
     )
 
     task_vars: dict[int, tuple[cp_model.IntVar, cp_model.BoolVar, int]] = {}
-    rec_break_high = int(energy_curve["recovery_break_minutes"])
     max_hr = len(curve_arr) - 1
     is_large_horizon = horizon_days > 4 or len(schedulable_tasks) > 10
 
@@ -475,6 +711,8 @@ def solve_unified_schedule(
         span_dur = dur + extra_rec
         eff_dl = t.get("deadline_at") or t.get("project_deadline")
         dl_min = to_min(repo.from_db(eff_dl)) if eff_dl else None
+        prev_start_min = prev_task_starts.get(tid)
+        cpm_m = cpm_metrics[tid]
 
         # 結合 15 分鐘標準網格與固定／可動行程邊界起點（支援奇數分鐘 .ics 空檔，大尺度下僅納入緊迫／無法被 15 分格涵蓋之縫隙邊界）
         boundary_pts: set[int] = set()
@@ -496,6 +734,8 @@ def solve_unified_schedule(
                 dl_fit = dl_min - dur
                 boundary_pts.add(dl_fit)
                 boundary_pts.add((dl_fit // 5) * 5)
+        if prev_start_min is not None:
+            boundary_pts.add(prev_start_min)
 
         cand_set: set[int] = set()
         for d_idx in range(horizon_days):
@@ -548,51 +788,79 @@ def solve_unified_schedule(
         intervals.append(model.new_optional_interval_var(s, span_dur, s + span_dur, p, f"t_iv_{tid}"))
         task_vars[tid] = (s, p, dur)
 
-        # 全區間 4 切片精力曲線對齊（嚴格門控於 p，未排入時貢獻為 0）
+        # 全區間 4 切片精力曲線對齊（嚴格門控於 p；大尺度採用單次 30 分鐘索引查表保持低延遲）
         offsets = [0, dur // 3, (2 * dur) // 3, max(0, dur - 1)]
         target_curve = curve_arr_low if t["energy_level"] == "low" else curve_arr
-        e_vars: list[cp_model.IntVar] = []
-        for k, offset in enumerate(offsets):
-            abs_hr_k = model.new_int_var(0, max_hr, f"t_ah_{tid}_{k}")
-            model.add_division_equality(abs_hr_k, s + offset, 60)
-            e_k = model.new_int_var(1, 3, f"t_ek_{tid}_{k}")
-            model.add_element(abs_hr_k, target_curve, e_k)
-            e_vars.append(e_k)
-
-        eff_e_sum = model.new_int_var(0, 12, f"t_es_{tid}")
-        model.add(eff_e_sum == sum(e_vars)).only_enforce_if(p)
-        model.add(eff_e_sum == 0).only_enforce_if(~p)
+        if is_large_horizon:
+            r30 = model.new_int_var(0, horizon_days * 48 + 1, f"t_r30_{tid}")
+            model.add_division_equality(r30, s, 30)
+            t30 = [
+                sum(target_curve[min(max_hr, (q * 30 + 15 + o) // 60)] for o in offsets)
+                for q in range(horizon_days * 48 + 2)
+            ]
+            raw_e = model.new_int_var(4, 12, f"t_re_{tid}")
+            model.add_element(r30, t30, raw_e)
+            eff_e_sum = model.new_int_var(0, 12, f"t_es_{tid}")
+            model.add(eff_e_sum == raw_e).only_enforce_if(p)
+            model.add(eff_e_sum == 0).only_enforce_if(~p)
+        else:
+            e_vars: list[cp_model.IntVar] = []
+            for k, offset in enumerate(offsets):
+                abs_hr_k = model.new_int_var(0, max_hr, f"t_ah_{tid}_{k}")
+                model.add_division_equality(abs_hr_k, s + offset, 60)
+                e_k = model.new_int_var(1, 3, f"t_ek_{tid}_{k}")
+                model.add_element(abs_hr_k, target_curve, e_k)
+                e_vars.append(e_k)
+            eff_e_sum = model.new_int_var(0, 12, f"t_es_{tid}")
+            model.add(eff_e_sum == sum(e_vars)).only_enforce_if(p)
+            model.add(eff_e_sum == 0).only_enforce_if(~p)
 
         priority = int(t["priority"])
-        obj_terms.append(40_000 * priority * p)
-        if t["energy_level"] == "high":
-            obj_terms.append(300 * eff_e_sum)
-        elif t["energy_level"] == "medium":
-            obj_terms.append(100 * eff_e_sum)
-        else:
-            obj_terms.append(200 * eff_e_sum)
+        wpos_bonus = min(4_000, cpm_m["positional_weight_min"] * 10)
+        tf_urgency = max(0, min(2_000, (horizon_end_min - max(0, cpm_m["total_float_min"])) // 4))
+        obj_terms.append((40_000 * priority + wpos_bonus + tf_urgency) * obj_scale * p)
 
-        # 準時達標加權 + 連續遲交懲罰（避免一旦逾期便放棄就近排入）
+        if t["energy_level"] == "high":
+            obj_terms.append(300 * obj_scale * eff_e_sum)
+        elif t["energy_level"] == "medium":
+            obj_terms.append(100 * obj_scale * eff_e_sum)
+        else:
+            obj_terms.append(200 * obj_scale * eff_e_sum)
+
+        # 準時達標加權 + 連續遲交懲罰（搭配 CPM 關鍵鏈準時權重）
         if dl_min is not None:
             on_time = model.new_bool_var(f"t_ot_{tid}")
             model.add(s + dur <= dl_min).only_enforce_if(on_time)
             model.add(on_time <= p)
-            obj_terms.append(15_000 * priority * on_time)
+            ot_w = (15_000 * priority + min(2_000, cpm_m["positional_weight_min"] * 5)) * obj_scale
+            obj_terms.append(ot_w * on_time)
 
-            late_ub = max(horizon_days * 1440, candidate_vals[-1] + dur - dl_min)
+            late_ub = max(horizon_end_min, candidate_vals[-1] + dur - dl_min)
             late_min = model.new_int_var(0, late_ub, f"t_late_{tid}")
             model.add(late_min >= s + dur - dl_min).only_enforce_if(p)
             model.add(late_min == 0).only_enforce_if(~p)
-            obj_terms.append(-25 * late_min)
+            obj_terms.append(-25 * obj_scale * late_min)
 
-        # 鼓勵儘早排入（嚴格門控於 p，未排入時懲罰為 0）
-        max_tp = max(horizon_days * 24 * 4, candidate_vals[-1] // 15 + 1)
-        raw_time_pen = model.new_int_var(0, max_tp, f"t_rtp_{tid}")
-        model.add_division_equality(raw_time_pen, s, 15)
-        eff_time_pen = model.new_int_var(0, max_tp, f"t_tp_{tid}")
-        model.add(eff_time_pen == raw_time_pen).only_enforce_if(p)
-        model.add(eff_time_pen == 0).only_enforce_if(~p)
-        obj_terms.append(-2 * eff_time_pen)
+        # 二階段局部干擾重排穩定錨定（未受干擾之既定任務優先維持前次排定時間）
+        if prev_start_min is not None:
+            dev_ub = max(horizon_end_min, abs(candidate_vals[-1] - prev_start_min), abs(candidate_vals[0] - prev_start_min))
+            task_dev = model.new_int_var(0, dev_ub, f"t_dev_{tid}")
+            model.add(task_dev >= s - prev_start_min).only_enforce_if(p)
+            model.add(task_dev >= prev_start_min - s).only_enforce_if(p)
+            model.add(task_dev == 0).only_enforce_if(~p)
+            obj_terms.append(-15 * obj_scale * task_dev)
+            if prev_start_min in candidate_vals:
+                stayed = model.new_bool_var(f"t_stay_{tid}")
+                model.add(s == prev_start_min).only_enforce_if(stayed)
+                model.add(stayed <= p)
+                obj_terms.append(300 * obj_scale * stayed)
+
+        # 線性早排平手決策項（嚴格門控於 p，避免 s//15 整數除法拖慢大尺度求解）
+        eff_s = model.new_int_var(0, candidate_vals[-1], f"t_es_lin_{tid}")
+        model.add(eff_s == s).only_enforce_if(p)
+        model.add(eff_s == 0).only_enforce_if(~p)
+        ds_extra = 1 if cpm_m["downstream_count"] > 0 else 0
+        obj_terms.append(-(2 + ds_extra) * eff_s)
 
     # 3) PM DAG 前置相依硬性約束
     for t in schedulable_tasks:
@@ -619,7 +887,7 @@ def solve_unified_schedule(
 
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = min(time_limit_s, 2.0)
-    solver.parameters.num_search_workers = 4
+    solver.parameters.num_search_workers = 4 if is_large_horizon else 1
     solver.parameters.relative_gap_limit = 0.002 if is_large_horizon else 0.0
     solve_status = solver.solve(model)
     solved = solve_status in (cp_model.OPTIMAL, cp_model.FEASIBLE)
@@ -696,7 +964,18 @@ def solve_unified_schedule(
                 "reason": "求解器未找到可行解，已保持原排程不動",
             }
 
-    risk_alerts = _collect_cascade_alerts(tasks_by_id, task_results)
+    risk_alerts = _collect_cascade_alerts(
+        tasks_by_id,
+        task_results,
+        cpm_metrics=cpm_metrics,
+        fixed_spans=fixed_spans,
+        now_min=now_min,
+        horizon_days=horizon_days,
+        day_start_hour=day_start_hour,
+        day_end_hour=day_end_hour,
+        rec_break_high=rec_break_high,
+        to_min=to_min,
+    )
     before_personal = {e.id: e for e in movable_personal + fixed_events}
     guard_ok = True
     snap_id = None
