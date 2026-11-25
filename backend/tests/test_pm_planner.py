@@ -2,6 +2,8 @@
 from datetime import timedelta
 
 from app import external, pm_planner, repo, snapshot
+from app.db import connect, ensure_default_categories, init_db
+from app.memory.lite import LiteMemoryProvider
 from conftest import TZ, at
 
 
@@ -64,3 +66,147 @@ def test_storm_and_low_sleep_triggers_cascade_risk_alerts_and_snapshot_restore(c
     assert snap_id is not None
     rest = snapshot.restore(conn, snap_id)
     assert rest["undo_to"] is not None
+
+
+def test_odd_minute_ics_gap_fit(conn, cats):
+    now = at(11, 7)
+    with conn:
+        repo.insert_event(conn, category_id=cats["上課"], title="早班交班", start_at=at(11, 7), end_at=at(11, 8, 20), pinned=True)
+        repo.insert_event(conn, category_id=cats["上課"], title="晨間查房", start_at=at(11, 8, 20), end_at=at(11, 9, 55), pinned=True)
+        repo.insert_event(conn, category_id=cats["上課"], title="上午門診", start_at=at(11, 11, 10), end_at=at(11, 12, 35), pinned=True)
+        repo.insert_event(conn, category_id=cats["上課"], title="下午課程", start_at=at(11, 12, 35), end_at=at(11, 23, 0), pinned=True)
+
+    pid = pm_planner.create_project(conn, "門診病歷")
+    tid = pm_planner.add_project_task(conn, pid, "出院摘要", estimated_minutes=75, energy_level="high", priority=5, deadline_at=at(11, 11, 30))
+
+    res = pm_planner.solve_unified_schedule(conn, TZ, now, external.latest_context(conn, now), horizon_days=1)
+    assert res["solved"] and res["guard_passed"]
+    task_out = next(t for t in res["scheduled_tasks"] if t["task_id"] == tid)
+    assert task_out["status"] == "scheduled"
+    assert repo.from_db(task_out["start_at"]) == at(11, 9, 55)
+    assert repo.from_db(task_out["end_at"]) == at(11, 11, 10)
+
+
+def test_full_span_chronotype_energy_placement(conn, cats, tmp_path):
+    now = at(11, 7)
+    LiteMemoryProvider(conn, str(tmp_path / "mem")).remember(
+        "preferences", "chronotype", "chronotype=night", metadata={"chronotype": "night"}
+    )
+    external.record_payload(conn, "health", {"sleep_hours": 8.0, "hrv_ms": 62, "subjective_energy": 5}, now)
+    with conn:
+        repo.insert_event(conn, category_id=cats["上課"], title="上午同步", start_at=at(11, 10), end_at=at(11, 12), pinned=True)
+        repo.insert_event(conn, category_id=cats["上課"], title="午後會議", start_at=at(11, 14), end_at=at(11, 15), pinned=True)
+
+    pid = pm_planner.create_project(conn, "夜貓子研發", deadline_at=at(11, 22, 30))
+    t_hi = pm_planner.add_project_task(conn, pid, "系統演算法推導", estimated_minutes=150, energy_level="high", priority=4, deadline_at=at(11, 22, 30))
+    t_lo = pm_planner.add_project_task(conn, pid, "附件歸檔", estimated_minutes=120, energy_level="low", priority=4, deadline_at=at(11, 22, 30))
+
+    res = pm_planner.solve_unified_schedule(conn, TZ, now, external.latest_context(conn, now), horizon_days=1)
+    assert res["solved"] and res["guard_passed"]
+    by_id = {t["task_id"]: t for t in res["scheduled_tasks"]}
+
+    # 夜貓子黃金段 19:00-21:30 全區間皆為 E=3，應勝過 15:00-17:30（尾段跌落 E=2）
+    hi_start = repo.from_db(by_id[t_hi]["start_at"]).astimezone(TZ)
+    assert hi_start >= at(11, 19, 0)
+    # 低精力任務應優先配對早晨低谷 08:00-10:00（E=1）
+    lo_start = repo.from_db(by_id[t_lo]["start_at"]).astimezone(TZ)
+    assert lo_start == at(11, 8, 0)
+
+
+def test_continuous_tardiness_prefers_smaller_overshoot(conn, cats, tmp_path):
+    now = at(11, 7)
+    LiteMemoryProvider(conn, str(tmp_path / "mem")).remember(
+        "preferences", "chronotype", "chronotype=morning", metadata={"chronotype": "morning"}
+    )
+    external.record_payload(conn, "health", {"sleep_hours": 8.0, "hrv_ms": 64, "subjective_energy": 5}, now)
+    with conn:
+        repo.insert_event(conn, category_id=cats["上課"], title="早班全體演訓", start_at=at(11, 7), end_at=at(11, 12), pinned=True)
+        repo.insert_event(conn, category_id=cats["上課"], title="下午外賓接待", start_at=at(11, 13, 30), end_at=at(11, 19, 30), pinned=True)
+
+    pid = pm_planner.create_project(conn, "緊急稽核", deadline_at=at(11, 11, 0))
+    tid = pm_planner.add_project_task(conn, pid, "缺失說明書", estimated_minutes=90, energy_level="high", priority=4, deadline_at=at(11, 11, 0))
+
+    res = pm_planner.solve_unified_schedule(conn, TZ, now, external.latest_context(conn, now), horizon_days=2)
+    assert res["solved"] and res["guard_passed"]
+    task_out = next(t for t in res["scheduled_tasks"] if t["task_id"] == tid)
+    # 必須優先排入當日 12:00-13:30（遲交 2.5h），不可為追求隔日早鳥峰值而跨日遲交 22.5h
+    assert repo.from_db(task_out["start_at"]) == at(11, 12, 0)
+    assert repo.from_db(task_out["end_at"]) == at(11, 13, 30)
+
+
+def test_permutation_order_invariance(tmp_path):
+    now = at(11, 7)
+
+    def _run_instance(reverse_order: bool) -> dict[str, tuple[str | None, str | None]]:
+        c = connect(":memory:")
+        init_db(c)
+        cats_list = ensure_default_categories(c)
+        cat_map = {cat["name"]: cat["id"] for cat in cats_list}
+
+        events_spec = [
+            ("固定課一", "固定課表與會議", at(11, 9), at(11, 10, 30), True),
+            ("固定課二", "醫療與重要事項", at(11, 13, 30), at(11, 15), True),
+            ("固定課三", "固定課表與會議", at(12, 9, 30), at(12, 11), True),
+            ("彈性外勤", "工作", at(11, 9, 30), at(11, 10, 30), False),
+            ("彈性諮詢", "個人與生活", at(11, 17), at(11, 18), False),
+        ]
+        if reverse_order:
+            events_spec = list(reversed(events_spec))
+        with c:
+            for title, cname, st, en, pin in events_spec:
+                repo.insert_event(c, category_id=cat_map[cname], title=title, start_at=st, end_at=en, pinned=pin)
+
+        pid = pm_planner.create_project(c, "遷移專案", deadline_at=at(12, 20))
+        tasks_spec = [
+            {"title": "盤點設備", "estimated_minutes": 45, "energy_level": "medium", "priority": 5, "deadline_iso": at(11, 11, 30).isoformat()},
+            {"title": "資料庫備份", "estimated_minutes": 60, "energy_level": "high", "priority": 5, "depends_on_index": 0, "deadline_iso": at(11, 15, 30).isoformat()},
+            {"title": "切換閘道器", "estimated_minutes": 90, "energy_level": "high", "priority": 4, "depends_on_index": 1, "deadline_iso": at(11, 21).isoformat()},
+            {"title": "健康驗證", "estimated_minutes": 45, "energy_level": "low", "priority": 4, "depends_on_index": 2, "deadline_iso": at(12, 12).isoformat()},
+            {"title": "補齊手冊", "estimated_minutes": 60, "energy_level": "low", "priority": 3, "deadline_iso": at(12, 18).isoformat()},
+        ]
+        if reverse_order:
+            # 反轉任務陣列並同步重映射 depends_on_index
+            rev_order = [4, 2, 0, 3, 1]
+            old_to_new = {old_i: new_i for new_i, old_i in enumerate(rev_order)}
+            tasks_spec = [
+                {
+                    **tasks_spec[old_i],
+                    **({"depends_on_index": old_to_new[tasks_spec[old_i]["depends_on_index"]]} if "depends_on_index" in tasks_spec[old_i] else {}),
+                }
+                for old_i in rev_order
+            ]
+        pm_planner.create_structured_wbs(c, pid, tasks_spec, TZ, now)
+        res = pm_planner.solve_unified_schedule(c, TZ, now, external.latest_context(c, now), horizon_days=2)
+        assert res["solved"] and res["guard_passed"]
+
+        outcomes = {f"task:{t['title']}": (t["start_at"], t["end_at"]) for t in res["scheduled_tasks"]}
+        for ev in repo.load_events(c):
+            if not ev.title.startswith("[專案]"):
+                outcomes[f"ev:{ev.title}"] = (repo.to_db(ev.start_at), repo.to_db(ev.end_at))
+        c.close()
+        return outcomes
+
+    assert _run_instance(False) == _run_instance(True)
+
+
+def test_unplaced_task_does_not_distort_energy_alignment(conn, cats, tmp_path):
+    now = at(11, 7)
+    LiteMemoryProvider(conn, str(tmp_path / "mem")).remember(
+        "preferences", "chronotype", "chronotype=morning", metadata={"chronotype": "morning"}
+    )
+    external.record_payload(conn, "health", {"sleep_hours": 8.0, "hrv_ms": 62, "subjective_energy": 5}, now)
+    with conn:
+        repo.insert_event(conn, category_id=cats["上課"], title="午後會議", start_at=at(11, 12), end_at=at(11, 21), pinned=True)
+
+    pid = pm_planner.create_project(conn, "受限專案", deadline_at=at(11, 22))
+    # 無法排入的 360 分鐘任務（唯一空檔為 07:00-12:00 僅 300 分鐘）
+    t_imposs = pm_planner.add_project_task(conn, pid, "超長任務", estimated_minutes=360, energy_level="high", priority=5, deadline_at=at(11, 22))
+    # 可排入的 60 分鐘高精力任務，應精準落在早鳥高精力時段 08:00-12:00
+    t_feas = pm_planner.add_project_task(conn, pid, "可行任務", estimated_minutes=60, energy_level="high", priority=4, deadline_at=at(11, 22))
+
+    res = pm_planner.solve_unified_schedule(conn, TZ, now, external.latest_context(conn, now), horizon_days=1)
+    assert res["solved"] and res["guard_passed"]
+    by_id = {t["task_id"]: t for t in res["scheduled_tasks"]}
+    assert by_id[t_imposs]["start_at"] is None
+    feas_start = repo.from_db(by_id[t_feas]["start_at"]).astimezone(TZ)
+    assert at(11, 8, 0) <= feas_start <= at(11, 11, 0)

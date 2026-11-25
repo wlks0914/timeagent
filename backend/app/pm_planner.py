@@ -359,7 +359,9 @@ def solve_unified_schedule(
     duration_mult = float(habit_profile["duration_multiplier"])
     energy_curve = health.compile_energy_curve(context.get("health"), chronotype=habit_profile["chronotype"])
     hourly_curve = energy_curve["hourly_curve"]
-    curve_arr = [int(hourly_curve[h % 24]) for h in range(horizon_days * 24 + 1)]
+    curve_len = horizon_days * 24 + 3
+    curve_arr = [int(hourly_curve[h % 24]) for h in range(curve_len)]
+    curve_arr_low = [4 - int(hourly_curve[h % 24]) for h in range(curve_len)]
 
     # 讀取未完成的專案任務
     raw_tasks = conn.execute(
@@ -394,15 +396,23 @@ def solve_unified_schedule(
         else:
             movable_personal.append(ev)
 
+    movable_personal.sort(
+        key=lambda ev: (ev.start_at, ev.end_at, ev.title, ev.location or "", ev.category_id)
+    )
+
     def to_min(dt: datetime) -> int:
         return int((dt - origin).total_seconds() // 60)
 
     buffers = buffers_from_context(movable_personal, context)
     model = cp_model.CpModel()
-    intervals = [
-        model.new_fixed_size_interval_var(s, e - s, f"fixed_{s}")
+    fixed_spans = [
+        (s, e)
         for s, e in _merge((max(0, to_min(x.start_at)), to_min(x.end_at)) for x in fixed_events if to_min(x.end_at) > 0)
         if e > s
+    ]
+    intervals = [
+        model.new_fixed_size_interval_var(s, e - s, f"fixed_{s}")
+        for s, e in fixed_spans
     ]
 
     now_min = max(0, to_min(now))
@@ -430,7 +440,7 @@ def solve_unified_schedule(
         model.add(dev == 0).only_enforce_if(~p)
         ev_vars[ev.id] = (s, p, orig)
         obj_terms.append(100_000 * p)
-        obj_terms.append(-10 * dev)
+        obj_terms.append(-20 * dev)
 
     # 2) PM 專案子任務（已釘選之舊專案事件視為固定完成位置，其餘全部聯合最佳化）
     fixed_task_spans: dict[int, tuple[int, int]] = {}
@@ -444,22 +454,92 @@ def solve_unified_schedule(
                 continue
         schedulable_tasks.append(t)
 
+    schedulable_tasks.sort(
+        key=lambda t: (
+            -int(t["priority"]),
+            int(t["calibrated_minutes"]),
+            t.get("deadline_at") or t.get("project_deadline") or "",
+            t["title"],
+        )
+    )
+
     task_vars: dict[int, tuple[cp_model.IntVar, cp_model.BoolVar, int]] = {}
     rec_break_high = int(energy_curve["recovery_break_minutes"])
+    max_hr = len(curve_arr) - 1
+    is_large_horizon = horizon_days > 4 or len(schedulable_tasks) > 10
 
     for t in schedulable_tasks:
         tid = int(t["id"])
         dur = int(t["calibrated_minutes"])
         extra_rec = rec_break_high if (t["energy_level"] == "high" and rec_break_high > 0) else 0
         span_dur = dur + extra_rec
-        candidate_vals: list[int] = []
+        eff_dl = t.get("deadline_at") or t.get("project_deadline")
+        dl_min = to_min(repo.from_db(eff_dl)) if eff_dl else None
+
+        # 結合 15 分鐘標準網格與固定／可動行程邊界起點（支援奇數分鐘 .ics 空檔，大尺度下僅納入緊迫／無法被 15 分格涵蓋之縫隙邊界）
+        boundary_pts: set[int] = set()
+        if not is_large_horizon:
+            for fs, fe in fixed_spans:
+                boundary_pts.add(fe)
+                boundary_pts.add(-(-fe // 5) * 5)
+                fs_fit = fs - span_dur
+                boundary_pts.add(fs_fit)
+                boundary_pts.add((fs_fit // 5) * 5)
+            for ev in movable_personal:
+                ev_e = to_min(ev.end_at)
+                boundary_pts.add(ev_e)
+                boundary_pts.add(-(-ev_e // 5) * 5)
+                ev_fit = to_min(ev.start_at) - buffers.get(ev.id, 0) - span_dur
+                boundary_pts.add(ev_fit)
+                boundary_pts.add((ev_fit // 5) * 5)
+            if dl_min is not None:
+                dl_fit = dl_min - dur
+                boundary_pts.add(dl_fit)
+                boundary_pts.add((dl_fit // 5) * 5)
+
+        cand_set: set[int] = set()
         for d_idx in range(horizon_days):
             d_lo = d_idx * 24 * 60 + day_start_hour * 60
             d_hi = d_idx * 24 * 60 + day_end_hour * 60 - span_dur
             lo = max(d_lo, now_min)
             if lo <= d_hi:
                 start_tick = -(-lo // 15) * 15
-                candidate_vals.extend(range(start_tick, d_hi + 1, 15))
+                cand_set.update(range(start_tick, d_hi + 1, 15))
+                cand_set.add(lo)
+                lo_5m = -(-lo // 5) * 5
+                if lo_5m <= d_hi:
+                    cand_set.add(lo_5m)
+                if is_large_horizon:
+                    day_end = d_hi + span_dur
+                    cur = lo
+                    for fs, fe in fixed_spans:
+                        if fe <= cur:
+                            continue
+                        if fs >= day_end:
+                            break
+                        if cur < fs and fs - cur >= span_dur:
+                            first15 = -(-cur // 15) * 15
+                            if first15 + span_dur > fs or (fs - cur) < span_dur + 15:
+                                cand_set.add(cur)
+                                cand_set.add(-(-cur // 5) * 5)
+                                cand_set.add(fs - span_dur)
+                                cand_set.add(((fs - span_dur) // 5) * 5)
+                        cur = max(cur, fe)
+                    if cur < day_end and day_end - cur >= span_dur:
+                        first15 = -(-cur // 15) * 15
+                        if first15 + span_dur > day_end or (day_end - cur) < span_dur + 15:
+                            cand_set.add(cur)
+                            cand_set.add(-(-cur // 5) * 5)
+                            cand_set.add(d_hi)
+                for bp in boundary_pts:
+                    if lo <= bp <= d_hi:
+                        cand_set.add(bp)
+
+        candidate_vals = sorted(
+            v
+            for v in cand_set
+            if not any(fs < v + span_dur and fe > v for fs, fe in fixed_spans)
+        )
         if not candidate_vals:
             continue
 
@@ -468,33 +548,51 @@ def solve_unified_schedule(
         intervals.append(model.new_optional_interval_var(s, span_dur, s + span_dur, p, f"t_iv_{tid}"))
         task_vars[tid] = (s, p, dur)
 
-        # 精力曲線對齊權重（直接查展開後的跨日小時陣列，避免非線性取餘數拖慢證明速度）
-        abs_hr = model.new_int_var(0, horizon_days * 24, f"t_ah_{tid}")
-        model.add_division_equality(abs_hr, s, 60)
-        slot_e = model.new_int_var(1, 3, f"t_se_{tid}")
-        model.add_element(abs_hr, curve_arr, slot_e)
+        # 全區間 4 切片精力曲線對齊（嚴格門控於 p，未排入時貢獻為 0）
+        offsets = [0, dur // 3, (2 * dur) // 3, max(0, dur - 1)]
+        target_curve = curve_arr_low if t["energy_level"] == "low" else curve_arr
+        e_vars: list[cp_model.IntVar] = []
+        for k, offset in enumerate(offsets):
+            abs_hr_k = model.new_int_var(0, max_hr, f"t_ah_{tid}_{k}")
+            model.add_division_equality(abs_hr_k, s + offset, 60)
+            e_k = model.new_int_var(1, 3, f"t_ek_{tid}_{k}")
+            model.add_element(abs_hr_k, target_curve, e_k)
+            e_vars.append(e_k)
 
-        priority_weight = 10_000 * int(t["priority"])
-        obj_terms.append(priority_weight * p)
+        eff_e_sum = model.new_int_var(0, 12, f"t_es_{tid}")
+        model.add(eff_e_sum == sum(e_vars)).only_enforce_if(p)
+        model.add(eff_e_sum == 0).only_enforce_if(~p)
+
+        priority = int(t["priority"])
+        obj_terms.append(40_000 * priority * p)
         if t["energy_level"] == "high":
-            obj_terms.append(500 * slot_e)
+            obj_terms.append(300 * eff_e_sum)
         elif t["energy_level"] == "medium":
-            obj_terms.append(150 * slot_e)
+            obj_terms.append(100 * eff_e_sum)
         else:
-            obj_terms.append(100 * (4 - slot_e))
-        # 準時達標加權（確保優先早於 deadline_at，不因能量時段微調而故意逾期）
-        eff_dl = t.get("deadline_at") or t.get("project_deadline")
-        if eff_dl:
-            dl_min = to_min(repo.from_db(eff_dl))
+            obj_terms.append(200 * eff_e_sum)
+
+        # 準時達標加權 + 連續遲交懲罰（避免一旦逾期便放棄就近排入）
+        if dl_min is not None:
             on_time = model.new_bool_var(f"t_ot_{tid}")
             model.add(s + dur <= dl_min).only_enforce_if(on_time)
             model.add(on_time <= p)
-            obj_terms.append(5_000 * int(t["priority"]) * on_time)
+            obj_terms.append(15_000 * priority * on_time)
 
-        # 鼓勵儘早排入（避免無故拖到接近截止日）
-        time_pen = model.new_int_var(0, horizon_days * 24 * 4, f"t_tp_{tid}")
-        model.add_division_equality(time_pen, s, 15)
-        obj_terms.append(-2 * time_pen)
+            late_ub = max(horizon_days * 1440, candidate_vals[-1] + dur - dl_min)
+            late_min = model.new_int_var(0, late_ub, f"t_late_{tid}")
+            model.add(late_min >= s + dur - dl_min).only_enforce_if(p)
+            model.add(late_min == 0).only_enforce_if(~p)
+            obj_terms.append(-25 * late_min)
+
+        # 鼓勵儘早排入（嚴格門控於 p，未排入時懲罰為 0）
+        max_tp = max(horizon_days * 24 * 4, candidate_vals[-1] // 15 + 1)
+        raw_time_pen = model.new_int_var(0, max_tp, f"t_rtp_{tid}")
+        model.add_division_equality(raw_time_pen, s, 15)
+        eff_time_pen = model.new_int_var(0, max_tp, f"t_tp_{tid}")
+        model.add(eff_time_pen == raw_time_pen).only_enforce_if(p)
+        model.add(eff_time_pen == 0).only_enforce_if(~p)
+        obj_terms.append(-2 * eff_time_pen)
 
     # 3) PM DAG 前置相依硬性約束
     for t in schedulable_tasks:
@@ -522,7 +620,7 @@ def solve_unified_schedule(
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = min(time_limit_s, 2.0)
     solver.parameters.num_search_workers = 4
-    solver.parameters.relative_gap_limit = 0.01
+    solver.parameters.relative_gap_limit = 0.002 if is_large_horizon else 0.0
     solve_status = solver.solve(model)
     solved = solve_status in (cp_model.OPTIMAL, cp_model.FEASIBLE)
 
