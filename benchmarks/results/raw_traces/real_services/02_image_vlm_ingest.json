@@ -1,0 +1,23 @@
+{
+  "image_file": "02_poster_input.png",
+  "status_code": 200,
+  "latency_ms": 13119.0,
+  "response": {
+    "job_id": 3,
+    "status": "draft",
+    "question": null,
+    "candidates": [
+      {
+        "title": "2026 全國 AI 專題複賽行前說明會",
+        "start_at": "2026-12-03T13:30:00+08:00",
+        "end_at": "2026-12-03T15:30:00+08:00",
+        "category": "固定課表與會議",
+        "location": "國立彰化師範大學 教學大樓 302 室",
+        "confidence": 1.0,
+        "question": null,
+        "ready": true,
+        "low_confidence": false
+      }
+    ]
+  }
+}

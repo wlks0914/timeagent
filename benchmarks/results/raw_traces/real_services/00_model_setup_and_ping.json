@@ -1,0 +1,38 @@
+{
+  "text_model": {
+    "id": 1,
+    "priority": 1,
+    "display_name": "Local oMLX 27B Nothink",
+    "provider": "openai_compatible",
+    "deployment": "Qwen3.8-27B-oQ8h-mtp:nothink",
+    "usage": "all",
+    "endpoint": "http://127.0.0.1:18000/v1",
+    "enabled": true,
+    "allow_personal_data": true,
+    "is_default": true,
+    "key_hint": "…omlx"
+  },
+  "asr_model": {
+    "id": 2,
+    "priority": 2,
+    "display_name": "Local oMLX ASR",
+    "provider": "openai_compatible",
+    "deployment": "Qwen3-ASR-1.7B",
+    "usage": "speech",
+    "endpoint": "http://127.0.0.1:18000/v1",
+    "enabled": true,
+    "allow_personal_data": true,
+    "is_default": false,
+    "key_hint": "…omlx"
+  },
+  "ping_text": {
+    "ok": true,
+    "latency_ms": 6137,
+    "message": "連線成功（6137 ms）"
+  },
+  "ping_asr": {
+    "ok": true,
+    "latency_ms": 9101,
+    "message": "連線成功（9101 ms）"
+  }
+}

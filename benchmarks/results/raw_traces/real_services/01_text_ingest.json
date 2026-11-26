@@ -1,0 +1,60 @@
+{
+  "complete": {
+    "request": {
+      "text": "明天下午兩點半到四點跟指導教授在研究室開論文進度會議"
+    },
+    "status_code": 200,
+    "latency_ms": 12111.5,
+    "response": {
+      "job_id": 1,
+      "status": "draft",
+      "question": null,
+      "candidates": [
+        {
+          "title": "論文進度會議",
+          "start_at": "2026-11-27T14:30:00+08:00",
+          "end_at": "2026-11-27T16:00:00+08:00",
+          "category": "學習與專案",
+          "location": "研究室",
+          "confidence": 0.98,
+          "question": null,
+          "ready": true,
+          "low_confidence": false
+        }
+      ]
+    },
+    "confirm": {
+      "status_code": 200,
+      "body": {
+        "event_ids": [
+          1
+        ]
+      }
+    }
+  },
+  "missing_end_time": {
+    "request": {
+      "text": "週六早上十點去牙醫診所洗牙"
+    },
+    "status_code": 200,
+    "latency_ms": 6900.0,
+    "response": {
+      "job_id": 2,
+      "status": "needs_info",
+      "question": "「牙醫診所洗牙」幾點結束？",
+      "candidates": [
+        {
+          "title": "牙醫診所洗牙",
+          "start_at": "2026-11-28T10:00:00+08:00",
+          "end_at": null,
+          "category": "醫療與重要事項",
+          "location": "牙醫診所",
+          "confidence": 0.95,
+          "question": "「牙醫診所洗牙」幾點結束？",
+          "ready": false,
+          "low_confidence": false
+        }
+      ]
+    }
+  }
+}

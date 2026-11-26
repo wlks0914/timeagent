@@ -1,0 +1,1038 @@
+{
+  "timestamp_utc": "2026-11-26T08:58:09.182731+00:00",
+  "omlx_base": "http://127.0.0.1:18000/v1",
+  "text_model": "Qwen3.8-27B-oQ8h-mtp:nothink",
+  "asr_model": "Qwen3-ASR-1.7B",
+  "work_dir": "/tmp/real_services_run",
+  "steps": {
+    "00_model_setup_and_ping": {
+      "text_model": {
+        "id": 1,
+        "priority": 1,
+        "display_name": "Local oMLX 27B Nothink",
+        "provider": "openai_compatible",
+        "deployment": "Qwen3.8-27B-oQ8h-mtp:nothink",
+        "usage": "all",
+        "endpoint": "http://127.0.0.1:18000/v1",
+        "enabled": true,
+        "allow_personal_data": true,
+        "is_default": true,
+        "key_hint": "…omlx"
+      },
+      "asr_model": {
+        "id": 2,
+        "priority": 2,
+        "display_name": "Local oMLX ASR",
+        "provider": "openai_compatible",
+        "deployment": "Qwen3-ASR-1.7B",
+        "usage": "speech",
+        "endpoint": "http://127.0.0.1:18000/v1",
+        "enabled": true,
+        "allow_personal_data": true,
+        "is_default": false,
+        "key_hint": "…omlx"
+      },
+      "ping_text": {
+        "ok": true,
+        "latency_ms": 6137,
+        "message": "連線成功（6137 ms）"
+      },
+      "ping_asr": {
+        "ok": true,
+        "latency_ms": 9101,
+        "message": "連線成功（9101 ms）"
+      }
+    },
+    "01_text_ingest": {
+      "complete": {
+        "request": {
+          "text": "明天下午兩點半到四點跟指導教授在研究室開論文進度會議"
+        },
+        "status_code": 200,
+        "latency_ms": 12111.5,
+        "response": {
+          "job_id": 1,
+          "status": "draft",
+          "question": null,
+          "candidates": [
+            {
+              "title": "論文進度會議",
+              "start_at": "2026-11-27T14:30:00+08:00",
+              "end_at": "2026-11-27T16:00:00+08:00",
+              "category": "學習與專案",
+              "location": "研究室",
+              "confidence": 0.98,
+              "question": null,
+              "ready": true,
+              "low_confidence": false
+            }
+          ]
+        },
+        "confirm": {
+          "status_code": 200,
+          "body": {
+            "event_ids": [
+              1
+            ]
+          }
+        }
+      },
+      "missing_end_time": {
+        "request": {
+          "text": "週六早上十點去牙醫診所洗牙"
+        },
+        "status_code": 200,
+        "latency_ms": 6900.0,
+        "response": {
+          "job_id": 2,
+          "status": "needs_info",
+          "question": "「牙醫診所洗牙」幾點結束？",
+          "candidates": [
+            {
+              "title": "牙醫診所洗牙",
+              "start_at": "2026-11-28T10:00:00+08:00",
+              "end_at": null,
+              "category": "醫療與重要事項",
+              "location": "牙醫診所",
+              "confidence": 0.95,
+              "question": "「牙醫診所洗牙」幾點結束？",
+              "ready": false,
+              "low_confidence": false
+            }
+          ]
+        }
+      }
+    },
+    "02_image_vlm_ingest": {
+      "image_file": "02_poster_input.png",
+      "status_code": 200,
+      "latency_ms": 13119.0,
+      "response": {
+        "job_id": 3,
+        "status": "draft",
+        "question": null,
+        "candidates": [
+          {
+            "title": "2026 全國 AI 專題複賽行前說明會",
+            "start_at": "2026-12-03T13:30:00+08:00",
+            "end_at": "2026-12-03T15:30:00+08:00",
+            "category": "固定課表與會議",
+            "location": "國立彰化師範大學 教學大樓 302 室",
+            "confidence": 1.0,
+            "question": null,
+            "ready": true,
+            "low_confidence": false
+          }
+        ]
+      }
+    },
+    "03_voice_asr_ingest": {
+      "synthesis": {
+        "ok": true,
+        "voice": "Meijia",
+        "bytes": 142928
+      },
+      "status_code": 200,
+      "latency_ms": 10150.8,
+      "response": {
+        "transcript": "明天早上十点到十二点，在实验室开专题会议。",
+        "job_id": 4,
+        "status": "draft",
+        "question": null,
+        "candidates": [
+          {
+            "title": "实验室专题会议",
+            "start_at": "2026-11-27T10:00:00+08:00",
+            "end_at": "2026-11-27T12:00:00+08:00",
+            "category": "工作",
+            "location": "实验室",
+            "confidence": 0.95,
+            "question": null,
+            "ready": true,
+            "low_confidence": false
+          }
+        ]
+      }
+    },
+    "04_ai_wbs_decompose_and_cpsat": {
+      "project": {
+        "id": 1
+      },
+      "decompose_latency_ms": 33720.6,
+      "decompose_response": {
+        "task_ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "projects": [
+          {
+            "id": 1,
+            "name": "全國AI競賽決賽簡報籌備",
+            "description": "複賽展示與簡報準備",
+            "deadline_at": "2026-11-29T14:00:00+00:00",
+            "status": "active",
+            "created_at": "2026-11-26T08:59:07+00:00",
+            "tasks": [
+              {
+                "id": 1,
+                "project_id": 1,
+                "title": "確立複賽核心敘事與技術亮點",
+                "estimated_minutes": 60,
+                "actual_minutes": null,
+                "energy_level": "high",
+                "priority": 5,
+                "depends_on_task_id": null,
+                "deadline_at": null,
+                "status": "todo",
+                "scheduled_event_id": null,
+                "created_at": "2026-11-26T08:59:07+00:00",
+                "scheduled_start": null,
+                "scheduled_end": null,
+                "depends_on_task_ids": []
+              },
+              {
+                "id": 2,
+                "project_id": 1,
+                "title": "撰寫三分鐘展示影片腳本與分鏡大綱",
+                "estimated_minutes": 90,
+                "actual_minutes": null,
+                "energy_level": "high",
+                "priority": 5,
+                "depends_on_task_id": 1,
+                "deadline_at": null,
+                "status": "todo",
+                "scheduled_event_id": null,
+                "created_at": "2026-11-26T08:59:07+00:00",
+                "scheduled_start": null,
+                "scheduled_end": null,
+                "depends_on_task_ids": [
+                  1
+                ]
+              },
+              {
+                "id": 3,
+                "project_id": 1,
+                "title": "製作技術口試簡報（PPT/Keynote）",
+                "estimated_minutes": 120,
+                "actual_minutes": null,
+                "energy_level": "medium",
+                "priority": 4,
+                "depends_on_task_id": 1,
+                "deadline_at": null,
+                "status": "todo",
+                "scheduled_event_id": null,
+                "created_at": "2026-11-26T08:59:07+00:00",
+                "scheduled_start": null,
+                "scheduled_end": null,
+                "depends_on_task_ids": [
+                  1
+                ]
+              },
+              {
+                "id": 4,
+                "project_id": 1,
+                "title": "影片素材拍攝、剪輯與後製",
+                "estimated_minutes": 180,
+                "actual_minutes": null,
+                "energy_level": "medium",
+                "priority": 4,
+                "depends_on_task_id": 2,
+                "deadline_at": null,
+                "status": "todo",
+                "scheduled_event_id": null,
+                "created_at": "2026-11-26T08:59:07+00:00",
+                "scheduled_start": null,
+                "scheduled_end": null,
+                "depends_on_task_ids": [
+                  2
+                ]
+              },
+              {
+                "id": 5,
+                "project_id": 1,
+                "title": "口試模擬演練與問答預備",
+                "estimated_minutes": 90,
+                "actual_minutes": null,
+                "energy_level": "medium",
+                "priority": 5,
+                "depends_on_task_id": 3,
+                "deadline_at": null,
+                "status": "todo",
+                "scheduled_event_id": null,
+                "created_at": "2026-11-26T08:59:07+00:00",
+                "scheduled_start": null,
+                "scheduled_end": null,
+                "depends_on_task_ids": [
+                  3
+                ]
+              },
+              {
+                "id": 6,
+                "project_id": 1,
+                "title": "最終整合審查與備援方案確認",
+                "estimated_minutes": 60,
+                "actual_minutes": null,
+                "energy_level": "low",
+                "priority": 5,
+                "depends_on_task_id": 4,
+                "deadline_at": null,
+                "status": "todo",
+                "scheduled_event_id": null,
+                "created_at": "2026-11-26T08:59:07+00:00",
+                "scheduled_start": null,
+                "scheduled_end": null,
+                "depends_on_task_ids": [
+                  4,
+                  5
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "solve_latency_ms": 388.2,
+      "solve_response": {
+        "solved": true,
+        "guard_passed": true,
+        "solve_ms": 380,
+        "snapshot_id": 1,
+        "duration_multiplier": 1.0,
+        "buffers": {},
+        "energy_curve": {
+          "is_fallback": true,
+          "energy_score": 70,
+          "fatigue_level": "unknown",
+          "recovery_break_minutes": 0,
+          "hourly_curve": {
+            "0": 2,
+            "1": 2,
+            "2": 2,
+            "3": 2,
+            "4": 2,
+            "5": 2,
+            "6": 2,
+            "7": 2,
+            "8": 2,
+            "9": 3,
+            "10": 3,
+            "11": 3,
+            "12": 2,
+            "13": 1,
+            "14": 1,
+            "15": 3,
+            "16": 3,
+            "17": 2,
+            "18": 2,
+            "19": 2,
+            "20": 2,
+            "21": 1,
+            "22": 1,
+            "23": 2
+          },
+          "summary": "尚未收到近期健康同步，依一般預設作息排程。"
+        },
+        "moves": [],
+        "conflicts": [],
+        "scheduled_tasks": [
+          {
+            "task_id": 1,
+            "title": "確立複賽核心敘事與技術亮點",
+            "status": "scheduled",
+            "start_at": "2026-11-27T01:00:00+00:00",
+            "end_at": "2026-11-27T02:00:00+00:00",
+            "reason": ""
+          },
+          {
+            "task_id": 2,
+            "title": "撰寫三分鐘展示影片腳本與分鏡大綱",
+            "status": "scheduled",
+            "start_at": "2026-11-27T02:00:00+00:00",
+            "end_at": "2026-11-27T03:30:00+00:00",
+            "reason": ""
+          },
+          {
+            "task_id": 5,
+            "title": "口試模擬演練與問答預備",
+            "status": "scheduled",
+            "start_at": "2026-11-28T07:00:00+00:00",
+            "end_at": "2026-11-28T08:30:00+00:00",
+            "reason": ""
+          },
+          {
+            "task_id": 6,
+            "title": "最終整合審查與備援方案確認",
+            "status": "scheduled",
+            "start_at": "2026-11-28T13:00:00+00:00",
+            "end_at": "2026-11-28T14:00:00+00:00",
+            "reason": ""
+          },
+          {
+            "task_id": 3,
+            "title": "製作技術口試簡報（PPT/Keynote）",
+            "status": "scheduled",
+            "start_at": "2026-11-27T08:00:00+00:00",
+            "end_at": "2026-11-27T10:00:00+00:00",
+            "reason": ""
+          },
+          {
+            "task_id": 4,
+            "title": "影片素材拍攝、剪輯與後製",
+            "status": "scheduled",
+            "start_at": "2026-11-28T01:00:00+00:00",
+            "end_at": "2026-11-28T04:00:00+00:00",
+            "reason": ""
+          }
+        ],
+        "risk_alerts": [],
+        "after_events": [
+          {
+            "id": 2,
+            "category_id": 6,
+            "title": "[專案] 確立複賽核心敘事與技術亮點",
+            "start_at": "2026-11-27T01:00:00Z",
+            "end_at": "2026-11-27T02:00:00Z",
+            "location": null,
+            "pinned": false,
+            "status": "active"
+          },
+          {
+            "id": 3,
+            "category_id": 6,
+            "title": "[專案] 撰寫三分鐘展示影片腳本與分鏡大綱",
+            "start_at": "2026-11-27T02:00:00Z",
+            "end_at": "2026-11-27T03:30:00Z",
+            "location": null,
+            "pinned": false,
+            "status": "active"
+          },
+          {
+            "id": 1,
+            "category_id": 2,
+            "title": "論文進度會議",
+            "start_at": "2026-11-27T06:30:00Z",
+            "end_at": "2026-11-27T08:00:00Z",
+            "location": "研究室",
+            "pinned": false,
+            "status": "active"
+          },
+          {
+            "id": 6,
+            "category_id": 6,
+            "title": "[專案] 製作技術口試簡報（PPT/Keynote）",
+            "start_at": "2026-11-27T08:00:00Z",
+            "end_at": "2026-11-27T10:00:00Z",
+            "location": null,
+            "pinned": false,
+            "status": "active"
+          },
+          {
+            "id": 7,
+            "category_id": 6,
+            "title": "[專案] 影片素材拍攝、剪輯與後製",
+            "start_at": "2026-11-28T01:00:00Z",
+            "end_at": "2026-11-28T04:00:00Z",
+            "location": null,
+            "pinned": false,
+            "status": "active"
+          },
+          {
+            "id": 4,
+            "category_id": 6,
+            "title": "[專案] 口試模擬演練與問答預備",
+            "start_at": "2026-11-28T07:00:00Z",
+            "end_at": "2026-11-28T08:30:00Z",
+            "location": null,
+            "pinned": false,
+            "status": "active"
+          },
+          {
+            "id": 5,
+            "category_id": 6,
+            "title": "[專案] 最終整合審查與備援方案確認",
+            "start_at": "2026-11-28T13:00:00Z",
+            "end_at": "2026-11-28T14:00:00Z",
+            "location": null,
+            "pinned": false,
+            "status": "active"
+          }
+        ]
+      }
+    },
+    "05_real_ics_import_and_dedup": {
+      "public_url": "https://calendars.icloud.com/holidays/tw_zh.ics",
+      "public_bytes": 57331,
+      "public_fetch_ms": 190.7,
+      "public_timed_events": 0,
+      "public_skipped_allday": 67,
+      "rrule_expanded_count": 3,
+      "event_count_before": 7,
+      "event_count_after_first_upsert": 10,
+      "event_count_after_repeat_upsert": 10,
+      "rrule_instances": [
+        {
+          "uid": "real-rrule-course-01@2026-11-27T10:00:00+08:00",
+          "title": "人工智慧演算法專題",
+          "start": "2026-11-27 10:00:00+08:00",
+          "end": "2026-11-27 12:00:00+08:00"
+        },
+        {
+          "uid": "real-rrule-course-01@2026-12-04T10:00:00+08:00",
+          "title": "人工智慧演算法專題",
+          "start": "2026-12-04 10:00:00+08:00",
+          "end": "2026-12-04 12:00:00+08:00"
+        },
+        {
+          "uid": "real-rrule-course-01@2026-12-11T10:00:00+08:00",
+          "title": "人工智慧演算法專題",
+          "start": "2026-12-11 10:00:00+08:00",
+          "end": "2026-12-11 12:00:00+08:00"
+        }
+      ]
+    },
+    "06_real_sensors_health_png_ics": {
+      "context_sync_latency_ms": 1394.4,
+      "context_sync": {
+        "synced": {
+          "weather": "ok",
+          "traffic": "ok"
+        },
+        "context": {
+          "weather": {
+            "location": "彰化縣",
+            "latitude": 24.0818,
+            "longitude": 120.5584,
+            "condition": "陰天",
+            "rain_prob": 7,
+            "current_temp_c": 22.3,
+            "min_temp_c": 19,
+            "max_temp_c": 23,
+            "provider": "open_meteo",
+            "status": "ok",
+            "fetched_at": "2026-11-26T08:59:42+00:00"
+          },
+          "traffic": {
+            "origin": "國立彰化師範大學",
+            "destination": "台中車站",
+            "travel_mode": "DRIVE",
+            "duration_minutes": 23,
+            "static_duration_minutes": 23,
+            "delay_minutes": 0,
+            "distance_km": 16.94,
+            "provider": "osrm",
+            "status": "ok",
+            "fetched_at": "2026-11-26T08:59:42+00:00"
+          }
+        }
+      },
+      "health_webhook": {
+        "status": "ok",
+        "health": {
+          "sleep_hours": 6.0,
+          "hrv_ms": 31.5,
+          "resting_hr": 77.0,
+          "steps_today": 8420,
+          "subjective_energy": 3,
+          "source_device": "iphone_apple_watch_test"
+        },
+        "energy_curve": {
+          "is_fallback": false,
+          "energy_score": 64,
+          "fatigue_level": "moderate",
+          "recovery_break_minutes": 10,
+          "hourly_curve": {
+            "0": 2,
+            "1": 2,
+            "2": 2,
+            "3": 2,
+            "4": 2,
+            "5": 2,
+            "6": 2,
+            "7": 2,
+            "8": 2,
+            "9": 3,
+            "10": 3,
+            "11": 3,
+            "12": 2,
+            "13": 1,
+            "14": 1,
+            "15": 2,
+            "16": 2,
+            "17": 2,
+            "18": 2,
+            "19": 2,
+            "20": 2,
+            "21": 1,
+            "22": 1,
+            "23": 2
+          },
+          "summary": "精力指數 64/100（疲勞度：moderate，睡眠 6.0 小時，高專注後緩衝 10 分鐘）"
+        }
+      },
+      "status_png_bytes": 73052,
+      "exported_full_ics_bytes": 2373,
+      "exported_privacy_ics_bytes": 2093
+    },
+    "07_final_sqlite_dump": {
+      "category": [
+        {
+          "id": 1,
+          "name": "工作",
+          "color": "#2E6DB4",
+          "pinned": 0,
+          "allow_reschedule": 1,
+          "created_at": "2026-11-26T08:58:09+00:00"
+        },
+        {
+          "id": 2,
+          "name": "學習與專案",
+          "color": "#6B4E9B",
+          "pinned": 0,
+          "allow_reschedule": 1,
+          "created_at": "2026-11-26T08:58:09+00:00"
+        },
+        {
+          "id": 3,
+          "name": "個人與生活",
+          "color": "#1D7F6E",
+          "pinned": 0,
+          "allow_reschedule": 1,
+          "created_at": "2026-11-26T08:58:09+00:00"
+        },
+        {
+          "id": 4,
+          "name": "固定課表與會議",
+          "color": "#C44536",
+          "pinned": 1,
+          "allow_reschedule": 0,
+          "created_at": "2026-11-26T08:58:09+00:00"
+        },
+        {
+          "id": 5,
+          "name": "醫療與重要事項",
+          "color": "#B85D19",
+          "pinned": 1,
+          "allow_reschedule": 0,
+          "created_at": "2026-11-26T08:58:09+00:00"
+        },
+        {
+          "id": 6,
+          "name": "專案工作",
+          "color": "#1E4E86",
+          "pinned": 0,
+          "allow_reschedule": 1,
+          "created_at": "2026-11-26T08:59:41+00:00"
+        }
+      ],
+      "event": [
+        {
+          "id": 1,
+          "category_id": 2,
+          "source_id": null,
+          "ingest_job_id": 1,
+          "external_uid": null,
+          "title": "論文進度會議",
+          "location": "研究室",
+          "start_at": "2026-11-27T06:30:00+00:00",
+          "end_at": "2026-11-27T08:00:00+00:00",
+          "pinned": 0,
+          "status": "active",
+          "updated_at": "2026-11-26T08:58:36+00:00"
+        },
+        {
+          "id": 2,
+          "category_id": 6,
+          "source_id": null,
+          "ingest_job_id": null,
+          "external_uid": null,
+          "title": "[專案] 確立複賽核心敘事與技術亮點",
+          "location": null,
+          "start_at": "2026-11-27T01:00:00+00:00",
+          "end_at": "2026-11-27T02:00:00+00:00",
+          "pinned": 0,
+          "status": "active",
+          "updated_at": "2026-11-26T08:59:41+00:00"
+        },
+        {
+          "id": 3,
+          "category_id": 6,
+          "source_id": null,
+          "ingest_job_id": null,
+          "external_uid": null,
+          "title": "[專案] 撰寫三分鐘展示影片腳本與分鏡大綱",
+          "location": null,
+          "start_at": "2026-11-27T02:00:00+00:00",
+          "end_at": "2026-11-27T03:30:00+00:00",
+          "pinned": 0,
+          "status": "active",
+          "updated_at": "2026-11-26T08:59:41+00:00"
+        },
+        {
+          "id": 4,
+          "category_id": 6,
+          "source_id": null,
+          "ingest_job_id": null,
+          "external_uid": null,
+          "title": "[專案] 口試模擬演練與問答預備",
+          "location": null,
+          "start_at": "2026-11-28T07:00:00+00:00",
+          "end_at": "2026-11-28T08:30:00+00:00",
+          "pinned": 0,
+          "status": "active",
+          "updated_at": "2026-11-26T08:59:41+00:00"
+        },
+        {
+          "id": 5,
+          "category_id": 6,
+          "source_id": null,
+          "ingest_job_id": null,
+          "external_uid": null,
+          "title": "[專案] 最終整合審查與備援方案確認",
+          "location": null,
+          "start_at": "2026-11-28T13:00:00+00:00",
+          "end_at": "2026-11-28T14:00:00+00:00",
+          "pinned": 0,
+          "status": "active",
+          "updated_at": "2026-11-26T08:59:41+00:00"
+        },
+        {
+          "id": 6,
+          "category_id": 6,
+          "source_id": null,
+          "ingest_job_id": null,
+          "external_uid": null,
+          "title": "[專案] 製作技術口試簡報（PPT/Keynote）",
+          "location": null,
+          "start_at": "2026-11-27T08:00:00+00:00",
+          "end_at": "2026-11-27T10:00:00+00:00",
+          "pinned": 0,
+          "status": "active",
+          "updated_at": "2026-11-26T08:59:41+00:00"
+        },
+        {
+          "id": 7,
+          "category_id": 6,
+          "source_id": null,
+          "ingest_job_id": null,
+          "external_uid": null,
+          "title": "[專案] 影片素材拍攝、剪輯與後製",
+          "location": null,
+          "start_at": "2026-11-28T01:00:00+00:00",
+          "end_at": "2026-11-28T04:00:00+00:00",
+          "pinned": 0,
+          "status": "active",
+          "updated_at": "2026-11-26T08:59:41+00:00"
+        },
+        {
+          "id": 8,
+          "category_id": 4,
+          "source_id": 1,
+          "ingest_job_id": null,
+          "external_uid": "real-rrule-course-01@2026-11-27T10:00:00+08:00",
+          "title": "人工智慧演算法專題",
+          "location": "教學大樓T402",
+          "start_at": "2026-11-27T02:00:00+00:00",
+          "end_at": "2026-11-27T04:00:00+00:00",
+          "pinned": 0,
+          "status": "active",
+          "updated_at": "2026-11-26T08:59:42+00:00"
+        },
+        {
+          "id": 9,
+          "category_id": 4,
+          "source_id": 1,
+          "ingest_job_id": null,
+          "external_uid": "real-rrule-course-01@2026-12-04T10:00:00+08:00",
+          "title": "人工智慧演算法專題",
+          "location": "教學大樓T402",
+          "start_at": "2026-12-04T02:00:00+00:00",
+          "end_at": "2026-12-04T04:00:00+00:00",
+          "pinned": 0,
+          "status": "active",
+          "updated_at": "2026-11-26T08:59:42+00:00"
+        },
+        {
+          "id": 10,
+          "category_id": 4,
+          "source_id": 1,
+          "ingest_job_id": null,
+          "external_uid": "real-rrule-course-01@2026-12-11T10:00:00+08:00",
+          "title": "人工智慧演算法專題",
+          "location": "教學大樓T402",
+          "start_at": "2026-12-11T02:00:00+00:00",
+          "end_at": "2026-12-11T04:00:00+00:00",
+          "pinned": 0,
+          "status": "active",
+          "updated_at": "2026-11-26T08:59:42+00:00"
+        }
+      ],
+      "event_meta": [
+        {
+          "event_id": 2,
+          "energy_level": "high",
+          "is_outdoor": 0,
+          "project_task_id": 1
+        },
+        {
+          "event_id": 3,
+          "energy_level": "high",
+          "is_outdoor": 0,
+          "project_task_id": 2
+        },
+        {
+          "event_id": 4,
+          "energy_level": "medium",
+          "is_outdoor": 0,
+          "project_task_id": 5
+        },
+        {
+          "event_id": 5,
+          "energy_level": "low",
+          "is_outdoor": 0,
+          "project_task_id": 6
+        },
+        {
+          "event_id": 6,
+          "energy_level": "medium",
+          "is_outdoor": 0,
+          "project_task_id": 3
+        },
+        {
+          "event_id": 7,
+          "energy_level": "medium",
+          "is_outdoor": 0,
+          "project_task_id": 4
+        }
+      ],
+      "project": [
+        {
+          "id": 1,
+          "name": "全國AI競賽決賽簡報籌備",
+          "description": "複賽展示與簡報準備",
+          "deadline_at": "2026-11-29T14:00:00+00:00",
+          "status": "active",
+          "created_at": "2026-11-26T08:59:07+00:00"
+        }
+      ],
+      "project_task": [
+        {
+          "id": 1,
+          "project_id": 1,
+          "title": "確立複賽核心敘事與技術亮點",
+          "estimated_minutes": 60,
+          "actual_minutes": null,
+          "energy_level": "high",
+          "priority": 5,
+          "depends_on_task_id": null,
+          "deadline_at": null,
+          "status": "scheduled",
+          "scheduled_event_id": 2,
+          "created_at": "2026-11-26T08:59:07+00:00"
+        },
+        {
+          "id": 2,
+          "project_id": 1,
+          "title": "撰寫三分鐘展示影片腳本與分鏡大綱",
+          "estimated_minutes": 90,
+          "actual_minutes": null,
+          "energy_level": "high",
+          "priority": 5,
+          "depends_on_task_id": 1,
+          "deadline_at": null,
+          "status": "scheduled",
+          "scheduled_event_id": 3,
+          "created_at": "2026-11-26T08:59:07+00:00"
+        },
+        {
+          "id": 3,
+          "project_id": 1,
+          "title": "製作技術口試簡報（PPT/Keynote）",
+          "estimated_minutes": 120,
+          "actual_minutes": null,
+          "energy_level": "medium",
+          "priority": 4,
+          "depends_on_task_id": 1,
+          "deadline_at": null,
+          "status": "scheduled",
+          "scheduled_event_id": 6,
+          "created_at": "2026-11-26T08:59:07+00:00"
+        },
+        {
+          "id": 4,
+          "project_id": 1,
+          "title": "影片素材拍攝、剪輯與後製",
+          "estimated_minutes": 180,
+          "actual_minutes": null,
+          "energy_level": "medium",
+          "priority": 4,
+          "depends_on_task_id": 2,
+          "deadline_at": null,
+          "status": "scheduled",
+          "scheduled_event_id": 7,
+          "created_at": "2026-11-26T08:59:07+00:00"
+        },
+        {
+          "id": 5,
+          "project_id": 1,
+          "title": "口試模擬演練與問答預備",
+          "estimated_minutes": 90,
+          "actual_minutes": null,
+          "energy_level": "medium",
+          "priority": 5,
+          "depends_on_task_id": 3,
+          "deadline_at": null,
+          "status": "scheduled",
+          "scheduled_event_id": 4,
+          "created_at": "2026-11-26T08:59:07+00:00"
+        },
+        {
+          "id": 6,
+          "project_id": 1,
+          "title": "最終整合審查與備援方案確認",
+          "estimated_minutes": 60,
+          "actual_minutes": null,
+          "energy_level": "low",
+          "priority": 5,
+          "depends_on_task_id": 4,
+          "deadline_at": null,
+          "status": "scheduled",
+          "scheduled_event_id": 5,
+          "created_at": "2026-11-26T08:59:07+00:00"
+        }
+      ],
+      "project_task_dep": [
+        {
+          "task_id": 2,
+          "depends_on_task_id": 1
+        },
+        {
+          "task_id": 3,
+          "depends_on_task_id": 1
+        },
+        {
+          "task_id": 4,
+          "depends_on_task_id": 2
+        },
+        {
+          "task_id": 5,
+          "depends_on_task_id": 3
+        },
+        {
+          "task_id": 6,
+          "depends_on_task_id": 4
+        },
+        {
+          "task_id": 6,
+          "depends_on_task_id": 5
+        }
+      ],
+      "ingest_job": [
+        {
+          "id": 1,
+          "input_kind": "text",
+          "model_id": 1,
+          "status": "confirmed",
+          "result_json": "[{\"title\": \"論文進度會議\", \"date\": \"2026-11-27\", \"start_time\": \"14:30\", \"end_time\": \"16:00\", \"location\": \"研究室\", \"category_guess\": \"學習與專案\", \"confidence\": 0.98}]",
+          "question": null,
+          "latency_ms": 12098,
+          "created_at": "2026-11-26T08:58:36+00:00"
+        },
+        {
+          "id": 2,
+          "input_kind": "text",
+          "model_id": 1,
+          "status": "needs_info",
+          "result_json": "[{\"title\": \"牙醫診所洗牙\", \"date\": \"2026-11-28\", \"start_time\": \"10:00\", \"end_time\": null, \"location\": \"牙醫診所\", \"category_guess\": \"醫療與重要事項\", \"confidence\": 0.95}]",
+          "question": "「牙醫診所洗牙」幾點結束？",
+          "latency_ms": 6890,
+          "created_at": "2026-11-26T08:58:43+00:00"
+        },
+        {
+          "id": 3,
+          "input_kind": "image",
+          "model_id": 1,
+          "status": "draft",
+          "result_json": "[{\"title\": \"2026 全國 AI 專題複賽行前說明會\", \"date\": \"2026-12-03\", \"start_time\": \"13:30\", \"end_time\": \"15:30\", \"location\": \"國立彰化師範大學 教學大樓 302 室\", \"category_guess\": \"固定課表與會議\", \"confidence\": 1.0}]",
+          "question": null,
+          "latency_ms": 13108,
+          "created_at": "2026-11-26T08:58:56+00:00"
+        },
+        {
+          "id": 4,
+          "input_kind": "voice",
+          "model_id": 1,
+          "status": "draft",
+          "result_json": "[{\"title\": \"实验室专题会议\", \"date\": \"2026-11-27\", \"start_time\": \"10:00\", \"end_time\": \"12:00\", \"location\": \"实验室\", \"category_guess\": \"工作\", \"confidence\": 0.95}]",
+          "question": null,
+          "latency_ms": 9915,
+          "created_at": "2026-11-26T08:59:07+00:00"
+        }
+      ],
+      "external_status": [
+        {
+          "id": 1,
+          "source": "weather",
+          "status": "ok",
+          "payload_json": "{\"location\": \"彰化縣\", \"latitude\": 24.0818, \"longitude\": 120.5584, \"condition\": \"陰天\", \"rain_prob\": 7, \"current_temp_c\": 22.3, \"min_temp_c\": 19, \"max_temp_c\": 23, \"provider\": \"open_meteo\"}",
+          "fetched_at": "2026-11-26T08:59:42+00:00"
+        },
+        {
+          "id": 2,
+          "source": "traffic",
+          "status": "ok",
+          "payload_json": "{\"origin\": \"國立彰化師範大學\", \"destination\": \"台中車站\", \"travel_mode\": \"DRIVE\", \"duration_minutes\": 23, \"static_duration_minutes\": 23, \"delay_minutes\": 0, \"distance_km\": 16.94, \"provider\": \"osrm\"}",
+          "fetched_at": "2026-11-26T08:59:42+00:00"
+        },
+        {
+          "id": 3,
+          "source": "health",
+          "status": "ok",
+          "payload_json": "{\"sleep_hours\": 6.0, \"hrv_ms\": 31.5, \"resting_hr\": 77.0, \"steps_today\": 8420, \"subjective_energy\": 3, \"source_device\": \"iphone_apple_watch_test\"}",
+          "fetched_at": "2026-11-26T08:59:43+00:00"
+        }
+      ],
+      "snapshot": [
+        {
+          "id": 1,
+          "parent_id": null,
+          "kind": "reschedule",
+          "message": "2026-11-26 16:59 情境感知 CP-SAT 重排前",
+          "restored_from": null,
+          "payload": "[{\"id\": 1, \"category_id\": 2, \"source_id\": null, \"ingest_job_id\": 1, \"external_uid\": null, \"title\": \"論文進度會議\", \"location\": \"研究室\", \"start_at\": \"2026-11-27T06:30:00+00:00\", \"end_at\": \"2026-11-27T08:00:00+00:00\", \"pinned\": 0, \"status\": \"active\", \"updated_at\": \"2026-11-26T08:58:36+00:00\"}]",
+          "created_at": "2026-11-26T08:59:41+00:00"
+        }
+      ],
+      "ai_model": [
+        {
+          "id": 1,
+          "priority": 1,
+          "is_default": 1,
+          "enabled": 1,
+          "display_name": "Local oMLX 27B Nothink",
+          "provider": "openai_compatible",
+          "deployment": "Qwen3.8-27B-oQ8h-mtp:nothink",
+          "usage": "all",
+          "endpoint": "http://127.0.0.1:18000/v1",
+          "api_key_enc": "<ENCRYPTED_BLOB>",
+          "allow_personal_data": 1
+        },
+        {
+          "id": 2,
+          "priority": 2,
+          "is_default": 0,
+          "enabled": 1,
+          "display_name": "Local oMLX ASR",
+          "provider": "openai_compatible",
+          "deployment": "Qwen3-ASR-1.7B",
+          "usage": "speech",
+          "endpoint": "http://127.0.0.1:18000/v1",
+          "api_key_enc": "<ENCRYPTED_BLOB>",
+          "allow_personal_data": 1
+        }
+      ]
+    }
+  }
+}

@@ -47,28 +47,36 @@ def render_status_card(
     f_body = _load_font(16)
     f_sm = _load_font(13)
 
-    # 頂部橫幅
-    draw.rectangle([0, 0, w, 78], fill="#1E4E86")
-    draw.text((28, 16), "TimeAgent 情境感知與精力戰情卡", fill="#FFFFFF", font=f_title)
-    draw.text((28, 49), "Headless Agent Core · 氣象署 CWA × Google Routes × Apple Watch × 記憶校準", fill="#CFE0F5", font=f_sm)
-
-    # 四張指標卡
     wx = context.get("weather") or {}
     tr = context.get("traffic") or {}
     hl = context.get("health") or {}
+    wx_provider = wx.get("provider", "cwa")
+    tr_provider = tr.get("provider", "google_routes")
+    wx_short = "Open-Meteo" if wx_provider == "open_meteo" else "氣象署 CWA"
+    tr_short = "OSRM 路網" if tr_provider == "osrm" else "Google Routes"
 
+    # 頂部橫幅
+    draw.rectangle([0, 0, w, 78], fill="#1E4E86")
+    draw.text((28, 16), "TimeAgent 情境感知與精力戰情卡", fill="#FFFFFF", font=f_title)
+    draw.text((28, 49), f"Headless Agent Core · {wx_short} × {tr_short} × Apple Watch × 記憶校準", fill="#CFE0F5", font=f_sm)
+
+    # 四張指標卡
     wx_val = f"{wx.get('location', '')} {wx.get('condition', '')} ({wx.get('rain_prob', 0)}%)" if wx.get("status") == "ok" else "unknown（安全降級）"
     tr_val = f"延誤 +{tr.get('delay_minutes', 0)} 分（約 {tr.get('duration_minutes', '?')} 分）" if tr.get("status") == "ok" else "unknown（不加緩衝）"
     fatigue = energy_curve.get("fatigue_level", "unknown")
-    hl_val = f"{energy_curve.get('energy_score', 70)}/100（疲勞：{fatigue}）"
+    hl_val = f"{energy_curve.get('energy_score', 70)}/100（{fatigue}）"
     sleep_info = f"睡眠 {hl.get('sleep_hours', '?')}h" if hl.get("status") == "ok" and hl.get("sleep_hours") is not None else "待同步"
     hb_val = f"工時 {habit_profile.get('duration_multiplier', 1.0)}x（{habit_profile.get('chronotype', 'balanced')}）"
 
+    wx_card_title = "Open-Meteo 氣象預報" if wx_provider == "open_meteo" else "CWA 氣象預報"
+    tr_card_title = "OSRM 路況預估" if tr_provider == "osrm" else "Google Routes 路況"
+    tr_card_sub = "OSRM 路網行車距離與時間" if tr_provider == "osrm" else "TRAFFIC_AWARE 即時延誤"
+
     cards = [
-        ("CWA 氣象預報", _truncate(wx_val, 22), "降雨 ≥70% 自動加 10m 緩衝", "#2E6DB4"),
-        ("Google Routes 路況", _truncate(tr_val, 22), "TRAFFIC_AWARE 即時延誤", "#1D7F6E"),
-        ("Apple Watch 精力", hl_val, f"{sleep_info} · 緩衝 {energy_curve.get('recovery_break_minutes', 0)}m", "#C44536" if fatigue == "high" else "#1E4E86"),
-        ("記憶與習慣校準", hb_val, f"已完成 {habit_profile.get('sample_count', 0)} 筆實測樣本", "#6B4E9B"),
+        (wx_card_title, _truncate(wx_val, 22), "降雨 ≥70% 自動加 10m 緩衝", "#2E6DB4"),
+        (tr_card_title, _truncate(tr_val, 22), tr_card_sub, "#1D7F6E"),
+        ("Apple Watch 精力", _truncate(hl_val, 20), f"{sleep_info} · 緩衝 {energy_curve.get('recovery_break_minutes', 0)}m", "#C44536" if fatigue == "high" else "#1E4E86"),
+        ("記憶與習慣校準", _truncate(hb_val, 22), f"已完成 {habit_profile.get('sample_count', 0)} 筆實測樣本", "#6B4E9B"),
     ]
 
     card_w = 206

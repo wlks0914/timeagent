@@ -1,0 +1,28 @@
+{
+  "synthesis": {
+    "ok": true,
+    "voice": "Meijia",
+    "bytes": 142928
+  },
+  "status_code": 200,
+  "latency_ms": 10150.8,
+  "response": {
+    "transcript": "明天早上十点到十二点，在实验室开专题会议。",
+    "job_id": 4,
+    "status": "draft",
+    "question": null,
+    "candidates": [
+      {
+        "title": "实验室专题会议",
+        "start_at": "2026-11-27T10:00:00+08:00",
+        "end_at": "2026-11-27T12:00:00+08:00",
+        "category": "工作",
+        "location": "实验室",
+        "confidence": 0.95,
+        "question": null,
+        "ready": true,
+        "low_confidence": false
+      }
+    ]
+  }
+}
