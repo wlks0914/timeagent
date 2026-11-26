@@ -597,6 +597,12 @@ SCENARIOS: tuple[Scenario, ...] = (
             TaskSpec("a_3", "proj_crit", "正式封包發布", 90, "medium", 4, "a_2", 0, "15:30"),
         ),
         contention_pairs=((("a_1", "a_2", "a_3"), ("b_1", "b_2")),),
+        # Day 0 free capacity = 60 (09-10) + 60 (11-12) + 90 (14-15:30) = 210m, but total demand
+        # is 330m (a-chain 210m + b_1/b_2 120m). All free slots end by 15:30 and the 15:30-23:00
+        # block is pinned, so if the critical chain gets Day 0, b_1/b_2 mathematically cannot meet
+        # their Day-0 18:00 deadline -> they are the expected at-risk tasks (no downstream edges).
+        expected_risk_tasks=("b_1", "b_2"),
+        expected_downstream_map={"b_1": (), "b_2": ()},
     ),
     Scenario(
         scenario_id="dev_08",
@@ -938,6 +944,11 @@ SCENARIOS: tuple[Scenario, ...] = (
             TaskSpec("hc_3", "hp_reg", "簽核送件", 90, "medium", 4, "hc_2", 0, "14:30"),
         ),
         contention_pairs=((("hc_1", "hc_2", "hc_3"), ("hl_1", "hl_2")),),
+        # Day 0 free capacity = 75 (08-09:15) + 60 (10:15-11:30) + 105 (13-14:30) = 240m vs total
+        # demand 360m (hc chain 240m + hl_1/hl_2 120m); everything after 14:30 is pinned, so the
+        # two non-critical tasks cannot meet their Day-0 18:00 deadline when the chain gets Day 0.
+        expected_risk_tasks=("hl_1", "hl_2"),
+        expected_downstream_map={"hl_1": (), "hl_2": ()},
     ),
     Scenario(
         scenario_id="ho_08",
@@ -1119,6 +1130,35 @@ def get_scenarios(split: str = "all", *, smoke: bool = False) -> list[Scenario]:
     raise ValueError(f"Unsupported split: {split!r}")
 
 
+def _hhmm_to_min(hhmm: str) -> int:
+    h, m = (int(p) for p in hhmm.split(":"))
+    return h * 60 + m
+
+
+def _day0_capacity_and_demand(s: Scenario) -> tuple[int, int]:
+    """Return (Day-0 free minutes before the latest Day-0 task deadline, Day-0 task demand minutes)."""
+    day_start, day_end = s.day_start_hour * 60, s.day_end_hour * 60
+    day0_tasks = [t for t in s.tasks if t.deadline_day_offset in (0, None)]
+    latest = max(
+        (_hhmm_to_min(t.deadline_hhmm) for t in day0_tasks if t.deadline_hhmm),
+        default=day_end,
+    )
+    limit = min(latest, day_end)
+    busy = sorted(
+        (max(_hhmm_to_min(e.start_hhmm), day_start), min(_hhmm_to_min(e.end_hhmm), limit))
+        for e in s.events
+        if e.day_offset == 0
+    )
+    free, cur = 0, day_start
+    for b_start, b_end in busy:
+        if b_start > cur:
+            free += min(b_start, limit) - cur
+        cur = max(cur, b_end)
+    if cur < limit:
+        free += limit - cur
+    return free, sum(t.estimated_minutes for t in day0_tasks)
+
+
 def validate_dataset() -> dict[str, Any]:
     """Validate structural integrity, 12+12 split balance, family coverage, and permutation pairs."""
     errors: list[str] = []
@@ -1173,6 +1213,14 @@ def validate_dataset() -> dict[str, Any]:
         for r_id in s.expected_risk_tasks:
             if r_id not in task_ids:
                 errors.append(f"{s.scenario_id}: expected_risk_task {r_id} not in tasks")
+        if s.family == "rcpsp_contention_tardiness" and s.contention_pairs and s.expected_risk_tasks:
+            # Day-0 capacity sanity: expected-risk annotations on contention scenarios must be
+            # backed by arithmetic (free minutes before the latest Day-0 deadline < demand).
+            free, demand = _day0_capacity_and_demand(s)
+            if demand <= free:
+                errors.append(
+                    f"{s.scenario_id}: expected_risk_tasks declared but Day-0 demand {demand}m <= free capacity {free}m"
+                )
 
     for pg, members in perm_groups.items():
         if len(members) < 2:
