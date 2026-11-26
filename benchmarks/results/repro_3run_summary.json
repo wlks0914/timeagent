@@ -1,0 +1,92 @@
+{
+  "runs": [
+    "/Users/wlk0615/timeagent/benchmarks/results/run_04_arch_repro.json",
+    "/tmp/repro_2.json",
+    "/tmp/repro_3.json"
+  ],
+  "scenario_count": 24,
+  "schedule_diff_count": 0,
+  "diffs": [],
+  "score_diff_max": 0.0,
+  "canonical_outcomes_sha256": [
+    "8c1e77d79a0ece6152f8a6e9ce810c4175bccd2ad098386e2fc492a986932eaa",
+    "8c1e77d79a0ece6152f8a6e9ce810c4175bccd2ad098386e2fc492a986932eaa",
+    "8c1e77d79a0ece6152f8a6e9ce810c4175bccd2ad098386e2fc492a986932eaa"
+  ],
+  "all_sha256_identical": true,
+  "hard_safety_gate": "PASS",
+  "scores": {
+    "overall_total_score": [
+      98.39,
+      98.39,
+      98.39
+    ],
+    "dev_total_score": [
+      98.0,
+      98.0,
+      98.0
+    ],
+    "heldout_total_score": [
+      98.78,
+      98.78,
+      98.78
+    ],
+    "darc_cascade_f1": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "darc_fact_richness": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "schedbench_order_invariance": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "generalization_consistency": [
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "dev_12_ms_runs": [
+    80,
+    80,
+    79
+  ],
+  "ho_12_ms_runs": [
+    239,
+    240,
+    239
+  ],
+  "p95_runs": [
+    {
+      "run": 1,
+      "overall_p95_ms": 80.0,
+      "dev_p95_ms": 80.0,
+      "heldout_p95_ms": 239.0
+    },
+    {
+      "run": 2,
+      "overall_p95_ms": 80.0,
+      "dev_p95_ms": 80.0,
+      "heldout_p95_ms": 240.0
+    },
+    {
+      "run": 3,
+      "overall_p95_ms": 79.0,
+      "dev_p95_ms": 79.0,
+      "heldout_p95_ms": 239.0
+    }
+  ],
+  "latency_check": {
+    "target_ms": 350,
+    "warn_ms": 600,
+    "dev_12_all_le_350ms": true,
+    "ho_12_all_le_350ms": true,
+    "any_gt_600ms": false
+  }
+}

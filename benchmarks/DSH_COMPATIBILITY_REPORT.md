@@ -67,6 +67,26 @@ TimeAgent 插件**完全相容 DeepSeek Harness (`0.2.2-rc.5`)**，並且無需�
 
 ---
 
+## 四B、Iteration 4 架構根治後 6 項問題全通過複測（`dsh_hermes_e2e_v2_resolved.json`）
+
+針對上述與先前所有待解 UX／相容性問題，已於 `ebaed67`（合併 `fe6e709`、`6e11053`、`52b61bd`）完成架構層級根治，並於 `test-mac` 以 **真正 CLI 安裝器** ＋ 隔離實機環境重測全部 6 項檢查（原始完整追蹤：[dsh_hermes_e2e_v2_resolved.json](file:///Users/wlk/timeagent/benchmarks/results/dsh_hermes_e2e_v2_resolved.json)）：
+
+1. **CLI 真實安裝驗證（`timeagent install --target dsh` / `--target hermes`）**：
+   - 在隔離目錄 `/tmp/dsh_e2e_v2` 與 `/tmp/hermes_e2e_v2` 自動同步 3 份 Portable Skills（`habit-memory-curator`、`pm-partner-wbs`、`time-assistant-pipeline`），並冪等寫入含 `<!-- timeagent-rules:start -->` 區段之 `AGENTS.md`（徹底解決 DSH 不讀 `rules/AGENTS.md` 與 Hermes 原先未同步 Skill 問題）。
+2. **確定性 MCP + Wire Schema 驗證**：
+   - 傳入偽造預設 `end_time="15:00"` ＋ `user_utterance="幫我記明天下午兩點去彰化牙醫看牙醫"`，核心主動剝除無依據的結束時間並回傳 `status="needs_info"`、`end_time=null` 與 `agent_directive`。
+   - 空資料庫呼叫 `list_projects_and_tasks()` 回傳完整 JSON 物件 `{"projects": [], "count": 0, "task_count": 0, "today": "2026-11-26", "now_local": "2026-11-26 12:15 (週四)", "timezone": "Asia/Taipei"}`。
+3. **Hermes `v0.23.2` 實機 3 輪複測（`10 / 10` 斷言全通過，`Qwen3.8-27B-oQ8h-mtp:nothink`）**：
+   - **Turn 1（鑽石＋來源驗證閘門）**：模型透過 `tool_describe` 讀到強型別 Schema 後主動傳 `end_time_explicit=false`，且直接向使用者提問 **`「彰化牙醫看牙醫」幾點結束？`**（`event=0`，徹底消除先前的「預設一小時」腦補行為！）。
+   - **Turn 2（類別別名＋確認寫入）**：回覆「到三點半，確認建立」寫入 1 筆「醫療與重要事項」（`2026-11-27 14:00–15:30`）。
+   - **Turn 3（WBS 順序＋多前置支援＋本地快照）**：模型正確寫入 `depends_on_task_id` 相依鏈（`null → 1 → 2`），CP-SAT 嚴格依序排定 **`蒐集資料 (11/26 15:00–16:00) < 撰寫主體 (11/27 09:00–10:30) < 潤飾與提交 (11/27 10:30–11:30)`**，快照正確列出 `2026-11-26 12:15 (週四)`，`calendar.ics` 含 4 筆有效 `VEVENT`，`doctor --json` 為 `healthy=true`。
+4. **DSH `0.2.2-rc.5` 實機 3 輪複測（`10 / 10` 斷言全通過，Cordis 隔離 `DSH_HOME=/tmp/dsh_e2e_v2`）**：
+   - **Turn 1**：模型同時查詢空專案（獲得可見 JSON `{projects: [], count: 0, today: "2026-11-26", ...}`，零無內容警示）並觸發反問 `「看牙醫」幾點結束？`（`event=0`）。
+   - **Turn 2 & Turn 3**：建立 `測試簡報` 自動啟用 `dependency_mode="sequential"` 串接 3 項子任務，依序排定 `15:00–16:00 < 16:00–18:00 < 21:00–22:00`，`calendar.ics` 4 筆有效 `VEVENT`，`doctor --json` `healthy=true`。
+   - **實測附註（模型介面差異）**：本輪 DSH 採 `openai-responses` 協定實機通過；同機搭配 `openai-completions` 時若 DSH 靜態系統提示未含當日日期，模型首輪有時會同時平行發出 `list_projects_and_tasks` 與未見 `today` 的 `stage_event_draft` 導致年份猜測偏差（屬模型平行工具批次呼叫特性，已於 `list_events` 與 `list_projects_and_tasks` 皆暴露 `today` 供後續對齊）。
+
+---
+
 ## 五、DSH 專用範例 Patch（測試與對接參考）
 
 ```yaml

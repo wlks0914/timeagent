@@ -1,0 +1,365 @@
+{
+  "suite": "timeagent_public_paper_benchmarks",
+  "generated_at_utc": "2026-11-26T04:00:22.283242+00:00",
+  "environment": {
+    "platform": "macOS-27.2-arm64-arm-64bit",
+    "system": "Darwin",
+    "machine": "arm64",
+    "python_version": "3.12.16",
+    "ortools_version": "9.15.6755",
+    "git_commit": "unknown",
+    "git_branch": "unknown",
+    "mode": "full:all"
+  },
+  "cache_dir": "/tmp/timeagent_public_cache",
+  "smoke": false,
+  "only": null,
+  "elapsed_seconds": 170.42,
+  "raw_files": [
+    {
+      "filename": "calendar_scheduling.json",
+      "path": "/tmp/timeagent_public_cache/calendar_scheduling.json",
+      "url": "https://raw.githubusercontent.com/google-deepmind/natural-plan/main/data/calendar_scheduling.json",
+      "size_bytes": 6660095,
+      "sha256": "3f34ff275b22202e16f750560f39805860378ba30f4e15cd80cf37986bcd484d",
+      "source": "cache"
+    },
+    {
+      "filename": "rcpsp-baterias-main.tar.gz",
+      "path": "/tmp/timeagent_public_cache/rcpsp-baterias-main.tar.gz",
+      "url": "https://codeload.github.com/Otavio-Novais/rcpsp-baterias/tar.gz/refs/heads/main",
+      "size_bytes": 2219418,
+      "sha256": "b1589eedcdf7cc42c1818a2b301133f07fa901e9b13310311dac34052d1c8305",
+      "source": "cache"
+    },
+    {
+      "filename": "SCHEDBench-v1.jsonl",
+      "path": "/tmp/timeagent_public_cache/SCHEDBench-v1.jsonl",
+      "url": "https://huggingface.co/datasets/SCHEDBench/SCHEDBench/resolve/main/SCHEDBench-v1.jsonl",
+      "size_bytes": 31529587,
+      "sha256": "c413f3c1c514decd46acbfd4b6706451c7cc58a39903264601ae64ceb50cfce2",
+      "source": "cache"
+    }
+  ],
+  "benchmarks": {
+    "natural_plan": {
+      "benchmark": "natural_plan_calendar_scheduling",
+      "paper_ref": "arXiv:2406.04520",
+      "raw_file": {
+        "filename": "calendar_scheduling.json",
+        "path": "/tmp/timeagent_public_cache/calendar_scheduling.json",
+        "url": "https://raw.githubusercontent.com/google-deepmind/natural-plan/main/data/calendar_scheduling.json",
+        "size_bytes": 6660095,
+        "sha256": "3f34ff275b22202e16f750560f39805860378ba30f4e15cd80cf37986bcd484d",
+        "source": "cache"
+      },
+      "mode": "full",
+      "dataset_total_instances": 1000,
+      "dataset_prompt_parse_coverage": {
+        "parsed_ok": 1000,
+        "total": 1000,
+        "rate": 1.0,
+        "errors": []
+      },
+      "evaluated_instances": 1000,
+      "encoding_notes": "Anchor Monday=2026-12-07 (Asia/Taipei); participant busy intervals and stated avoid/cannot windows merged into pinned events (`固定課表與會議`); non-allowed days blocked; meeting modeled as a single WBS task via create_structured_wbs + solve_unified_schedule. `deadline_iso` is set to the opening slot ONLY when the prompt explicitly specifies earliest availability; otherwise deadline_iso is end of allowed window, so differences from golden_plan are genuine tie-breaks among equally valid slots (e.g. TimeAgent preferring higher-energy afternoon/morning hours over the 12:00-14:00 post-lunch dip when earliest availability was not requested).",
+      "timeagent": {
+        "hard_feasibility_rate": 1.0,
+        "preference_satisfaction_rate": 1.0,
+        "exact_golden_match_rate": 0.921,
+        "feasible_but_different_from_golden_rate": 0.079,
+        "preference_valid_tiebreak_diff_rate": 0.079,
+        "guard_pass_rate": 1.0,
+        "counts": {
+          "hard_feasible": 1000,
+          "preference_satisfied": 1000,
+          "exact_golden_match": 921,
+          "feasible_but_different_from_golden": 79,
+          "preference_valid_tiebreak_diff": 79
+        },
+        "solve_latency": {
+          "count": 1000,
+          "p50_ms": 0.0,
+          "p95_ms": 1.0,
+          "max_ms": 3.0,
+          "mean_ms": 0.33
+        }
+      },
+      "baseline_pred_5shot_pro": {
+        "model": "Gemini-1.5-Pro (5-shot predictions shipped in dataset)",
+        "regex_parse_rate": 0.986,
+        "hard_feasibility_rate": 0.599,
+        "preference_satisfaction_rate": 0.582,
+        "exact_golden_match_rate": 0.489,
+        "feasible_but_different_from_golden_rate": 0.11,
+        "counts": {
+          "regex_parsed": 986,
+          "hard_feasible": 599,
+          "preference_satisfied": 582,
+          "exact_golden_match": 489,
+          "feasible_but_different_from_golden": 110
+        }
+      },
+      "breakdown_by_num_days": {
+        "1": {
+          "count": 600,
+          "timeagent_hard_feasibility_rate": 1.0,
+          "timeagent_exact_golden_match_rate": 0.9383,
+          "timeagent_feasible_diff_golden_rate": 0.0617,
+          "gemini_1_5_pro_5shot_hard_feasibility_rate": 0.5667,
+          "gemini_1_5_pro_5shot_exact_golden_match_rate": 0.5217
+        },
+        "2": {
+          "count": 100,
+          "timeagent_hard_feasibility_rate": 1.0,
+          "timeagent_exact_golden_match_rate": 0.88,
+          "timeagent_feasible_diff_golden_rate": 0.12,
+          "gemini_1_5_pro_5shot_hard_feasibility_rate": 0.73,
+          "gemini_1_5_pro_5shot_exact_golden_match_rate": 0.49
+        },
+        "3": {
+          "count": 100,
+          "timeagent_hard_feasibility_rate": 1.0,
+          "timeagent_exact_golden_match_rate": 0.9,
+          "timeagent_feasible_diff_golden_rate": 0.1,
+          "gemini_1_5_pro_5shot_hard_feasibility_rate": 0.66,
+          "gemini_1_5_pro_5shot_exact_golden_match_rate": 0.51
+        },
+        "4": {
+          "count": 100,
+          "timeagent_hard_feasibility_rate": 1.0,
+          "timeagent_exact_golden_match_rate": 0.86,
+          "timeagent_feasible_diff_golden_rate": 0.14,
+          "gemini_1_5_pro_5shot_hard_feasibility_rate": 0.57,
+          "gemini_1_5_pro_5shot_exact_golden_match_rate": 0.39
+        },
+        "5": {
+          "count": 100,
+          "timeagent_hard_feasibility_rate": 1.0,
+          "timeagent_exact_golden_match_rate": 0.94,
+          "timeagent_feasible_diff_golden_rate": 0.06,
+          "gemini_1_5_pro_5shot_hard_feasibility_rate": 0.63,
+          "gemini_1_5_pro_5shot_exact_golden_match_rate": 0.37
+        }
+      },
+      "breakdown_by_num_people": {
+        "2": {
+          "count": 500,
+          "timeagent_hard_feasibility_rate": 1.0,
+          "timeagent_exact_golden_match_rate": 0.888,
+          "timeagent_feasible_diff_golden_rate": 0.112,
+          "gemini_1_5_pro_5shot_hard_feasibility_rate": 0.686,
+          "gemini_1_5_pro_5shot_exact_golden_match_rate": 0.496
+        },
+        "3": {
+          "count": 100,
+          "timeagent_hard_feasibility_rate": 1.0,
+          "timeagent_exact_golden_match_rate": 0.84,
+          "timeagent_feasible_diff_golden_rate": 0.16,
+          "gemini_1_5_pro_5shot_hard_feasibility_rate": 0.74,
+          "gemini_1_5_pro_5shot_exact_golden_match_rate": 0.66
+        },
+        "4": {
+          "count": 100,
+          "timeagent_hard_feasibility_rate": 1.0,
+          "timeagent_exact_golden_match_rate": 0.99,
+          "timeagent_feasible_diff_golden_rate": 0.01,
+          "gemini_1_5_pro_5shot_hard_feasibility_rate": 0.51,
+          "gemini_1_5_pro_5shot_exact_golden_match_rate": 0.49
+        },
+        "5": {
+          "count": 100,
+          "timeagent_hard_feasibility_rate": 1.0,
+          "timeagent_exact_golden_match_rate": 0.96,
+          "timeagent_feasible_diff_golden_rate": 0.04,
+          "gemini_1_5_pro_5shot_hard_feasibility_rate": 0.47,
+          "gemini_1_5_pro_5shot_exact_golden_match_rate": 0.45
+        },
+        "6": {
+          "count": 100,
+          "timeagent_hard_feasibility_rate": 1.0,
+          "timeagent_exact_golden_match_rate": 1.0,
+          "timeagent_feasible_diff_golden_rate": 0.0,
+          "gemini_1_5_pro_5shot_hard_feasibility_rate": 0.41,
+          "gemini_1_5_pro_5shot_exact_golden_match_rate": 0.39
+        },
+        "7": {
+          "count": 100,
+          "timeagent_hard_feasibility_rate": 1.0,
+          "timeagent_exact_golden_match_rate": 0.98,
+          "timeagent_feasible_diff_golden_rate": 0.02,
+          "gemini_1_5_pro_5shot_hard_feasibility_rate": 0.43,
+          "gemini_1_5_pro_5shot_exact_golden_match_rate": 0.42
+        }
+      },
+      "tiebreak_diff_samples": [
+        {
+          "id": "calendar_scheduling_example_1",
+          "prefer_earliest": false,
+          "timeagent_slot": "Monday, 9:30 - 10:00",
+          "golden_slot": "Monday, 14:30 - 15:00"
+        },
+        {
+          "id": "calendar_scheduling_example_5",
+          "prefer_earliest": false,
+          "timeagent_slot": "Monday, 10:00 - 10:30",
+          "golden_slot": "Monday, 12:30 - 13:00"
+        },
+        {
+          "id": "calendar_scheduling_example_6",
+          "prefer_earliest": false,
+          "timeagent_slot": "Monday, 15:00 - 16:00",
+          "golden_slot": "Monday, 14:30 - 15:30"
+        },
+        {
+          "id": "calendar_scheduling_example_30",
+          "prefer_earliest": false,
+          "timeagent_slot": "Monday, 11:30 - 12:00",
+          "golden_slot": "Monday, 12:30 - 13:00"
+        },
+        {
+          "id": "calendar_scheduling_example_44",
+          "prefer_earliest": false,
+          "timeagent_slot": "Monday, 9:00 - 9:30",
+          "golden_slot": "Monday, 12:00 - 12:30"
+        }
+      ]
+    },
+    "psplib": {
+      "benchmark": "psplib_j30_rcpsp_dag_calendar",
+      "paper_ref": "arXiv:2609.03754 / R-ConstraintBench",
+      "raw_file": {
+        "filename": "rcpsp-baterias-main.tar.gz",
+        "path": "/tmp/timeagent_public_cache/rcpsp-baterias-main.tar.gz",
+        "url": "https://codeload.github.com/Otavio-Novais/rcpsp-baterias/tar.gz/refs/heads/main",
+        "size_bytes": 2219418,
+        "sha256": "b1589eedcdf7cc42c1818a2b301133f07fa901e9b13310311dac34052d1c8305",
+        "source": "cache"
+      },
+      "mode": "full",
+      "multi_parent_engine_mode": "native",
+      "sampling": {
+        "tarball_ampl_j30_dat_total": 10,
+        "tarball_rko_j30_dzn_total": 480,
+        "dat_dzn_cross_checked": 10,
+        "selected_ampl_dat": 10,
+        "selected_minizinc_dzn": 50,
+        "covered_progen_groups": 48
+      },
+      "evaluated_instances": 60,
+      "modeling_notes": "1 PSPLIB time unit = 15 minutes; dummy start (1) and sink (32) milestones dropped; all 30 real jobs and all real-to-real multi-parent precedence arcs passed to create_structured_wbs(depends_on_indices=...) in a single project over an 18-day 07:00-23:00 single-user calendar. PSPLIB renewable-resource capacities (R1..R4) are intentionally NOT modeled because TimeAgent schedules a single user's non-overlapping calendar (unary capacity = 1). Consequently, working-time makespan is lower-bounded by total work sum(durations) rather than parallel critical-path length.",
+      "metrics": {
+        "scheduled_30_of_30_rate": 1.0,
+        "all_precedence_arcs_satisfied_rate": 1.0,
+        "zero_overlap_rate": 1.0,
+        "guard_pass_rate": 1.0,
+        "two_run_bit_identical_rate": 1.0,
+        "makespan_vs_critical_path_lb": {
+          "working_makespan_to_cp_lb_mean_ratio": 5.6819,
+          "working_makespan_to_cp_lb_p50_ratio": 5.73,
+          "wall_clock_makespan_to_cp_lb_mean_ratio": 8.2363,
+          "single_user_work_sum_to_cp_lb_mean_ratio": 3.2554
+        },
+        "solve_latency": {
+          "count": 120,
+          "p50_ms": 524.0,
+          "p95_ms": 633.8,
+          "max_ms": 669.0,
+          "mean_ms": 531.27
+        }
+      },
+      "counts": {
+        "scheduled_30_of_30": 60,
+        "all_precedence_arcs_satisfied": 60,
+        "zero_overlaps": 60,
+        "two_run_bit_identical": 60
+      }
+    },
+    "schedbench": {
+      "benchmark": "schedbench_rcpsp_sm",
+      "paper_ref": "arXiv:2608.00991",
+      "raw_file": {
+        "filename": "SCHEDBench-v1.jsonl",
+        "path": "/tmp/timeagent_public_cache/SCHEDBench-v1.jsonl",
+        "url": "https://huggingface.co/datasets/SCHEDBench/SCHEDBench/resolve/main/SCHEDBench-v1.jsonl",
+        "size_bytes": 31529587,
+        "sha256": "c413f3c1c514decd46acbfd4b6706451c7cc58a39903264601ae64ceb50cfce2",
+        "source": "cache"
+      },
+      "mode": "full",
+      "multi_parent_engine_mode": "native",
+      "has_multi_variant_groups": false,
+      "multi_variant_group_count": 0,
+      "grouping_note": "SCHEDBench-v1.jsonl contains 400 RCPSP-SM rows across 400 unique `source_instance` IDs (100 each of j30, j60, j90, j120; 0 groups with >=2 variants). Per specification, we report deterministic parser coverage over all 400 RCPSP-SM rows (all phrasing templates) and evaluate schedule feasibility, DAG precedence validity, and 2-run determinism over N stratified j30 instances (renewable-resource demand/capacity clauses skipped and documented).",
+      "dataset_parse_coverage": {
+        "parsed_ok": 400,
+        "total_rcpsp_sm_rows": 400,
+        "rate": 1.0,
+        "by_instance_scale": {
+          "j12010": 10,
+          "j12011": 10,
+          "j12012": 10,
+          "j12013": 10,
+          "j12014": 10,
+          "j12015": 10,
+          "j12016": 10,
+          "j12017": 10,
+          "j12018": 10,
+          "j12019": 10,
+          "j3010": 10,
+          "j3011": 10,
+          "j3012": 10,
+          "j3013": 10,
+          "j3014": 10,
+          "j3015": 10,
+          "j3016": 10,
+          "j3017": 10,
+          "j3018": 10,
+          "j3019": 10,
+          "j6010": 10,
+          "j6011": 10,
+          "j6012": 10,
+          "j6013": 10,
+          "j6014": 10,
+          "j6015": 10,
+          "j6016": 10,
+          "j6017": 10,
+          "j6018": 10,
+          "j6019": 10,
+          "j9010": 10,
+          "j9011": 10,
+          "j9012": 10,
+          "j9013": 10,
+          "j9014": 10,
+          "j9015": 10,
+          "j9016": 10,
+          "j9017": 10,
+          "j9018": 10,
+          "j9019": 10
+        },
+        "errors": []
+      },
+      "evaluated_instances": 50,
+      "metrics": {
+        "parse_success_rate_all_400": 1.0,
+        "all_scheduled_rate": 0.84,
+        "precedence_validity_rate": 0.84,
+        "two_run_determinism_rate": 1.0,
+        "canonical_relabel_exact_match_rate": 1.0,
+        "solve_latency": {
+          "count": 150,
+          "p50_ms": 697.0,
+          "p95_ms": 730.4,
+          "max_ms": 862.0,
+          "mean_ms": 654.97
+        }
+      },
+      "counts": {
+        "all_scheduled": 42,
+        "precedence_valid": 42,
+        "two_run_deterministic": 50,
+        "canonical_relabel_exact_match": 50
+      }
+    }
+  }
+}

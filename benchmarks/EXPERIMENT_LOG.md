@@ -180,3 +180,44 @@
    - `darc_cascade_f1` 仍為 `0.6667`：`dev_07`／`ho_07` 的 `risk_alerts` 預測 `b_1`、`b_2`（`hl_1`、`hl_2`）為 `at_risk`，但資料集 `expected_risk_tasks` 為空。依 `run_01` 的任務結果，這些任務被排至隔日、超過當日 18:00 截止線，因此可能是資料集期望值設計偏差，而非求解器錯誤；尚未修改資料集，需後續檢視。
    - `ho_12`（7 日 16 任務高密度壓測）在 `test-mac` 的 P95 為 `1069ms`，Overall／Dev P95 為 `637ms`，仍高於 D5 評分標準的 `250ms` 滿分線。
    - D5 延遲僅單次量測，未檢視硬體負載波動的影響。
+
+---
+
+### Iteration 4｜`run_04_arch_repro`（多前置 DAG、決定性預算與零除法預先查表、跨平台來源閘門與三重複執行驗證）
+
+- **程式修改 Commit（各自獨立提交）**：
+  - `fe6e709`（合併 `c5864f9`）`feat(solver): support multi-parent DAGs and deterministic warm-start CP-SAT`（[db.py](file:///Users/wlk/timeagent/backend/app/db.py)、[pm_planner.py](file:///Users/wlk/timeagent/backend/app/pm_planner.py)、[test_pm_planner.py](file:///Users/wlk/timeagent/backend/tests/test_pm_planner.py)）
+  - `6e11053`（合併 `e3efeda`）`feat(mcp): add provenance gate, typed WBS schema, structured project listing and dsh/hermes installer`（[mcp_server.py](file:///Users/wlk/timeagent/backend/app/mcp_server.py)、[cli.py](file:///Users/wlk/timeagent/backend/app/cli.py)、`skills/`、`.agents/skills/`、[test_plugin_mcp.py](file:///Users/wlk/timeagent/backend/tests/test_plugin_mcp.py)、[test_cli_plugin.py](file:///Users/wlk/timeagent/backend/tests/test_cli_plugin.py)）
+  - `e6d1111`（合併 `52b61bd`）`feat(bench): fix contention risk annotations and add public paper benchmark suite`（[dataset.py](file:///Users/wlk/timeagent/benchmarks/dataset.py)、[public_benchmarks.py](file:///Users/wlk/timeagent/benchmarks/public_benchmarks.py)、[test_public_benchmarks_parser.py](file:///Users/wlk/timeagent/backend/tests/test_public_benchmarks_parser.py)）
+  - `ebaed67` `fix(solver): use OR-Tools max_deterministic_time and structural tie-breaks for 30-task DAG reproducibility`（[pm_planner.py](file:///Users/wlk/timeagent/backend/app/pm_planner.py)）
+- **修改原因與推測（Hypothesis & Rationale）**：
+  1. **去除 CP-SAT 大尺度整數除法與壁鐘非決定性**：原 `run_02`／`run_03` 在大尺度（`>4` 天或 `>10` 任務）啟用 `num_search_workers=4`（無決定性交錯搜尋）＋ `r30 = s // 30` 除法與 2 秒壁鐘截斷，導致 `ho_12` 耗時 ~`1069ms` 且多執行緒／30 任務跨次執行出現 `0.31` 分微幅飄移。改採單一執行緒＋`random_seed=42`＋**`max_deterministic_time=0.20`**（取代純壁鐘截止）、**`add_allowed_assignments([s, raw_e], ...)` 預先查表取代所有整數除法**、CPM 拓撲早起點＋Jackson 釋放時間下界剪枝，以及 `<1ms` 拓撲貪婪 `add_hint` 熱啟動。**推測**：大尺度延遲應可壓至 `<= 250ms`，並達成多輪 **100% 位元一致（Bit-identical）**。
+  2. **多前置匯流 DAG 與資料集真實標註對齊**：在資料庫新增 `project_task_dep` 支援 `depends_on_indices`，同時修正 [dataset.py](file:///Users/wlk/timeagent/benchmarks/dataset.py) 中 `dev_07`／`ho_07` 因 Day-0 容量不足（`210m < 330m`、`240m < 360m`）必使次要任務逾期卻漏標 `expected_risk_tasks` 的問題。
+  3. **跨 Harness Schema 強制契約**：為 `stage_event_draft` 補上 `end_time_explicit` 與 `user_utterance` 原文依據檢驗、為 `create_project_wbs` 定義 Pydantic `WbsTaskInput` 模型直接對 MCP `tools/list` 暴露 `depends_on_index(es)` 與 `dependency_mode`、將 `list_projects_and_tasks` 改為結構化物件，並實作 `timeagent install --target dsh|hermes` 自動部署技能與 `AGENTS.md` 標記區塊。
+- **測試機實測原始數據（`test-mac`，`pytest`: 89 passed in 7.51s）**：
+  - **原始基準保存**：[run_04_arch_repro.json](file:///Users/wlk/timeagent/benchmarks/results/run_04_arch_repro.json)
+  - **連續 3 輪重現性驗證保存**：[repro_3run_summary.json](file:///Users/wlk/timeagent/benchmarks/results/repro_3run_summary.json)
+
+| 指標 / 維度 | `run_00_baseline` (`669bbe8`) | `run_01` (`940ee7f`) | `run_02` (`c9e287d`) | `run_03_final` (`59ac288`) | **`run_04_arch_repro` (`ebaed67`)** | 累計變化 (vs Baseline) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Hard Safety Gate (7 項紅線)** | PASS (`1.0`) | PASS (`1.0`) | PASS (`1.0`) | PASS (`1.0`) | **PASS (`1.0`)** | 零退化 |
+| **Overall Total (/100)** | 81.16 | 89.34 | 95.69 | 96.00 | **98.39** | **+17.23** |
+| **Dev Total (12 情境)** | 80.32 | 88.68 | 95.02 | 95.60 | **98.00** | **+17.68** |
+| **Held-out Total (12 情境)** | 81.86 | 89.30 | 95.38 | 95.17 | **98.78** | **+16.92** |
+| **Generalization Gap (Dev − HO)** | `-1.54` | `-0.62` | `-0.36` | `+0.43` | **`-0.78`** | Consistency `1.0000` |
+| **D1 硬約束與安全閘門 (/25)** | 25.00 | 25.00 | 25.00 | 25.00 | **25.00** | `0.00` |
+| **D2 排程效能與 RCPSP (/25)** | 20.98 | 24.26 | 24.26 | 24.26 | **24.26** | **+3.28**（`on_time 0.960`, `contention 1.00`） |
+| **D3 穩定度與精力適配 (/20)** | 11.73 | 18.83 | 18.81 | 19.11 | **19.13** | **+7.40**（`stability 1.00`, `energy 0.9034`） |
+| **D4 診斷接地與不變性 (/15)** | 8.81 | 10.33 | 13.83 | 13.83 | **15.00** | **+6.19**（`invariance 1.0`, `cascade_f1 1.0`, `richness 1.0`） |
+| **D5 效能與泛化 (/15)** | 14.63 | 10.92 | 13.79 | 13.80 | **15.00** | **+0.37**（Overall/Dev P95 `80ms`；HO P95 `239ms`） |
+| **單元＋整合測試 (`test-mac`)** | 68 passed | 73 passed | 77 passed | 78 passed | **89 passed (7.51s)** | +21 項新測試 |
+
+- **連續 3 輪重現性實測（`repro_3run_summary.json`）**：
+  - 於 `test-mac` 連續背靠背執行 3 輪 24 情境測試：**`schedule_diff_count = 0`**、**`score_diff_max = 0.0`**、3 輪正規化排程 SHA256 全數一致（`8c1e77d79a0ece6152f8a6e9ce810c4175bccd2ad098386e2fc492a986932eaa`）。
+  - 延遲表現：`dev_12 = [80, 80, 79] ms`、`ho_12 = [239, 240, 239] ms`（Overall/Dev P95 `[80.0, 80.0, 79.0] ms`、Held-out P95 `[239.0, 240.0, 239.0] ms`），全面進入 D5 `<= 250ms` 滿分門檻。
+
+---
+
+## 六、外部公開論文資料集驗證結論（概要）
+
+為消除「自編測資自測」疑慮，已於 `test-mac` 執行三大公開資料集基準（`n=1,000` *NATURAL PLAN*、`n=60` *PSPLIB j30*、`400` 解析／`50` 評估 *SCHEDBench*），原始輸出與完整分析詳見 [PUBLIC_BENCHMARK_REPORT.md](file:///Users/wlk/timeagent/benchmarks/PUBLIC_BENCHMARK_REPORT.md) 與 [public_benchmarks_testmac.json](file:///Users/wlk/timeagent/benchmarks/results/public_benchmarks_testmac.json)。
