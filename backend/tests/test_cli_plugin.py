@@ -357,3 +357,71 @@ def test_plugin_manifests_skills_and_docs_compliance():
         lower = f.read_text(encoding="utf-8").lower()
         for term in FORBIDDEN_TERMS:
             assert term not in lower, f"禁止字詞 {term!r} 出現在 {f}"
+
+
+def test_cli_install_codex_pi_and_claude_code_sandbox_and_idempotency(tmp_path, monkeypatch):
+    """codex / pi / claude-code 安裝目標需支援沙盒環境變數、--dry-run 保護與冪等更新。"""
+    runner = CliRunner()
+    fake_home = tmp_path / "home"
+    fake_home.mkdir()
+    codex_dir = tmp_path / "sandbox_codex"
+    pi_dir = tmp_path / "sandbox_pi"
+    claude_dir = tmp_path / "sandbox_claude"
+
+    monkeypatch.setenv("HOME", str(fake_home))
+    monkeypatch.setenv("CODEX_HOME", str(codex_dir))
+    monkeypatch.setenv("PI_CODING_AGENT_DIR", str(pi_dir))
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(claude_dir))
+
+    # --dry-run 不得建立任何沙盒目錄或家目錄檔案
+    for tgt in ("codex", "pi", "claude-code"):
+        dry = runner.invoke(cli.cli, ["install", "--target", tgt, "--dry-run"])
+        assert dry.exit_code == 0, dry.output
+        lower = dry.output.lower()
+        for term in FORBIDDEN_TERMS:
+            assert term not in lower
+    assert not codex_dir.exists()
+    assert not pi_dir.exists()
+    assert not claude_dir.exists()
+
+    # 1) Codex: 保留既有 config.toml 與 AGENTS.md 前文，並冪等插入 [mcp_servers.timeagent]
+    codex_dir.mkdir(parents=True)
+    (codex_dir / "config.toml").write_text('model = "custom-local"\n', encoding="utf-8")
+    (codex_dir / "AGENTS.md").write_text("# Codex Custom Header\n", encoding="utf-8")
+
+    r_codex_1 = runner.invoke(cli.cli, ["install", "--target", "codex"])
+    assert r_codex_1.exit_code == 0, r_codex_1.output
+    toml_1 = (codex_dir / "config.toml").read_text(encoding="utf-8")
+    assert 'model = "custom-local"' in toml_1
+    assert "[mcp_servers.timeagent]" in toml_1
+    assert "timeagent-mcp" in toml_1
+    assert toml_1.count(cli.TOML_START_MARKER) == 1
+    assert (codex_dir / "skills" / "time-assistant-pipeline" / "SKILL.md").is_file()
+    assert "# Codex Custom Header" in (codex_dir / "AGENTS.md").read_text(encoding="utf-8")
+
+    # 二次執行必須冪等
+    r_codex_2 = runner.invoke(cli.cli, ["install", "--target", "codex"])
+    assert r_codex_2.exit_code == 0, r_codex_2.output
+    assert (codex_dir / "config.toml").read_text(encoding="utf-8") == toml_1
+
+    # 2) Pi Agent: 寫入 extensions/timeagent-mcp.ts、skills/ 與 AGENTS.md
+    r_pi = runner.invoke(cli.cli, ["install", "--target", "pi"])
+    assert r_pi.exit_code == 0, r_pi.output
+    ext_ts = (pi_dir / "extensions" / "timeagent-mcp.ts").read_text(encoding="utf-8")
+    assert "timeagent-mcp" in ext_ts and "pi.registerTool" in ext_ts
+    assert (pi_dir / "skills" / "pm-partner-wbs" / "SKILL.md").is_file()
+    assert (pi_dir / "AGENTS.md").is_file()
+    for term in FORBIDDEN_TERMS:
+        assert term not in ext_ts.lower()
+
+    # 3) Claude Code: 寫入 skills/ 與 CLAUDE.md（而非 AGENTS.md），並保留原 CLI 輸出格式
+    (claude_dir / "CLAUDE.md").parent.mkdir(parents=True)
+    (claude_dir / "CLAUDE.md").write_text("# Claude Personal Header\n", encoding="utf-8")
+    r_claude = runner.invoke(cli.cli, ["install", "--target", "claude-code"])
+    assert r_claude.exit_code == 0, r_claude.output
+    assert "claude mcp add timeagent -- uv --directory" in r_claude.output
+    assert (claude_dir / "skills" / "habit-memory-curator" / "SKILL.md").is_file()
+    claude_md = (claude_dir / "CLAUDE.md").read_text(encoding="utf-8")
+    assert "# Claude Personal Header" in claude_md
+    assert "stage_event_draft" in claude_md
+    assert not (claude_dir / "AGENTS.md").exists()
