@@ -15,12 +15,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sqlite3
 from datetime import datetime, timedelta, tzinfo
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
 import httpx
+from pydantic import BaseModel, ConfigDict, Field
 
 try:
     from mcp.server.mcpserver import MCPServer  # mcp 2.x
@@ -92,6 +94,188 @@ def _clean_optional_str(val: str | None) -> str | None:
     if not s or s.lower() in _NULL_LIKE_STRINGS:
         return None
     return s
+
+
+_ZH_NUM_MAP: dict[str, int] = {
+    "零": 0,
+    "〇": 0,
+    "一": 1,
+    "二": 2,
+    "兩": 2,
+    "三": 3,
+    "四": 4,
+    "五": 5,
+    "六": 6,
+    "七": 7,
+    "八": 8,
+    "九": 9,
+    "十": 10,
+    "十一": 11,
+    "十二": 12,
+    "十三": 13,
+    "十四": 14,
+    "十五": 15,
+    "十六": 16,
+    "十七": 17,
+    "十八": 18,
+    "十九": 19,
+    "二十": 20,
+    "二十一": 21,
+    "二十二": 22,
+    "二十三": 23,
+    "二十四": 24,
+}
+
+_HHMM_RANGE_RE = re.compile(
+    r"\b\d{1,2}:\d{2}\s*(?:[-~～—–]|to\b|until\b|到|至)\s*\d{1,2}:\d{2}\b",
+    re.IGNORECASE,
+)
+_HOUR_DASH_RANGE_RE = re.compile(
+    r"(?:\d{1,2}|[零〇一二兩三四五六七八九十]{1,3})\s*(?:點|時|:\d{2}|am|pm)?\s*"
+    r"(?:[-~～—–]|至)\s*(?:今天|明天|後天|早上|上午|中午|下午|傍晚|晚上|凌晨)?\s*"
+    r"(?:\d{1,2}|[零〇一二兩三四五六七八九十]{1,3})\s*(?:點|時|:\d{2}|\s*(?:am|pm)\b)",
+    re.IGNORECASE,
+)
+_CONNECTOR_TO_TIME_RE = re.compile(
+    r"(?:到|至|~|～|—|–|\bto\b|\buntil\b)\s*"
+    r"(?:今天|明天|後天|早上|上午|中午|下午|傍晚|晚上|凌晨)?\s*"
+    r"(?:(?:\d{1,2}|[零〇一二兩三四五六七八九十]{1,3})\s*(?:點|時|:\d{2})|\d{1,2}\s*(?:am|pm)\b|中午|午夜)",
+    re.IGNORECASE,
+)
+_DURATION_EVIDENCE_RE = re.compile(
+    r"(?:小時|鐘頭|分鐘|半小時|刻鐘|半個鐘頭|\bhrs?\b|\bhours?\b|\bmins?\b|\bminutes?\b)",
+    re.IGNORECASE,
+)
+_TIME_MENTION_RE = re.compile(
+    r"(?P<hh>\b\d{1,2}):(?P<mm>\d{2})(?:\s*(?P<ampm1>am|pm)\b)?"
+    r"|(?P<zh_h>\d{1,2}|二十[一二三四]?|十[一二三四五六七八九]?|[零〇一二兩三四五六七八九])\s*(?:點|時)"
+    r"(?:\s*(?P<zh_m>半|一刻|三刻|\d{1,2}\s*分?|[零〇一二三四五六七八九十]{1,3}\s*分))?"
+    r"|\b(?P<en_h>1[0-2]|0?[1-9])\s*(?P<ampm2>am|pm)\b",
+    re.IGNORECASE,
+)
+
+
+def _parse_hhmm_pair(raw: str | None) -> tuple[int, int] | None:
+    if not raw:
+        return None
+    m = re.match(r"^\s*(\d{1,2}):(\d{2})\s*$", raw)
+    if not m:
+        return None
+    h, mn = int(m.group(1)), int(m.group(2))
+    if 0 <= h <= 24 and 0 <= mn <= 59:
+        return h, mn
+    return None
+
+
+def _extract_time_mentions(text: str) -> list[tuple[int, int]]:
+    mentions: list[tuple[int, int]] = []
+    for m in _TIME_MENTION_RE.finditer(text):
+        if m.group("hh") is not None:
+            h, mn = int(m.group("hh")), int(m.group("mm"))
+            if 0 <= h <= 24 and 0 <= mn <= 59:
+                mentions.append((h, mn))
+        elif m.group("zh_h") is not None:
+            raw_h = m.group("zh_h")
+            h = int(raw_h) if raw_h.isdigit() else _ZH_NUM_MAP.get(raw_h, -1)
+            if 0 <= h <= 24:
+                raw_m = (m.group("zh_m") or "").strip()
+                mn = 0
+                if raw_m == "半":
+                    mn = 30
+                elif raw_m == "一刻":
+                    mn = 15
+                elif raw_m == "三刻":
+                    mn = 45
+                elif raw_m:
+                    digits = re.sub(r"[^\d]", "", raw_m)
+                    if digits:
+                        mn = int(digits)
+                    else:
+                        zh_m_clean = raw_m.rstrip("分").strip()
+                        mn = _ZH_NUM_MAP.get(zh_m_clean, 0)
+                mentions.append((h, mn))
+        elif m.group("en_h") is not None:
+            mentions.append((int(m.group("en_h")), 0))
+    return mentions
+
+
+def _utterance_has_end_evidence(
+    utterance: str,
+    start_time: str | None,
+    end_time: str | None,
+) -> bool:
+    """檢查使用者原話是否包含結束時間或持續時長的明確證據，攔截模型自行預設 +1 小時。"""
+    text = (utterance or "").strip()
+    if not text:
+        return False
+
+    # 1) 區間連接詞（到 / 至 / ~ / ～ / — / – / to / until 或 HH:MM-HH:MM）
+    if (
+        _HHMM_RANGE_RE.search(text)
+        or _HOUR_DASH_RANGE_RE.search(text)
+        or _CONNECTOR_TO_TIME_RE.search(text)
+    ):
+        return True
+
+    # 2) 持續時長詞彙（小時 / 鐘頭 / 分鐘 / 半小時 / 刻鐘 / hr / hour / min）
+    if _DURATION_EVIDENCE_RE.search(text):
+        return True
+
+    # 3) >= 2 個不同時間表達式，或明確提及結束小時
+    mentions = _extract_time_mentions(text)
+    if len(mentions) >= 2 and len({(h % 12, mn) for h, mn in mentions}) >= 2:
+        return True
+
+    end_pair = _parse_hhmm_pair(end_time)
+    if end_pair is not None and mentions:
+        end_h, end_m = end_pair
+        end_h_forms = {end_h, end_h % 12, (end_h % 12) or 12}
+        start_pair = _parse_hhmm_pair(start_time)
+        start_h_forms = (
+            {start_pair[0], start_pair[0] % 12, (start_pair[0] % 12) or 12}
+            if start_pair is not None
+            else set()
+        )
+        for mh, mm in mentions:
+            if mh in end_h_forms:
+                if start_pair is None or mh not in start_h_forms:
+                    return True
+                if mm == end_m and end_m != start_pair[1]:
+                    return True
+
+    return False
+
+
+class WbsTaskInput(BaseModel):
+    """WBS 結構化子任務欄位規格（供 MCP tools/list 完整暴露前置相依與精力欄位）。"""
+
+    model_config = ConfigDict(extra="ignore")
+
+    title: str = Field(description="子任務名稱（具體可執行的工作項目）")
+    estimated_minutes: int = Field(
+        default=60,
+        description="預估工時（分鐘，範圍 5–480，預設 60）",
+    )
+    energy_level: str = Field(
+        default="medium",
+        description="所需專注精力等級：'high'（高專注思考/開發）| 'medium'（一般實作/整理）| 'low'（行政/收尾）",
+    )
+    priority: int = Field(
+        default=3,
+        description="優先級（1–5 整數，5 為最高優先，預設 3）",
+    )
+    depends_on_index: int | None = Field(
+        default=None,
+        description="單一前置子任務在 tasks 陣列中的 0-based 索引（例如依賴第 0 項則填 0；無前置填 null）",
+    )
+    depends_on_indices: list[int] | None = Field(
+        default=None,
+        description="多個前置子任務在 tasks 陣列中的 0-based 索引清單（匯流節點專用，例如同時依賴第 0 與第 1 項則填 [0, 1]）",
+    )
+    deadline_iso: str | None = Field(
+        default=None,
+        description="子任務個別階段截止 ISO 時間（無個別截止則填 null）",
+    )
 
 
 def _settings():
@@ -347,14 +531,58 @@ def free_busy(days: int = 7) -> str:
 
 @mcp.tool()
 def stage_event_draft(
-    title: str,
-    date: str | None = None,
-    start_time: str | None = None,
-    end_time: str | None = None,
-    category: str = "個人與生活",
-    location: str | None = None,
-    pinned: bool = False,
-    energy_level: str = "medium",
+    title: Annotated[str, Field(description="行程標題（例如「看牙醫」「專題會議」）")],
+    date: Annotated[
+        str | None,
+        Field(description="YYYY-MM-DD；若使用者未明確說出日期，傳入 null，嚴禁自行猜測"),
+    ] = None,
+    start_time: Annotated[
+        str | None,
+        Field(description="HH:MM（24 小時制）；若使用者未明確說出開始時間，傳入 null"),
+    ] = None,
+    end_time: Annotated[
+        str | None,
+        Field(
+            description=(
+                "HH:MM; if user did not explicitly state end time or duration, "
+                "NEVER default to +1 hour, pass null"
+            )
+        ),
+    ] = None,
+    category: Annotated[
+        str,
+        Field(description="行程類別（工作、學習與專案、個人與生活、固定課表與會議、醫療與重要事項）"),
+    ] = "個人與生活",
+    location: Annotated[
+        str | None,
+        Field(description="地點（未提及則傳 null）"),
+    ] = None,
+    pinned: Annotated[
+        bool,
+        Field(description="是否釘選不可移動（固定課表與會議、醫療與重要事項或硬性行程設為 true）"),
+    ] = False,
+    energy_level: Annotated[
+        str,
+        Field(description="精力需求等級：'high' | 'medium' | 'low'"),
+    ] = "medium",
+    end_time_explicit: Annotated[
+        bool | None,
+        Field(
+            description=(
+                "True only if the user's words explicitly gave an end time/duration; "
+                "False if not mentioned（僅當使用者原話明確給出結束時間或持續時長時設為 true，未提及設為 false）"
+            )
+        ),
+    ] = None,
+    user_utterance: Annotated[
+        str | None,
+        Field(
+            description=(
+                "Original user sentence verbatim for provenance check"
+                "（使用者原始語句全文，用於檢驗結束時間是否真有原文依據）"
+            )
+        ),
+    ] = None,
 ) -> dict[str, Any]:
     """零金鑰結構化行程草稿驗證閘門：缺少日期/開始/結束時間時回傳 needs_info 問題，完整才回傳 draft 供使用者確認。[stage add create event draft]"""
     conn = _open_conn()
@@ -366,6 +594,14 @@ def stage_event_draft(
         clean_start = _clean_optional_str(start_time)
         clean_end = _clean_optional_str(end_time)
         clean_loc = _clean_optional_str(location)
+        clean_utterance = _clean_optional_str(user_utterance)
+
+        if end_time_explicit is False:
+            clean_end = None
+        elif clean_utterance is not None and clean_end is not None and end_time_explicit is not True:
+            if not _utterance_has_end_evidence(clean_utterance, clean_start, clean_end):
+                clean_end = None
+
         draft = {
             "title": title,
             "date": clean_date,
@@ -413,6 +649,10 @@ def stage_event_draft(
                 "status": "needs_info",
                 "ready": False,
                 "question": cand.question,
+                "agent_directive": (
+                    f"請直接逐字向使用者提問：「{cand.question}」，等待使用者回覆後再重新呼叫 stage_event_draft；"
+                    "嚴禁自行假設預設 1 小時（Ask this question verbatim and NEVER assume a 1-hour duration）。"
+                ),
                 "candidate": cand_dict,
             }
 
@@ -853,18 +1093,31 @@ def export_ics_file(
         conn.close()
 
 
+def _task_dict_has_dep(task_dict: dict[str, Any]) -> bool:
+    if task_dict.get("depends_on_index") is not None:
+        return True
+    dep_indices = task_dict.get("depends_on_indices")
+    if dep_indices is not None and len(dep_indices) > 0:
+        return True
+    return False
+
+
 @mcp.tool()
-def list_projects_and_tasks() -> list[dict[str, Any]]:
+def list_projects_and_tasks() -> dict[str, Any]:
     """列出目前所有專案與 WBS 子任務（含工時、精力需求、前置相依性、狀態與本地時區排定時段）。[list projects wbs subtasks]"""
     conn = _open_conn()
     try:
         cfg = _settings()
+        now = datetime.now(cfg.tz)
         projects = pm_planner.list_projects_with_tasks(conn)
+        task_count = 0
         for p in projects:
             dl_loc, dl_iso = _local_dt_pair(p.get("deadline_at"), cfg.tz)
             p["deadline_local"] = dl_loc
             p["deadline_iso"] = dl_iso
-            for t in p.get("tasks") or []:
+            p_tasks = p.get("tasks") or []
+            task_count += len(p_tasks)
+            for t in p_tasks:
                 s_loc, s_iso = _local_dt_pair(t.get("scheduled_start"), cfg.tz)
                 e_loc, e_iso = _local_dt_pair(t.get("scheduled_end"), cfg.tz)
                 tdl_loc, tdl_iso = _local_dt_pair(t.get("deadline_at"), cfg.tz)
@@ -874,17 +1127,43 @@ def list_projects_and_tasks() -> list[dict[str, Any]]:
                 t["scheduled_end_iso"] = e_iso
                 t["deadline_local"] = tdl_loc
                 t["deadline_iso"] = tdl_iso
-        return projects
+        return {
+            "projects": projects,
+            "count": len(projects),
+            "task_count": task_count,
+            "today": now.strftime("%Y-%m-%d"),
+            "now_local": _local_dt_pair(now, cfg.tz)[0],
+            "timezone": cfg.timezone,
+        }
     finally:
         conn.close()
 
 
 @mcp.tool()
 def create_project_wbs(
-    project_name: str,
-    goal_text: str = "",
-    deadline_iso: str | None = None,
-    tasks: list[dict[str, Any]] | None = None,
+    project_name: Annotated[str, Field(description="專案名稱")],
+    goal_text: Annotated[str, Field(description="專案目標說明或背景脈絡")] = "",
+    deadline_iso: Annotated[
+        str | None,
+        Field(description="專案硬性截止 ISO 時間（例如 2026-11-28T22:00:00+08:00，未指定傳 null）"),
+    ] = None,
+    tasks: Annotated[
+        list[WbsTaskInput] | None,
+        Field(
+            description=(
+                "結構化 WBS 子任務清單（建議 3–8 個具體子任務，透過 depends_on_index / depends_on_indices 指定先後順序）"
+            )
+        ),
+    ] = None,
+    dependency_mode: Annotated[
+        str,
+        Field(
+            description=(
+                "相依拓撲模式：'dag'（預設，依各任務明確指定的 depends_on_index / depends_on_indices 建立無環圖）"
+                " 或 'sequential'（線性步驟模式，自動為未指定前置依賴的第 i>0 個子任務補上 depends_on_index=i-1）"
+            )
+        ),
+    ] = "dag",
 ) -> dict[str, Any]:
     """建立專案並寫入具先後依賴（DAG）與精力標註的 WBS 子任務（優先支援宿主 Agent 傳入結構化 tasks 陣列）。[create project wbs subtasks dag]"""
     conn = _open_conn()
@@ -893,13 +1172,39 @@ def create_project_wbs(
         clean_name = (project_name or "").strip()
         if not clean_name:
             raise ValueError("project_name 不可為空")
+        mode = (_clean_optional_str(dependency_mode) or "dag").lower()
+        if mode not in ("dag", "sequential"):
+            raise ValueError(f"dependency_mode 必須為 'dag' 或 'sequential'，收到：{dependency_mode}")
+
+        norm_tasks: list[dict[str, Any]] | None = None
+        emit_topology_hint = False
+        if tasks is not None:
+            norm_tasks = []
+            for item in tasks:
+                if isinstance(item, BaseModel):
+                    d = item.model_dump(exclude_none=True)
+                elif isinstance(item, dict):
+                    d = dict(item)
+                else:
+                    raise ValueError("tasks 內的每個項目必須為 dict 或 WbsTaskInput")
+                if "deadline_iso" in d and _clean_optional_str(d.get("deadline_iso")) is None:
+                    d.pop("deadline_iso", None)
+                norm_tasks.append(d)
+
+            if mode == "sequential":
+                for idx, d in enumerate(norm_tasks):
+                    if idx > 0 and not _task_dict_has_dep(d):
+                        d["depends_on_index"] = idx - 1
+            elif mode == "dag" and len(norm_tasks) >= 2 and not any(_task_dict_has_dep(d) for d in norm_tasks):
+                emit_topology_hint = True
+
         now = datetime.now(cfg.tz)
         clean_dl = _clean_optional_str(deadline_iso)
         dl = _parse_iso(clean_dl, cfg.tz, "專案截止時間") if clean_dl else None
         pid = pm_planner.create_project(conn, clean_name, description=goal_text, deadline_at=dl)
         try:
-            if tasks is not None:
-                structured_tasks = pm_planner.create_structured_wbs(conn, pid, tasks, cfg.tz, now)
+            if norm_tasks is not None:
+                structured_tasks = pm_planner.create_structured_wbs(conn, pid, norm_tasks, cfg.tz, now)
                 tids = [int(t["task_id"]) for t in structured_tasks]
             else:
                 tids = pm_planner.decompose_goal_to_wbs(conn, pid, goal_text or clean_name, cfg.tz, now)
@@ -916,7 +1221,7 @@ def create_project_wbs(
             if structured_tasks is not None
             else next((p["tasks"] for p in all_projects if int(p["id"]) == pid), [])
         )
-        return {
+        result: dict[str, Any] = {
             "project_id": pid,
             "project_name": clean_name,
             "task_ids": tids,
@@ -924,6 +1229,13 @@ def create_project_wbs(
             "applied_duration_multiplier": habit["duration_multiplier"],
             "projects": all_projects,
         }
+        if emit_topology_hint:
+            result["topology_hint"] = (
+                "目前 ≥2 個子任務皆未設定前置相依（depends_on_index / depends_on_indices），"
+                "CP-SAT 將視為可平行排程而不強制先後順序；若子任務具線性順序，"
+                "請補上 depends_on_index 或傳入 dependency_mode='sequential'。"
+            )
+        return result
     finally:
         conn.close()
 
