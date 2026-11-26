@@ -26,6 +26,7 @@ from typing import Any
 
 import latex2mathml.converter as l2m
 import mathml2omml
+from lxml import etree
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING
@@ -39,6 +40,7 @@ REPO = Path(__file__).resolve().parent.parent
 FIG_DIR = REPO / "docs" / "reports" / "figures"
 OUT_MD = REPO / "docs" / "IEEE_TimeAgent_Study_and_Defense_Guide.md"
 OUT_DOCX = REPO / "docs" / "IEEE_TimeAgent_Study_and_Defense_Guide.docx"
+M_NS = "http://schemas.openxmlformats.org/officeDocument/2006/math"
 
 FIGS = {
     "fig1": FIG_DIR / "fig1_architecture.png",
@@ -326,11 +328,11 @@ def build_sections() -> list[tuple[str, list[Block]]]:
         P(
             "系統將重排規劃視窗（預設 `horizon_days = 3` 或專案範圍 `horizon_days`）離散化為分鐘制整數規劃軸 $[H_{\\mathrm{start}}, H_{\\mathrm{end}}]$，日常作息可行區間為每日 `[day_start_hour, day_end_hour]`（預設 `08:00` 至 `22:00`，可依生理作息設定調整）。每個既有個人行事曆事件 $e_i \\in \\mathcal{E}$ 與每個專案 WBS 子任務 $j \\in \\mathcal{T}$ 皆於 CP-SAT 模型中建模為整數起迄區間："
         ),
-        EQ(r"p_i \in \{0, 1\}, \quad I_i = \mathrm{OptionalInterval}(s_i, d_i, e_i, p_i), \quad \Delta_i = \lvert s_i - s_i^{(0)} \rvert", "1"),
-        EQ(r"\forall e_k \in \mathcal{E}_{\mathrm{lock}}:\; I_k = \mathrm{FixedInterval}\!\left(s_k^{(0)},\; d_k\right), \quad (s_k, e_k) = \left(s_k^{(0)}, e_k^{(0)}\right)", "2"),
-        EQ(r"d_j^{\mathrm{cal}} = \mathrm{clip}(\mu_{\mathrm{cat}}, 0.5, 2.0) \cdot d_j^{\mathrm{est}} + b_{\mathrm{health}}, \quad q_j \in \{0, 1\}", "3"),
+        EQ(r"p_i \in \{0, 1\}, \quad I_i = [s_i,\; s_i + d_i], \quad \Delta_i = \left| s_i - s_i^{(0)} \right|", "1"),
+        EQ(r"\forall e_k \in \mathcal{E}_{\mathrm{lock}}:\; (s_k, e_k) = \left(s_k^{(0)},\; s_k^{(0)} + d_k\right)", "2"),
+        EQ(r"d_j^{\mathrm{cal}} = \mathrm{clip}(\mu_{\mathrm{cat}}, 0.5, 2.0) \cdot d_j^{\mathrm{est}} + b_{\mathrm{health}}, \; q_j \in \{0, 1\}", "3"),
         P(
-            "式 (1) 為可移動個人行程 $e_i \\in \\mathcal{E}_{\\mathrm{move}}$ 之可選區間、存在布林變數 $p_i$（受零刪除守門強制 $p_i = 1$）與原時段位移量 $\\Delta_i$；"
+            "式 (1) 為可移動個人行程 $e_i \\in \\mathcal{E}_{\\mathrm{move}}$ 之存在布林變數 $p_i$（受零刪除守門強制 $p_i = 1$）、對應時間區間 $I_i = \\mathrm{OptionalInterval}(s_i, d_i, e_i, p_i)$ 與原時段位移量 $\\Delta_i$；"
             "式 (2) 將所有已釘選或已開始事件 $e_k \\in \\mathcal{E}_{\\mathrm{lock}}$（`pinned = True` 或 `start_at <= now`）鎖死為不可移動區間；"
             "式 (3) 透過 `habits.py` 有界慣性倍率 $\\mu_{\\mathrm{cat}}$ 與健康恢復緩衝 $b_{\\mathrm{health}}$ 校準各 WBS 子任務 $j \\in \\mathcal{T}$ 工時並建立排入變數 $q_j$。"
         ),
@@ -344,23 +346,29 @@ def build_sections() -> list[tuple[str, list[Block]]]:
         ),
         H3("C. 層級化多目標整數效用函數（Multi-Scale Integer Objective Function, `obj_scale = 15`）"),
         P(
-            "為避免浮點數誤差並徹底貫徹「先保已有承諾與硬結構 → 再搶高價值與高關鍵路徑任務 → 再對齊精力曲線與早期完成 → 最後抑制多餘位移（Schedule Nervousness）」的詞典序（Lexicographic）優先層級，`pm_planner.py` 將全目標函數設計為精密調校的純整數線性加權總和（基底縮放係數 `obj_scale = 15`）："
+            "為避免浮點數誤差並徹底貫徹「先保已有承諾與硬結構 → 再搶高價值與高關鍵路徑任務 → 再對齊精力曲線與早期完成 → 最後抑制多餘位移（Schedule Nervousness）」的詞典序（Lexicographic）優先層級，`pm_planner.py` 將全目標函數設計為精密調校的純整數線性加權總和（令整數縮放常數 $\\alpha = 15$，即程式中的 `obj_scale = 15`）："
         ),
-        EQ(r"\max \; Z = Z_{\mathrm{personal}} + Z_{\mathrm{project}} + Z_{\mathrm{deadline}} + Z_{\mathrm{energy}} + Z_{\mathrm{stability}}", "4"),
-        EQ(r"Z_{\mathrm{personal}} = \sum_{i \in \mathcal{E}_{\mathrm{move}}} \left( 100{,}000 \times 15 \cdot p_i - 20 \times 15 \cdot \lvert s_i - s_i^{(0)} \rvert \right)", "5"),
-        EQ(r"Z_{\mathrm{project}} = \sum_{j \in \mathcal{T}} \left[ w_{\mathrm{p}}(j) \cdot q_j - \left(2 + \mathbb{I}[\mathrm{succ}(j) > 0]\right) \cdot s_j \right]", "6"),
-        EQ(r"w_{\mathrm{p}}(j) = \left( 40{,}000 \cdot \mathrm{prio}_j + \min(4{,}000,\; 10 \cdot W_{\mathrm{pos}}(j)) + \max\!\left(0,\; \min\!\left(2{,}000,\; \left\lfloor \frac{H_{\mathrm{end}} - \max(0, TF_j)}{4} \right\rfloor \right)\right) \right) \times 15", "7"),
-        EQ(r"Z_{\mathrm{deadline}} = \sum_{j \in \mathcal{T}_{\mathrm{ddl}}} \left[ \left(15{,}000 \cdot \mathrm{prio}_j + \min(2{,}000,\; 5 \cdot W_{\mathrm{pos}}(j))\right) \times 15 \cdot o_j - 25 \times 15 \cdot L_j \right]", "8"),
-        EQ(r"Z_{\mathrm{energy}} + Z_{\mathrm{stability}} = - \sum_{j \in \mathcal{T}} w_{\mathrm{lvl}}(j) \cdot \left(4 - E_{\mathrm{avg}, j}\right) + \sum_{j \in \mathcal{T}} \left( -15 \times 15 \cdot \lvert s_j - s_j^{(0)} \rvert + 300 \times 15 \cdot \mathbb{I}[s_j = s_j^{(0)}] \right)", "9"),
+        EQ(r"\max\; Z = Z_{\mathrm{personal}} + Z_{\mathrm{project}} + Z_{\mathrm{deadline}} + Z_{\mathrm{energy}} + Z_{\mathrm{stability}}", "4"),
+        EQ(r"Z_{\mathrm{personal}} = \sum_{i \in \mathcal{E}_{\mathrm{move}}} \left( 100{,}000 \alpha \, p_i - 20 \alpha \left| s_i - s_i^{(0)} \right| \right)", "5"),
+        EQ(r"Z_{\mathrm{project}} = \sum_{j \in \mathcal{T}} \left[ w_{\mathrm{p}}(j) \cdot q_j - \left(2 + \mathbb{I}[\mathrm{succ}(j) > 0]\right) s_j \right]", "6"),
+        EQ(r"w_{\mathrm{p}}(j) = \alpha \left( 40{,}000 \, \mathrm{prio}_j + \min(4{,}000,\; 10 W_{\mathrm{pos}}(j)) + U_j \right)", "7"),
+        EQ(r"U_j = \max\!\left(0,\; \min\!\left(2{,}000,\; \left\lfloor \frac{H_{\mathrm{end}} - \max(0, TF_j)}{4} \right\rfloor \right)\right)", "8"),
+        EQ(r"Z_{\mathrm{deadline}} = \sum_{j \in \mathcal{T}_{\mathrm{ddl}}} \left( w_{\mathrm{ot}}(j) \cdot o_j - 25 \alpha \, L_j \right)", "9"),
+        EQ(r"w_{\mathrm{ot}}(j) = \alpha \left( 15{,}000 \, \mathrm{prio}_j + \min(2{,}000,\; 5 W_{\mathrm{pos}}(j)) \right)", "10"),
+        EQ(r"Z_{\mathrm{energy}} = - \sum_{j \in \mathcal{T}} w_{\mathrm{lvl}}(j) \cdot \left(4 - E_{\mathrm{avg}, j}\right)", "11"),
+        EQ(r"Z_{\mathrm{stability}} = \sum_{j \in \mathcal{T}} \alpha \left( -15 \left| s_j - s_j^{(0)} \right| + 300 \, \mathbb{I}\!\left[s_j = s_j^{(0)}\right] \right)", "12"),
         P(
-            "上述諸式中，式 (5) 保證既有個人行程絕對不被擠掉且位移最小；式 (6)–(7) 以專案優先度 $\\mathrm{prio}_j$、位置權重 $W_{\\mathrm{pos}}(j)$ 與負總浮時緊迫度加權 $w_{\\mathrm{p}}(j)$ 決定任務排入順序，且具下游扇出 $\\mathrm{succ}(j) > 0$ 的關鍵前置任務享有 $1.5$ 倍（$3$ vs. $2$）早排線性誘因以抑制阻塞；"
-            "式 (8) 對具截止期限任務 $\\mathcal{T}_{\\mathrm{ddl}}$ 結合準時指標 $o_j \\in \\{0, 1\\}$ 與連續遲交分鐘數 $L_j = \\max(0, e_j - \\mathrm{ddl}_j)$；"
-            "式 (9) 則以任務精力等級懲罰權重 $w_{\\mathrm{lvl}} \\in \\{300, 100, 200\\} \\times 15$（對應高／中／低精力需求）結合兩階段重排 `resolve_project` 啟用的原位保留獎勵 $\\mathbb{I}[s_j = s_j^{(0)}]$，落實 R-MALS [17] 與 AIITA 2026 [15] 之抗抖動凍結機制。"
+            "上述諸式中，令 $\\alpha = 15$（`obj_scale = 15`）："
+            "式 (5) 保證既有個人行程絕對不被擠掉且位移最小；"
+            "式 (6)–(8) 以專案優先度 $\\mathrm{prio}_j$、位置權重 $W_{\\mathrm{pos}}(j)$ 與總浮時緊迫度獎勵 $U_j$ 構成基礎權重 $w_{\\mathrm{p}}(j)$，且具下游扇出 $\\mathrm{succ}(j) > 0$ 的關鍵前置任務享有 $1.5$ 倍（$3$ vs. $2$）早排線性誘因以抑制阻塞；"
+            "式 (9)–(10) 對具截止期限任務 $\\mathcal{T}_{\\mathrm{ddl}}$ 結合準時指標 $o_j \\in \\{0, 1\\}$、準時加權係數 $w_{\\mathrm{ot}}(j)$ 與連續遲交分鐘數 $L_j = \\max(0, e_j - \\mathrm{ddl}_j)$；"
+            "式 (11)–(12) 則以任務精力等級懲罰權重 $w_{\\mathrm{lvl}} \\in \\{300, 100, 200\\}\\alpha$（對應高／中／低精力需求）結合兩階段重排 `resolve_project` 啟用的原位保留獎勵 $\\mathbb{I}[s_j = s_j^{(0)}]$，落實 R-MALS [17] 與 AIITA 2026 [15] 之抗抖動凍結機制。"
         ),
         H3("D. CPM 關鍵路徑預檢、搜尋空間剪枝與 DARC 瓶頸因素診斷"),
-        EQ(r"ES_j = \max_{u \in \mathrm{pred}(j)} EF_u, \quad EF_j = ES_j + d_j^{\mathrm{cal}}, \quad LF_j = \min_{v \in \mathrm{succ}(j)} LS_v, \quad TF_j = LS_j - ES_j", "10"),
+        EQ(r"ES_j = \max_{u \in \mathrm{pred}(j)} EF_u, \quad EF_j = ES_j + d_j^{\mathrm{cal}}", "13"),
+        EQ(r"LF_j = \min_{v \in \mathrm{succ}(j)} LS_v, \quad LS_j = LF_j - d_j^{\mathrm{cal}}, \quad TF_j = LS_j - ES_j", "14"),
         P(
-            "在進入 CP-SAT 求解之前，`compute_cpm_metrics()` 依式 (10) 根據當前 `now_min`、專案工作視窗與 DAG 邊先對任務執行一次確定性正／反向拓撲掃描，求得最早開始／完成時間 $(ES_j, EF_j)$、最晚開始／完成時間 $(LS_j, LF_j)$、總浮時 $TF_j$，以及含自身工時與所有遞移下游工時的 **Positional Weight**（$W_{\\mathrm{pos}}(j)$）。"
+            "在進入 CP-SAT 求解之前，`compute_cpm_metrics()` 依式 (13)–(14) 根據當前 `now_min`、專案工作視窗與 DAG 邊先對任務執行一次確定性正／反向拓撲掃描，求得最早開始／完成時間 $(ES_j, EF_j)$、最晚開始／完成時間 $(LS_j, LF_j)$、總浮時 $TF_j$，以及含自身工時與所有遞移下游工時的 **Positional Weight**（$W_{\\mathrm{pos}}(j)$）。"
             "對單人專案視窗，CPM 進一步提供精準起訖剪枝界線以縮減變數域大小（使 24 情境 p95 延遲由 `run_01` 的 `1,677 ms` 驟降至 `run_04` 的 `80 ms`！）。"
             "當檢出負浮時或剩餘連續空檔不足以塞入高相依鏈時，`_window_free_stats()` 與 `_collect_cascade_alerts()` 會將下列精確數學事實打包進 `bottleneck_factors` 與 `downstream_impacted` 回傳給宿主 LLM 作 DARC 接地解釋："
             "`calibrated_required_minutes`（習慣倍率校正後總工時）、`recovery_break_minutes`（疲勞恢復間隔）、`effective_span_minutes`、`fixed_blocked_minutes`、`available_free_minutes`、`max_contiguous_free_minutes`（最大連續空檔）、`chain_required_minutes` 與 `slack_deficit_min`。"
@@ -690,15 +698,38 @@ def fmt_para(p: Paragraph, align=None, first_indent: float | None = None,
 
 
 def latex_to_omml_element(latex_str: str, display: bool = False):
-    """將 LaTeX 算式經 MathML 轉為 Word 原生 Office Math (OMML) XML 節點。"""
+    """將 LaTeX 算式經 MathML 轉為 Word 原生 Office Math (OMML) XML 節點並修補空白／上標。"""
     clean = re.sub(r"\\tag\{[^}]*\}", "", latex_str).strip()
     mml = l2m.convert(clean)
+    # 清除負間距 (\!) 並將 \quad／\;／\, 轉為不換行空白，避免 mathml2omml 產出空 <m:t/> 或黏字（如 maxZ）
+    mml = re.sub(r'<mspace\s+width="-[^"]*"\s*/>', "", mml)
+    mml = re.sub(r'<mspace\s+width="(?:1em|2em)"\s*/>', "<mtext>&#x000A0;&#x000A0;&#x000A0;</mtext>", mml)
+    mml = re.sub(r'<mspace\s+width="[^"]*"\s*/>', "<mtext>&#x000A0;</mtext>", mml)
     omml = mathml2omml.convert(mml)
     if display:
         xml_str = f"<m:oMathPara {nsdecls('m')}>{omml}</m:oMathPara>"
     else:
         xml_str = omml.replace("<m:oMath>", f"<m:oMath {nsdecls('m')}>", 1)
-    return parse_xml(xml_str)
+    root = parse_xml(xml_str)
+    # 補上 <m:supHide m:val="1"/>／<m:subHide m:val="1"/>，隱藏集合求和 Σ 上／下方的空白虛線佔位框 ⬚
+    for nary in root.findall(f".//{{{M_NS}}}nary"):
+        naryPr = nary.find(f"{{{M_NS}}}naryPr")
+        if naryPr is None:
+            naryPr = OxmlElement("m:naryPr")
+            nary.insert(0, naryPr)
+        sup = nary.find(f"{{{M_NS}}}sup")
+        sub = nary.find(f"{{{M_NS}}}sub")
+        if sup is not None and len(sup) == 0 and (sup.text is None or not sup.text.strip()):
+            if naryPr.find(f"{{{M_NS}}}supHide") is None:
+                sh = OxmlElement("m:supHide")
+                sh.set(qn("m:val"), "1")
+                naryPr.append(sh)
+        if sub is not None and len(sub) == 0 and (sub.text is None or not sub.text.strip()):
+            if naryPr.find(f"{{{M_NS}}}subHide") is None:
+                sbh = OxmlElement("m:subHide")
+                sbh.set(qn("m:val"), "1")
+                naryPr.append(sbh)
+    return root
 
 
 def add_formatted_text(p: Paragraph, text: str, size: float = BODY_PT, bold: bool = False,
@@ -801,8 +832,8 @@ def render_docx(sections: list[tuple[str, list[Block]]]) -> dict[str, int]:
     for sec in doc.sections:
         sec.top_margin = Inches(0.8)
         sec.bottom_margin = Inches(0.8)
-        sec.left_margin = Inches(0.85)
-        sec.right_margin = Inches(0.85)
+        sec.left_margin = Inches(0.80)
+        sec.right_margin = Inches(0.80)
 
     # 論文標題區
     p_title = doc.add_paragraph()
@@ -867,7 +898,7 @@ def render_docx(sections: list[tuple[str, list[Block]]]) -> dict[str, int]:
                 layout.set(qn("w:type"), "fixed")
                 tbl._tbl.tblPr.append(layout)
                 set_table_borders_none(tbl)
-                eq_widths = [5.95, 0.55]
+                eq_widths = [6.15, 0.55]
                 grid = tbl._tbl.tblGrid
                 for gc, w in zip(grid.findall(qn("w:gridCol")), eq_widths):
                     gc.set(qn("w:w"), str(int(w * 1440)))
@@ -1013,12 +1044,26 @@ def verify_rendered_math() -> dict[str, int]:
     for t in all_texts:
         assert "$" not in t, f"DOCX 殘留原始 $ 符號：{t[:80]!r}"
         assert "\\" not in t, f"DOCX 殘留原始反斜線 LaTeX：{t[:80]!r}"
-    omml_count = len(doc.element.body.findall(".//" + qn("m:oMath")))
-    omml_para_count = len(doc.element.body.findall(".//" + qn("m:oMathPara")))
+    omml_nodes = doc.element.body.findall(f".//{{{M_NS}}}oMath")
+    omml_para_nodes = doc.element.body.findall(f".//{{{M_NS}}}oMathPara")
+    omml_count = len(omml_nodes)
+    omml_para_count = len(omml_para_nodes)
     drawings = len(doc.element.body.findall(".//" + qn("w:drawing")))
-    assert omml_count >= 25, f"OMML 節點數不足：{omml_count}"
-    assert omml_para_count == 10, f"Display OMMLPara 數預期 10，實得 {omml_para_count}"
+    assert omml_count >= 35, f"OMML 節點數不足：{omml_count}"
+    assert omml_para_count == 14, f"Display OMMLPara 數預期 14，實得 {omml_para_count}"
     assert drawings == 4, f"圖片數預期 4，實得 {drawings}"
+    for om in omml_nodes:
+        xml = etree.tostring(om, encoding="unicode")
+        assert not re.search(r"<m:e\s*/>|<m:e></m:e>", xml), f"DOCX 含空白 <m:e/> 佔位框：{xml[:160]}"
+        assert not re.search(r"<m:t\s*/>|<m:t></m:t>", xml), f"DOCX 含空白 <m:t/> 節點：{xml[:160]}"
+        for nary in om.findall(f".//{{{M_NS}}}nary"):
+            sup = nary.find(f"{{{M_NS}}}sup")
+            sh = nary.find(f"{{{M_NS}}}naryPr/{{{M_NS}}}supHide")
+            if sup is not None and len(sup) == 0:
+                assert sh is not None and sh.get(qn("m:val")) == "1", "級數空白上界缺少 supHide=1"
+    for omp in omml_para_nodes:
+        txt = "".join(omp.itertext())
+        assert len(txt) <= 58, f"Display 公式過長（{len(txt)} 字元，可能超出邊界）：{txt!r}"
 
     md_txt = OUT_MD.read_text(encoding="utf-8")
     assert "```text" not in md_txt, "Markdown 不應再含 ```text 偽算式區塊"
@@ -1027,7 +1072,7 @@ def verify_rendered_math() -> dict[str, int]:
         for bold_m in re.finditer(r"\*\*([^*\n]+)\*\*", ln):
             assert "$" not in bold_m.group(1), f"Markdown 仍有包進粗體的 $: {bold_m.group(0)!r}"
     disp_exprs = re.findall(r"\$\$\n([\s\S]*?)\n\$\$", no_code)
-    assert len(disp_exprs) == 10, f"Markdown Display 公式預期 10 組，實得 {len(disp_exprs)}"
+    assert len(disp_exprs) == 14, f"Markdown Display 公式預期 14 組，實得 {len(disp_exprs)}"
     no_disp = re.sub(r"\$\$\n[\s\S]*?\n\$\$", "", no_code)
     inline_exprs = re.findall(r"\$([^$\n]+)\$", no_disp)
     rem = re.sub(r"\$[^$\n]+\$", "", no_disp)

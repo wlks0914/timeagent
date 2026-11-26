@@ -95,18 +95,18 @@ Autonomous Large Language Model (LLM) calendar assistants routinely exhibit temp
 系統將重排規劃視窗（預設 `horizon_days = 3` 或專案範圍 `horizon_days`）離散化為分鐘制整數規劃軸 $[H_{\mathrm{start}}, H_{\mathrm{end}}]$，日常作息可行區間為每日 `[day_start_hour, day_end_hour]`（預設 `08:00` 至 `22:00`，可依生理作息設定調整）。每個既有個人行事曆事件 $e_i \in \mathcal{E}$ 與每個專案 WBS 子任務 $j \in \mathcal{T}$ 皆於 CP-SAT 模型中建模為整數起迄區間：
 
 $$
-p_i \in \{0, 1\}, \quad I_i = \mathrm{OptionalInterval}(s_i, d_i, e_i, p_i), \quad \Delta_i = \lvert s_i - s_i^{(0)} \rvert \tag{1}
+p_i \in \{0, 1\}, \quad I_i = [s_i,\; s_i + d_i], \quad \Delta_i = \left| s_i - s_i^{(0)} \right| \tag{1}
 $$
 
 $$
-\forall e_k \in \mathcal{E}_{\mathrm{lock}}:\; I_k = \mathrm{FixedInterval}\!\left(s_k^{(0)},\; d_k\right), \quad (s_k, e_k) = \left(s_k^{(0)}, e_k^{(0)}\right) \tag{2}
+\forall e_k \in \mathcal{E}_{\mathrm{lock}}:\; (s_k, e_k) = \left(s_k^{(0)},\; s_k^{(0)} + d_k\right) \tag{2}
 $$
 
 $$
-d_j^{\mathrm{cal}} = \mathrm{clip}(\mu_{\mathrm{cat}}, 0.5, 2.0) \cdot d_j^{\mathrm{est}} + b_{\mathrm{health}}, \quad q_j \in \{0, 1\} \tag{3}
+d_j^{\mathrm{cal}} = \mathrm{clip}(\mu_{\mathrm{cat}}, 0.5, 2.0) \cdot d_j^{\mathrm{est}} + b_{\mathrm{health}}, \; q_j \in \{0, 1\} \tag{3}
 $$
 
-式 (1) 為可移動個人行程 $e_i \in \mathcal{E}_{\mathrm{move}}$ 之可選區間、存在布林變數 $p_i$（受零刪除守門強制 $p_i = 1$）與原時段位移量 $\Delta_i$；式 (2) 將所有已釘選或已開始事件 $e_k \in \mathcal{E}_{\mathrm{lock}}$（`pinned = True` 或 `start_at <= now`）鎖死為不可移動區間；式 (3) 透過 `habits.py` 有界慣性倍率 $\mu_{\mathrm{cat}}$ 與健康恢復緩衝 $b_{\mathrm{health}}$ 校準各 WBS 子任務 $j \in \mathcal{T}$ 工時並建立排入變數 $q_j$。
+式 (1) 為可移動個人行程 $e_i \in \mathcal{E}_{\mathrm{move}}$ 之存在布林變數 $p_i$（受零刪除守門強制 $p_i = 1$）、對應時間區間 $I_i = \mathrm{OptionalInterval}(s_i, d_i, e_i, p_i)$ 與原時段位移量 $\Delta_i$；式 (2) 將所有已釘選或已開始事件 $e_k \in \mathcal{E}_{\mathrm{lock}}$（`pinned = True` 或 `start_at <= now`）鎖死為不可移動區間；式 (3) 透過 `habits.py` 有界慣性倍率 $\mu_{\mathrm{cat}}$ 與健康恢復緩衝 $b_{\mathrm{health}}$ 校準各 WBS 子任務 $j \in \mathcal{T}$ 工時並建立排入變數 $q_j$。
 
 ### B. 五大核心硬約束群組（Provable Hard Constraints）
 
@@ -118,41 +118,57 @@ $$
 
 ### C. 層級化多目標整數效用函數（Multi-Scale Integer Objective Function, `obj_scale = 15`）
 
-為避免浮點數誤差並徹底貫徹「先保已有承諾與硬結構 → 再搶高價值與高關鍵路徑任務 → 再對齊精力曲線與早期完成 → 最後抑制多餘位移（Schedule Nervousness）」的詞典序（Lexicographic）優先層級，`pm_planner.py` 將全目標函數設計為精密調校的純整數線性加權總和（基底縮放係數 `obj_scale = 15`）：
+為避免浮點數誤差並徹底貫徹「先保已有承諾與硬結構 → 再搶高價值與高關鍵路徑任務 → 再對齊精力曲線與早期完成 → 最後抑制多餘位移（Schedule Nervousness）」的詞典序（Lexicographic）優先層級，`pm_planner.py` 將全目標函數設計為精密調校的純整數線性加權總和（令整數縮放常數 $\alpha = 15$，即程式中的 `obj_scale = 15`）：
 
 $$
-\max \; Z = Z_{\mathrm{personal}} + Z_{\mathrm{project}} + Z_{\mathrm{deadline}} + Z_{\mathrm{energy}} + Z_{\mathrm{stability}} \tag{4}
-$$
-
-$$
-Z_{\mathrm{personal}} = \sum_{i \in \mathcal{E}_{\mathrm{move}}} \left( 100{,}000 \times 15 \cdot p_i - 20 \times 15 \cdot \lvert s_i - s_i^{(0)} \rvert \right) \tag{5}
+\max\; Z = Z_{\mathrm{personal}} + Z_{\mathrm{project}} + Z_{\mathrm{deadline}} + Z_{\mathrm{energy}} + Z_{\mathrm{stability}} \tag{4}
 $$
 
 $$
-Z_{\mathrm{project}} = \sum_{j \in \mathcal{T}} \left[ w_{\mathrm{p}}(j) \cdot q_j - \left(2 + \mathbb{I}[\mathrm{succ}(j) > 0]\right) \cdot s_j \right] \tag{6}
+Z_{\mathrm{personal}} = \sum_{i \in \mathcal{E}_{\mathrm{move}}} \left( 100{,}000 \alpha \, p_i - 20 \alpha \left| s_i - s_i^{(0)} \right| \right) \tag{5}
 $$
 
 $$
-w_{\mathrm{p}}(j) = \left( 40{,}000 \cdot \mathrm{prio}_j + \min(4{,}000,\; 10 \cdot W_{\mathrm{pos}}(j)) + \max\!\left(0,\; \min\!\left(2{,}000,\; \left\lfloor \frac{H_{\mathrm{end}} - \max(0, TF_j)}{4} \right\rfloor \right)\right) \right) \times 15 \tag{7}
+Z_{\mathrm{project}} = \sum_{j \in \mathcal{T}} \left[ w_{\mathrm{p}}(j) \cdot q_j - \left(2 + \mathbb{I}[\mathrm{succ}(j) > 0]\right) s_j \right] \tag{6}
 $$
 
 $$
-Z_{\mathrm{deadline}} = \sum_{j \in \mathcal{T}_{\mathrm{ddl}}} \left[ \left(15{,}000 \cdot \mathrm{prio}_j + \min(2{,}000,\; 5 \cdot W_{\mathrm{pos}}(j))\right) \times 15 \cdot o_j - 25 \times 15 \cdot L_j \right] \tag{8}
+w_{\mathrm{p}}(j) = \alpha \left( 40{,}000 \, \mathrm{prio}_j + \min(4{,}000,\; 10 W_{\mathrm{pos}}(j)) + U_j \right) \tag{7}
 $$
 
 $$
-Z_{\mathrm{energy}} + Z_{\mathrm{stability}} = - \sum_{j \in \mathcal{T}} w_{\mathrm{lvl}}(j) \cdot \left(4 - E_{\mathrm{avg}, j}\right) + \sum_{j \in \mathcal{T}} \left( -15 \times 15 \cdot \lvert s_j - s_j^{(0)} \rvert + 300 \times 15 \cdot \mathbb{I}[s_j = s_j^{(0)}] \right) \tag{9}
+U_j = \max\!\left(0,\; \min\!\left(2{,}000,\; \left\lfloor \frac{H_{\mathrm{end}} - \max(0, TF_j)}{4} \right\rfloor \right)\right) \tag{8}
 $$
 
-上述諸式中，式 (5) 保證既有個人行程絕對不被擠掉且位移最小；式 (6)–(7) 以專案優先度 $\mathrm{prio}_j$、位置權重 $W_{\mathrm{pos}}(j)$ 與負總浮時緊迫度加權 $w_{\mathrm{p}}(j)$ 決定任務排入順序，且具下游扇出 $\mathrm{succ}(j) > 0$ 的關鍵前置任務享有 $1.5$ 倍（$3$ vs. $2$）早排線性誘因以抑制阻塞；式 (8) 對具截止期限任務 $\mathcal{T}_{\mathrm{ddl}}$ 結合準時指標 $o_j \in \{0, 1\}$ 與連續遲交分鐘數 $L_j = \max(0, e_j - \mathrm{ddl}_j)$；式 (9) 則以任務精力等級懲罰權重 $w_{\mathrm{lvl}} \in \{300, 100, 200\} \times 15$（對應高／中／低精力需求）結合兩階段重排 `resolve_project` 啟用的原位保留獎勵 $\mathbb{I}[s_j = s_j^{(0)}]$，落實 R-MALS [17] 與 AIITA 2026 [15] 之抗抖動凍結機制。
+$$
+Z_{\mathrm{deadline}} = \sum_{j \in \mathcal{T}_{\mathrm{ddl}}} \left( w_{\mathrm{ot}}(j) \cdot o_j - 25 \alpha \, L_j \right) \tag{9}
+$$
+
+$$
+w_{\mathrm{ot}}(j) = \alpha \left( 15{,}000 \, \mathrm{prio}_j + \min(2{,}000,\; 5 W_{\mathrm{pos}}(j)) \right) \tag{10}
+$$
+
+$$
+Z_{\mathrm{energy}} = - \sum_{j \in \mathcal{T}} w_{\mathrm{lvl}}(j) \cdot \left(4 - E_{\mathrm{avg}, j}\right) \tag{11}
+$$
+
+$$
+Z_{\mathrm{stability}} = \sum_{j \in \mathcal{T}} \alpha \left( -15 \left| s_j - s_j^{(0)} \right| + 300 \, \mathbb{I}\!\left[s_j = s_j^{(0)}\right] \right) \tag{12}
+$$
+
+上述諸式中，令 $\alpha = 15$（`obj_scale = 15`）：式 (5) 保證既有個人行程絕對不被擠掉且位移最小；式 (6)–(8) 以專案優先度 $\mathrm{prio}_j$、位置權重 $W_{\mathrm{pos}}(j)$ 與總浮時緊迫度獎勵 $U_j$ 構成基礎權重 $w_{\mathrm{p}}(j)$，且具下游扇出 $\mathrm{succ}(j) > 0$ 的關鍵前置任務享有 $1.5$ 倍（$3$ vs. $2$）早排線性誘因以抑制阻塞；式 (9)–(10) 對具截止期限任務 $\mathcal{T}_{\mathrm{ddl}}$ 結合準時指標 $o_j \in \{0, 1\}$、準時加權係數 $w_{\mathrm{ot}}(j)$ 與連續遲交分鐘數 $L_j = \max(0, e_j - \mathrm{ddl}_j)$；式 (11)–(12) 則以任務精力等級懲罰權重 $w_{\mathrm{lvl}} \in \{300, 100, 200\}\alpha$（對應高／中／低精力需求）結合兩階段重排 `resolve_project` 啟用的原位保留獎勵 $\mathbb{I}[s_j = s_j^{(0)}]$，落實 R-MALS [17] 與 AIITA 2026 [15] 之抗抖動凍結機制。
 
 ### D. CPM 關鍵路徑預檢、搜尋空間剪枝與 DARC 瓶頸因素診斷
 
 $$
-ES_j = \max_{u \in \mathrm{pred}(j)} EF_u, \quad EF_j = ES_j + d_j^{\mathrm{cal}}, \quad LF_j = \min_{v \in \mathrm{succ}(j)} LS_v, \quad TF_j = LS_j - ES_j \tag{10}
+ES_j = \max_{u \in \mathrm{pred}(j)} EF_u, \quad EF_j = ES_j + d_j^{\mathrm{cal}} \tag{13}
 $$
 
-在進入 CP-SAT 求解之前，`compute_cpm_metrics()` 依式 (10) 根據當前 `now_min`、專案工作視窗與 DAG 邊先對任務執行一次確定性正／反向拓撲掃描，求得最早開始／完成時間 $(ES_j, EF_j)$、最晚開始／完成時間 $(LS_j, LF_j)$、總浮時 $TF_j$，以及含自身工時與所有遞移下游工時的 **Positional Weight**（$W_{\mathrm{pos}}(j)$）。對單人專案視窗，CPM 進一步提供精準起訖剪枝界線以縮減變數域大小（使 24 情境 p95 延遲由 `run_01` 的 `1,677 ms` 驟降至 `run_04` 的 `80 ms`！）。當檢出負浮時或剩餘連續空檔不足以塞入高相依鏈時，`_window_free_stats()` 與 `_collect_cascade_alerts()` 會將下列精確數學事實打包進 `bottleneck_factors` 與 `downstream_impacted` 回傳給宿主 LLM 作 DARC 接地解釋：`calibrated_required_minutes`（習慣倍率校正後總工時）、`recovery_break_minutes`（疲勞恢復間隔）、`effective_span_minutes`、`fixed_blocked_minutes`、`available_free_minutes`、`max_contiguous_free_minutes`（最大連續空檔）、`chain_required_minutes` 與 `slack_deficit_min`。
+$$
+LF_j = \min_{v \in \mathrm{succ}(j)} LS_v, \quad LS_j = LF_j - d_j^{\mathrm{cal}}, \quad TF_j = LS_j - ES_j \tag{14}
+$$
+
+在進入 CP-SAT 求解之前，`compute_cpm_metrics()` 依式 (13)–(14) 根據當前 `now_min`、專案工作視窗與 DAG 邊先對任務執行一次確定性正／反向拓撲掃描，求得最早開始／完成時間 $(ES_j, EF_j)$、最晚開始／完成時間 $(LS_j, LF_j)$、總浮時 $TF_j$，以及含自身工時與所有遞移下游工時的 **Positional Weight**（$W_{\mathrm{pos}}(j)$）。對單人專案視窗，CPM 進一步提供精準起訖剪枝界線以縮減變數域大小（使 24 情境 p95 延遲由 `run_01` 的 `1,677 ms` 驟降至 `run_04` 的 `80 ms`！）。當檢出負浮時或剩餘連續空檔不足以塞入高相依鏈時，`_window_free_stats()` 與 `_collect_cascade_alerts()` 會將下列精確數學事實打包進 `bottleneck_factors` 與 `downstream_impacted` 回傳給宿主 LLM 作 DARC 接地解釋：`calibrated_required_minutes`（習慣倍率校正後總工時）、`recovery_break_minutes`（疲勞恢復間隔）、`effective_span_minutes`、`fixed_blocked_minutes`、`available_free_minutes`、`max_contiguous_free_minutes`（最大連續空檔）、`chain_required_minutes` 與 `slack_deficit_min`。
 
 ### E. 位元重現決定性參數、動態擴展切換、情境同步與隱私保護
 
