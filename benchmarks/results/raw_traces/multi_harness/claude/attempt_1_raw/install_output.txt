@@ -1,0 +1,10 @@
+=== Claude Code ===
+0) 已自動同步 Skills（habit-memory-curator, pm-partner-wbs, time-assistant-pipeline）至 /tmp/ta_harness_claude/claude_home/skills
+   已冪等更新規則至 /tmp/ta_harness_claude/claude_home/CLAUDE.md
+1) 註冊本機 stdio MCP Server：
+claude mcp add timeagent -- uv --directory /Users/wlk0615/timeagent/backend run timeagent-mcp
+# 若 GUI 或子程序找不到 uv，請改用絕對路徑：
+# claude mcp add timeagent -- /Users/wlk0615/.local/bin/uv --directory /Users/wlk0615/timeagent/backend run timeagent-mcp
+2) 安裝 Portable Skills 至 ~/.claude/skills/：
+mkdir -p ~/.claude/skills && cp -R /Users/wlk0615/timeagent/skills/* ~/.claude/skills/
+

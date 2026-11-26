@@ -1,0 +1,77 @@
+{
+  "exists": true,
+  "counts": {
+    "category": 5,
+    "event": 0,
+    "event_meta": 0,
+    "ingest_job": 1,
+    "project": 0,
+    "project_task": 0,
+    "project_task_dep": 0,
+    "snapshot": 0,
+    "memory_entry": 0
+  },
+  "tables": {
+    "category": [
+      {
+        "id": 1,
+        "name": "工作",
+        "color": "#2E6DB4",
+        "pinned": 0,
+        "allow_reschedule": 1,
+        "created_at": "2026-11-26T09:35:52+00:00"
+      },
+      {
+        "id": 2,
+        "name": "學習與專案",
+        "color": "#6B4E9B",
+        "pinned": 0,
+        "allow_reschedule": 1,
+        "created_at": "2026-11-26T09:35:52+00:00"
+      },
+      {
+        "id": 3,
+        "name": "個人與生活",
+        "color": "#1D7F6E",
+        "pinned": 0,
+        "allow_reschedule": 1,
+        "created_at": "2026-11-26T09:35:52+00:00"
+      },
+      {
+        "id": 4,
+        "name": "固定課表與會議",
+        "color": "#C44536",
+        "pinned": 1,
+        "allow_reschedule": 0,
+        "created_at": "2026-11-26T09:35:52+00:00"
+      },
+      {
+        "id": 5,
+        "name": "醫療與重要事項",
+        "color": "#B85D19",
+        "pinned": 1,
+        "allow_reschedule": 0,
+        "created_at": "2026-11-26T09:35:52+00:00"
+      }
+    ],
+    "event": [],
+    "event_meta": [],
+    "ingest_job": [
+      {
+        "id": 1,
+        "input_kind": "text",
+        "model_id": null,
+        "status": "needs_info",
+        "result_json": "[{\"title\": \"跟指導教授討論論文\", \"date\": \"2026-11-27\", \"start_time\": \"14:00\", \"end_time\": null, \"location\": \"資工系館\", \"category_guess\": \"學習與專案\", \"confidence\": 1.0, \"pinned\": false, \"energy_level\": \"medium\"}]",
+        "question": "「跟指導教授討論論文」幾點結束？",
+        "latency_ms": 0,
+        "created_at": "2026-11-26T09:36:56+00:00"
+      }
+    ],
+    "project": [],
+    "project_task": [],
+    "project_task_dep": [],
+    "snapshot": [],
+    "memory_entry": []
+  }
+}

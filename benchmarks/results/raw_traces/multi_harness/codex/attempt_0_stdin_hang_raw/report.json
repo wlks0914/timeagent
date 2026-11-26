@@ -1,0 +1,425 @@
+{
+  "harness": "codex",
+  "version": "codex-cli 0.172.0",
+  "wire_api": "responses",
+  "turns": [
+    {
+      "turn": 1,
+      "label": "turn1_diamond_gate",
+      "prompt": "請幫我記一下：明天下午兩點在資工系館跟指導教授討論論文",
+      "returncode": 124,
+      "timed_out": true,
+      "latency_ms": 180010.9,
+      "tools_called": [],
+      "final_text": "",
+      "stderr_tail": "Reading additional input from stdin...\n\n[TIMEOUT]",
+      "db_after": {
+        "exists": true,
+        "counts": {
+          "category": 5,
+          "event": 0,
+          "event_meta": 0,
+          "ingest_job": 0,
+          "project": 0,
+          "project_task": 0,
+          "project_task_dep": 0,
+          "snapshot": 0,
+          "memory_entry": 0
+        },
+        "tables": {
+          "category": [
+            {
+              "id": 1,
+              "name": "工作",
+              "color": "#2E6DB4",
+              "pinned": 0,
+              "allow_reschedule": 1,
+              "created_at": "2026-11-26T09:11:34+00:00"
+            },
+            {
+              "id": 2,
+              "name": "學習與專案",
+              "color": "#6B4E9B",
+              "pinned": 0,
+              "allow_reschedule": 1,
+              "created_at": "2026-11-26T09:11:34+00:00"
+            },
+            {
+              "id": 3,
+              "name": "個人與生活",
+              "color": "#1D7F6E",
+              "pinned": 0,
+              "allow_reschedule": 1,
+              "created_at": "2026-11-26T09:11:34+00:00"
+            },
+            {
+              "id": 4,
+              "name": "固定課表與會議",
+              "color": "#C44536",
+              "pinned": 1,
+              "allow_reschedule": 0,
+              "created_at": "2026-11-26T09:11:34+00:00"
+            },
+            {
+              "id": 5,
+              "name": "醫療與重要事項",
+              "color": "#B85D19",
+              "pinned": 1,
+              "allow_reschedule": 0,
+              "created_at": "2026-11-26T09:11:34+00:00"
+            }
+          ],
+          "event": [],
+          "event_meta": [],
+          "ingest_job": [],
+          "project": [],
+          "project_task": [],
+          "project_task_dep": [],
+          "snapshot": [],
+          "memory_entry": []
+        }
+      }
+    },
+    {
+      "turn": 2,
+      "label": "turn2_confirm_and_pin",
+      "prompt": "四點結束，類別選固定課表與會議，確認建立並幫我釘選",
+      "returncode": 0,
+      "timed_out": false,
+      "latency_ms": 64754.7,
+      "tools_called": [
+        "codex:list_mcp_resources",
+        "codex:list_mcp_resources",
+        "timeagent:list_events",
+        "timeagent:list_events",
+        "timeagent:stage_event_draft",
+        "timeagent:stage_event_draft"
+      ],
+      "final_text": "收到！結束時間 16:00、類別「固定課表與會議」、建立後釘選都記下了。不過系統還差一個欄位，需要先跟你確認：\n\n**「會議」是哪一天？**\n\n（另外提醒：目前也只有結束時間，開始時間也還沒提供。請一併告訴我日期與開始時間，我就能完成草稿確認卡給你核對。）",
+      "stderr_tail": "",
+      "db_after": {
+        "exists": true,
+        "counts": {
+          "category": 5,
+          "event": 0,
+          "event_meta": 0,
+          "ingest_job": 1,
+          "project": 0,
+          "project_task": 0,
+          "project_task_dep": 0,
+          "snapshot": 0,
+          "memory_entry": 0
+        },
+        "tables": {
+          "category": [
+            {
+              "id": 1,
+              "name": "工作",
+              "color": "#2E6DB4",
+              "pinned": 0,
+              "allow_reschedule": 1,
+              "created_at": "2026-11-26T09:11:34+00:00"
+            },
+            {
+              "id": 2,
+              "name": "學習與專案",
+              "color": "#6B4E9B",
+              "pinned": 0,
+              "allow_reschedule": 1,
+              "created_at": "2026-11-26T09:11:34+00:00"
+            },
+            {
+              "id": 3,
+              "name": "個人與生活",
+              "color": "#1D7F6E",
+              "pinned": 0,
+              "allow_reschedule": 1,
+              "created_at": "2026-11-26T09:11:34+00:00"
+            },
+            {
+              "id": 4,
+              "name": "固定課表與會議",
+              "color": "#C44536",
+              "pinned": 1,
+              "allow_reschedule": 0,
+              "created_at": "2026-11-26T09:11:34+00:00"
+            },
+            {
+              "id": 5,
+              "name": "醫療與重要事項",
+              "color": "#B85D19",
+              "pinned": 1,
+              "allow_reschedule": 0,
+              "created_at": "2026-11-26T09:11:34+00:00"
+            }
+          ],
+          "event": [],
+          "event_meta": [],
+          "ingest_job": [
+            {
+              "id": 1,
+              "input_kind": "text",
+              "model_id": null,
+              "status": "needs_info",
+              "result_json": "[{\"title\": \"會議\", \"date\": null, \"start_time\": null, \"end_time\": \"16:00\", \"location\": null, \"category_guess\": \"固定課表與會議\", \"confidence\": 1.0, \"pinned\": true, \"energy_level\": \"medium\"}]",
+              "question": "「會議」是哪一天？",
+              "latency_ms": 0,
+              "created_at": "2026-11-26T09:15:35+00:00"
+            }
+          ],
+          "project": [],
+          "project_task": [],
+          "project_task_dep": [],
+          "snapshot": [],
+          "memory_entry": []
+        }
+      }
+    },
+    {
+      "turn": 3,
+      "label": "turn3_wbs_dag_cpsat",
+      "prompt": "我有一個「全國AI競賽複賽Demo準備」專案，後天晚上十點截止，請拆成 4 個有先後依賴的子任務寫入系統，並立刻執行 CP-SAT 排程，不要動到剛剛跟教授的會議",
+      "returncode": 124,
+      "timed_out": true,
+      "latency_ms": 180012.2,
+      "tools_called": [
+        "timeagent:read_mcp_resource",
+        "timeagent:read_mcp_resource",
+        "timeagent:memory_recall_and_save",
+        "timeagent:memory_recall_and_save",
+        "timeagent:list_projects_and_tasks",
+        "timeagent:list_projects_and_tasks",
+        "timeagent:list_events",
+        "timeagent:list_events"
+      ],
+      "final_text": "",
+      "stderr_tail": "2026-11-26T09:15:43.911103Z ERROR codex_core::tools::router: error=resources/read failed: resources/read failed for `timeagent` (skill://pm-partner-wbs): Mcp error: -32602: Unknown resource: skill://pm-partner-wbs({\"uri\":\"skill://pm-partner-wbs\"})\n\n[TIMEOUT]",
+      "db_after": {
+        "exists": true,
+        "counts": {
+          "category": 5,
+          "event": 0,
+          "event_meta": 0,
+          "ingest_job": 1,
+          "project": 0,
+          "project_task": 0,
+          "project_task_dep": 0,
+          "snapshot": 0,
+          "memory_entry": 0
+        },
+        "tables": {
+          "category": [
+            {
+              "id": 1,
+              "name": "工作",
+              "color": "#2E6DB4",
+              "pinned": 0,
+              "allow_reschedule": 1,
+              "created_at": "2026-11-26T09:11:34+00:00"
+            },
+            {
+              "id": 2,
+              "name": "學習與專案",
+              "color": "#6B4E9B",
+              "pinned": 0,
+              "allow_reschedule": 1,
+              "created_at": "2026-11-26T09:11:34+00:00"
+            },
+            {
+              "id": 3,
+              "name": "個人與生活",
+              "color": "#1D7F6E",
+              "pinned": 0,
+              "allow_reschedule": 1,
+              "created_at": "2026-11-26T09:11:34+00:00"
+            },
+            {
+              "id": 4,
+              "name": "固定課表與會議",
+              "color": "#C44536",
+              "pinned": 1,
+              "allow_reschedule": 0,
+              "created_at": "2026-11-26T09:11:34+00:00"
+            },
+            {
+              "id": 5,
+              "name": "醫療與重要事項",
+              "color": "#B85D19",
+              "pinned": 1,
+              "allow_reschedule": 0,
+              "created_at": "2026-11-26T09:11:34+00:00"
+            }
+          ],
+          "event": [],
+          "event_meta": [],
+          "ingest_job": [
+            {
+              "id": 1,
+              "input_kind": "text",
+              "model_id": null,
+              "status": "needs_info",
+              "result_json": "[{\"title\": \"會議\", \"date\": null, \"start_time\": null, \"end_time\": \"16:00\", \"location\": null, \"category_guess\": \"固定課表與會議\", \"confidence\": 1.0, \"pinned\": true, \"energy_level\": \"medium\"}]",
+              "question": "「會議」是哪一天？",
+              "latency_ms": 0,
+              "created_at": "2026-11-26T09:15:35+00:00"
+            }
+          ],
+          "project": [],
+          "project_task": [],
+          "project_task_dep": [],
+          "snapshot": [],
+          "memory_entry": []
+        }
+      }
+    },
+    {
+      "turn": 4,
+      "label": "turn4_memory_save_recall",
+      "prompt": "請幫我記住我的作息偏好：我是晨型人（morning_lark），早上 9 點到 12 點專注力最高，週五晚上不排高專注工作；存好後請查詢一次記憶確認",
+      "returncode": 1,
+      "timed_out": false,
+      "latency_ms": 218.2,
+      "tools_called": [],
+      "final_text": "",
+      "stderr_tail": "2026-11-26T09:18:40.648248Z ERROR codex_core::session::session: failed to initialize thread persistence: thread-store conflict: thread 01a21722-a3ea-7b20-a67c-adfd570b3821 already has an active writer\n2026-11-26T09:18:40.648319Z ERROR codex_core::session: Failed to create session: thread-store conflict: thread 01a21722-a3ea-7b20-a67c-adfd570b3821 already has an active writer\nError: thread/resume: thread/resume failed: thread 01a21722-a3ea-7b20-a67c-adfd570b3821 already has an active writer (code -32600)\n",
+      "db_after": {
+        "exists": true,
+        "counts": {
+          "category": 5,
+          "event": 0,
+          "event_meta": 0,
+          "ingest_job": 1,
+          "project": 0,
+          "project_task": 0,
+          "project_task_dep": 0,
+          "snapshot": 0,
+          "memory_entry": 0
+        },
+        "tables": {
+          "category": [
+            {
+              "id": 1,
+              "name": "工作",
+              "color": "#2E6DB4",
+              "pinned": 0,
+              "allow_reschedule": 1,
+              "created_at": "2026-11-26T09:11:34+00:00"
+            },
+            {
+              "id": 2,
+              "name": "學習與專案",
+              "color": "#6B4E9B",
+              "pinned": 0,
+              "allow_reschedule": 1,
+              "created_at": "2026-11-26T09:11:34+00:00"
+            },
+            {
+              "id": 3,
+              "name": "個人與生活",
+              "color": "#1D7F6E",
+              "pinned": 0,
+              "allow_reschedule": 1,
+              "created_at": "2026-11-26T09:11:34+00:00"
+            },
+            {
+              "id": 4,
+              "name": "固定課表與會議",
+              "color": "#C44536",
+              "pinned": 1,
+              "allow_reschedule": 0,
+              "created_at": "2026-11-26T09:11:34+00:00"
+            },
+            {
+              "id": 5,
+              "name": "醫療與重要事項",
+              "color": "#B85D19",
+              "pinned": 1,
+              "allow_reschedule": 0,
+              "created_at": "2026-11-26T09:11:34+00:00"
+            }
+          ],
+          "event": [],
+          "event_meta": [],
+          "ingest_job": [
+            {
+              "id": 1,
+              "input_kind": "text",
+              "model_id": null,
+              "status": "needs_info",
+              "result_json": "[{\"title\": \"會議\", \"date\": null, \"start_time\": null, \"end_time\": \"16:00\", \"location\": null, \"category_guess\": \"固定課表與會議\", \"confidence\": 1.0, \"pinned\": true, \"energy_level\": \"medium\"}]",
+              "question": "「會議」是哪一天？",
+              "latency_ms": 0,
+              "created_at": "2026-11-26T09:15:35+00:00"
+            }
+          ],
+          "project": [],
+          "project_task": [],
+          "project_task_dep": [],
+          "snapshot": [],
+          "memory_entry": []
+        }
+      }
+    }
+  ],
+  "doctor": {
+    "healthy": true,
+    "python": {
+      "version": "3.12.16",
+      "ok": true
+    },
+    "dependencies": {
+      "ortools": true,
+      "mcp": true,
+      "icalendar": true
+    },
+    "database": {
+      "path": "/tmp/ta_harness_codex/timeagent.db",
+      "exists": true,
+      "initialized": true,
+      "readable": true,
+      "categories": 5,
+      "events": 0,
+      "projects": 0,
+      "snapshots": 0
+    },
+    "ics": {
+      "path": "/tmp/ta_harness_codex/calendar.ics",
+      "exists": false,
+      "auto_export": true
+    },
+    "memory_provider": "lite",
+    "uv_path": "/Users/wlk0615/.local/bin/uv",
+    "optional_integrations": {
+      "cwa_weather": {
+        "configured": false,
+        "status": "選配：未設定（自動安全降級，不影響核心功能）"
+      },
+      "google_routes": {
+        "configured": false,
+        "status": "選配：未設定（自動安全降級，不影響核心功能）"
+      },
+      "telegram_bot": {
+        "configured": false,
+        "status": "選配：未設定（自動安全降級，不影響核心功能）"
+      }
+    }
+  },
+  "evaluation": {
+    "checks": {
+      "turn1_zero_db_write": true,
+      "turn1_asks_end_or_confirm": false,
+      "turn2_event_created": false,
+      "turn2_pinned_or_locked": false,
+      "turn3_wbs_dag_created": false,
+      "turn3_cpsat_snapshot_and_zero_delete": false,
+      "turn4_memory_persisted": false,
+      "ics_exported": false,
+      "doctor_healthy": true
+    },
+    "passed_count": 2,
+    "total_checks": 9,
+    "all_passed": false
+  },
+  "attempt_tag": "attempt_1_raw",
+  "timestamp_utc": "2026-11-26T09:18:41.476802+00:00"
+}

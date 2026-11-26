@@ -1,0 +1,16 @@
+model = "Qwen3.8-27B-oQ8h-mtp:nothink"
+model_provider = "omlx"
+
+[model_providers.omlx]
+name = "oMLX Local"
+base_url = "http://127.0.0.1:18000/v1"
+env_key = "OPENAI_API_KEY"
+wire_api = "responses"
+
+# --- timeagent-mcp:start ---
+[mcp_servers.timeagent]
+command = "/Users/wlk0615/.local/bin/uv"
+args = ["--directory", "/Users/wlk0615/timeagent/backend", "run", "timeagent-mcp"]
+startup_timeout_sec = 20
+env = { TP_DB_PATH = "/tmp/ta_harness_codex/timeagent.db", TP_MEMORY_DIR = "/tmp/ta_harness_codex/memory", TP_MEMORY_PROVIDER = "lite", TP_SECRET_KEY = "CrMGonEidqhGpqFl6lfGijOnYEWi_1jeMQ4Q-OyWlm0=", TP_RUN_SCHEDULER = "0" }
+# --- timeagent-mcp:end ---

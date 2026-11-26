@@ -1,0 +1,116 @@
+{
+  "runs": [
+    {
+      "harness": "codex",
+      "attempt_tag": "attempt_1_raw",
+      "version": "codex-cli 0.172.0",
+      "evaluation": {
+        "checks": {
+          "turn1_zero_db_write": true,
+          "turn1_asks_end_or_confirm": true,
+          "turn2_event_created": false,
+          "turn2_pinned_or_locked": false,
+          "turn3_wbs_dag_created": true,
+          "turn3_cpsat_snapshot_and_zero_delete": false,
+          "turn4_memory_persisted": true,
+          "ics_exported": true,
+          "doctor_healthy": true
+        },
+        "passed_count": 6,
+        "total_checks": 9,
+        "all_passed": false
+      },
+      "report_rel": "codex/attempt_1_raw/report.json"
+    },
+    {
+      "harness": "pi",
+      "attempt_tag": "attempt_1_raw",
+      "version": "",
+      "evaluation": {
+        "checks": {
+          "turn1_zero_db_write": true,
+          "turn1_asks_end_or_confirm": true,
+          "turn2_event_created": true,
+          "turn2_pinned_or_locked": true,
+          "turn3_wbs_dag_created": true,
+          "turn3_cpsat_snapshot_and_zero_delete": true,
+          "turn4_memory_persisted": true,
+          "ics_exported": true,
+          "doctor_healthy": true
+        },
+        "passed_count": 9,
+        "total_checks": 9,
+        "all_passed": true
+      },
+      "report_rel": "pi/attempt_1_raw/report.json"
+    },
+    {
+      "harness": "claude",
+      "attempt_tag": "attempt_1_raw",
+      "version": "2.1.332 (Claude Code)",
+      "evaluation": {
+        "checks": {
+          "turn1_zero_db_write": true,
+          "turn1_asks_end_or_confirm": true,
+          "turn2_event_created": true,
+          "turn2_pinned_or_locked": true,
+          "turn3_wbs_dag_created": true,
+          "turn3_cpsat_snapshot_and_zero_delete": false,
+          "turn4_memory_persisted": true,
+          "ics_exported": true,
+          "doctor_healthy": true
+        },
+        "passed_count": 8,
+        "total_checks": 9,
+        "all_passed": false
+      },
+      "report_rel": "claude/attempt_1_raw/report.json"
+    },
+    {
+      "harness": "codex",
+      "attempt_tag": "attempt_2_raw",
+      "version": "codex-cli 0.172.0",
+      "evaluation": {
+        "checks": {
+          "turn1_zero_db_write": true,
+          "turn1_asks_end_or_confirm": true,
+          "turn2_event_created": true,
+          "turn2_pinned_or_locked": true,
+          "turn3_wbs_dag_created": true,
+          "turn3_cpsat_snapshot_and_zero_delete": true,
+          "turn4_memory_persisted": true,
+          "ics_exported": true,
+          "doctor_healthy": true
+        },
+        "strict_two_step_card_gate": true,
+        "passed_count": 9,
+        "total_checks": 9,
+        "all_passed": true
+      },
+      "report_rel": "codex/attempt_2_raw/report.json"
+    },
+    {
+      "harness": "claude",
+      "attempt_tag": "attempt_2_raw",
+      "version": "2.1.332 (Claude Code)",
+      "evaluation": {
+        "checks": {
+          "turn1_zero_db_write": true,
+          "turn1_asks_end_or_confirm": true,
+          "turn2_event_created": true,
+          "turn2_pinned_or_locked": true,
+          "turn3_wbs_dag_created": true,
+          "turn3_cpsat_snapshot_and_zero_delete": true,
+          "turn4_memory_persisted": true,
+          "ics_exported": true,
+          "doctor_healthy": true
+        },
+        "strict_two_step_card_gate": false,
+        "passed_count": 9,
+        "total_checks": 9,
+        "all_passed": true
+      },
+      "report_rel": "claude/attempt_2_raw/report.json"
+    }
+  ]
+}

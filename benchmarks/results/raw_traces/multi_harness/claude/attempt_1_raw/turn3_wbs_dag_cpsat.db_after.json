@@ -1,0 +1,188 @@
+{
+  "exists": true,
+  "counts": {
+    "category": 5,
+    "event": 1,
+    "event_meta": 1,
+    "ingest_job": 2,
+    "project": 1,
+    "project_task": 4,
+    "project_task_dep": 3,
+    "snapshot": 0,
+    "memory_entry": 0
+  },
+  "tables": {
+    "category": [
+      {
+        "id": 1,
+        "name": "工作",
+        "color": "#2E6DB4",
+        "pinned": 0,
+        "allow_reschedule": 1,
+        "created_at": "2026-11-26T09:23:33+00:00"
+      },
+      {
+        "id": 2,
+        "name": "學習與專案",
+        "color": "#6B4E9B",
+        "pinned": 0,
+        "allow_reschedule": 1,
+        "created_at": "2026-11-26T09:23:33+00:00"
+      },
+      {
+        "id": 3,
+        "name": "個人與生活",
+        "color": "#1D7F6E",
+        "pinned": 0,
+        "allow_reschedule": 1,
+        "created_at": "2026-11-26T09:23:33+00:00"
+      },
+      {
+        "id": 4,
+        "name": "固定課表與會議",
+        "color": "#C44536",
+        "pinned": 1,
+        "allow_reschedule": 0,
+        "created_at": "2026-11-26T09:23:33+00:00"
+      },
+      {
+        "id": 5,
+        "name": "醫療與重要事項",
+        "color": "#B85D19",
+        "pinned": 1,
+        "allow_reschedule": 0,
+        "created_at": "2026-11-26T09:23:33+00:00"
+      }
+    ],
+    "event": [
+      {
+        "id": 1,
+        "category_id": 4,
+        "source_id": null,
+        "ingest_job_id": 2,
+        "external_uid": null,
+        "title": "跟指導教授討論論文",
+        "location": "資工系館",
+        "start_at": "2026-11-27T06:00:00+00:00",
+        "end_at": "2026-11-27T08:00:00+00:00",
+        "pinned": 1,
+        "status": "active",
+        "updated_at": "2026-11-26T09:26:48+00:00"
+      }
+    ],
+    "event_meta": [
+      {
+        "event_id": 1,
+        "energy_level": "medium",
+        "is_outdoor": 0,
+        "project_task_id": null
+      }
+    ],
+    "ingest_job": [
+      {
+        "id": 1,
+        "input_kind": "text",
+        "model_id": null,
+        "status": "needs_info",
+        "result_json": "[{\"title\": \"跟指導教授討論論文\", \"date\": \"2026-11-27\", \"start_time\": \"14:00\", \"end_time\": null, \"location\": \"資工系館\", \"category_guess\": \"學習與專案\", \"confidence\": 1.0, \"pinned\": false, \"energy_level\": \"medium\"}]",
+        "question": "「跟指導教授討論論文」幾點結束？",
+        "latency_ms": 0,
+        "created_at": "2026-11-26T09:25:20+00:00"
+      },
+      {
+        "id": 2,
+        "input_kind": "text",
+        "model_id": null,
+        "status": "confirmed",
+        "result_json": "[{\"title\": \"跟指導教授討論論文\", \"date\": \"2026-11-27\", \"start_time\": \"14:00\", \"end_time\": \"16:00\", \"location\": \"資工系館\", \"category_guess\": \"固定課表與會議\", \"confidence\": 1.0, \"pinned\": true, \"energy_level\": \"medium\"}]",
+        "question": null,
+        "latency_ms": 0,
+        "created_at": "2026-11-26T09:26:34+00:00"
+      }
+    ],
+    "project": [
+      {
+        "id": 1,
+        "name": "全國AI競賽複賽Demo準備",
+        "description": "為全國AI競賽複賽準備現場 Demo，2026-11-28（週六）晚上十點截止。流程：先定 Demo 劇本與口頭說明腳本 → 串接整合系統並優化效能 → 製作簡報與備援材料 → 完整彩排與最終檢核。注意：11/27（週五）14:00–16:00 已釘選「跟指導教授討論論文」，不可移動。",
+        "deadline_at": "2026-11-28T14:00:00+00:00",
+        "status": "active",
+        "created_at": "2026-11-26T09:30:14+00:00"
+      }
+    ],
+    "project_task": [
+      {
+        "id": 1,
+        "project_id": 1,
+        "title": "定稿 Demo 劇本與口頭說明腳本",
+        "estimated_minutes": 90,
+        "actual_minutes": null,
+        "energy_level": "high",
+        "priority": 5,
+        "depends_on_task_id": null,
+        "deadline_at": null,
+        "status": "todo",
+        "scheduled_event_id": null,
+        "created_at": "2026-11-26T09:30:14+00:00"
+      },
+      {
+        "id": 2,
+        "project_id": 1,
+        "title": "Demo 流程串接整合與效能優化",
+        "estimated_minutes": 180,
+        "actual_minutes": null,
+        "energy_level": "high",
+        "priority": 5,
+        "depends_on_task_id": 1,
+        "deadline_at": null,
+        "status": "todo",
+        "scheduled_event_id": null,
+        "created_at": "2026-11-26T09:30:14+00:00"
+      },
+      {
+        "id": 3,
+        "project_id": 1,
+        "title": "製作簡報與備援影片材料",
+        "estimated_minutes": 90,
+        "actual_minutes": null,
+        "energy_level": "medium",
+        "priority": 4,
+        "depends_on_task_id": 2,
+        "deadline_at": null,
+        "status": "todo",
+        "scheduled_event_id": null,
+        "created_at": "2026-11-26T09:30:14+00:00"
+      },
+      {
+        "id": 4,
+        "project_id": 1,
+        "title": "完整彩排與最終檢核（含備援方案）",
+        "estimated_minutes": 60,
+        "actual_minutes": null,
+        "energy_level": "low",
+        "priority": 5,
+        "depends_on_task_id": 3,
+        "deadline_at": null,
+        "status": "todo",
+        "scheduled_event_id": null,
+        "created_at": "2026-11-26T09:30:14+00:00"
+      }
+    ],
+    "project_task_dep": [
+      {
+        "task_id": 2,
+        "depends_on_task_id": 1
+      },
+      {
+        "task_id": 3,
+        "depends_on_task_id": 2
+      },
+      {
+        "task_id": 4,
+        "depends_on_task_id": 3
+      }
+    ],
+    "snapshot": [],
+    "memory_entry": []
+  }
+}

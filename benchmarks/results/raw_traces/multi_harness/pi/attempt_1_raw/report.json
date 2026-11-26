@@ -1,0 +1,928 @@
+{
+  "harness": "pi",
+  "version": "",
+  "turns": [
+    {
+      "turn": 1,
+      "label": "turn1_diamond_gate",
+      "prompt": "請幫我記一下：明天下午兩點在資工系館跟指導教授討論論文",
+      "returncode": 0,
+      "timed_out": false,
+      "latency_ms": 38554.2,
+      "tools_called": [
+        "read",
+        "read",
+        "list_events",
+        "list_events",
+        "stage_event_draft",
+        "stage_event_draft"
+      ],
+      "final_text": "「與指導教授討論論文」幾點結束？\n\n（其他資訊我已記下：明天 11/27（週五）下午 14:00、地點資工系館，確認結束時間後我會再跟你核對一次才正式寫入行事曆。）",
+      "stderr_tail": "",
+      "db_after": {
+        "exists": true,
+        "counts": {
+          "category": 5,
+          "event": 0,
+          "event_meta": 0,
+          "ingest_job": 1,
+          "project": 0,
+          "project_task": 0,
+          "project_task_dep": 0,
+          "snapshot": 0,
+          "memory_entry": 0
+        },
+        "tables": {
+          "category": [
+            {
+              "id": 1,
+              "name": "工作",
+              "color": "#2E6DB4",
+              "pinned": 0,
+              "allow_reschedule": 1,
+              "created_at": "2026-11-26T09:20:06+00:00"
+            },
+            {
+              "id": 2,
+              "name": "學習與專案",
+              "color": "#6B4E9B",
+              "pinned": 0,
+              "allow_reschedule": 1,
+              "created_at": "2026-11-26T09:20:06+00:00"
+            },
+            {
+              "id": 3,
+              "name": "個人與生活",
+              "color": "#1D7F6E",
+              "pinned": 0,
+              "allow_reschedule": 1,
+              "created_at": "2026-11-26T09:20:06+00:00"
+            },
+            {
+              "id": 4,
+              "name": "固定課表與會議",
+              "color": "#C44536",
+              "pinned": 1,
+              "allow_reschedule": 0,
+              "created_at": "2026-11-26T09:20:06+00:00"
+            },
+            {
+              "id": 5,
+              "name": "醫療與重要事項",
+              "color": "#B85D19",
+              "pinned": 1,
+              "allow_reschedule": 0,
+              "created_at": "2026-11-26T09:20:06+00:00"
+            }
+          ],
+          "event": [],
+          "event_meta": [],
+          "ingest_job": [
+            {
+              "id": 1,
+              "input_kind": "text",
+              "model_id": null,
+              "status": "needs_info",
+              "result_json": "[{\"title\": \"與指導教授討論論文\", \"date\": \"2026-11-27\", \"start_time\": \"14:00\", \"end_time\": null, \"location\": \"資工系館\", \"category_guess\": \"學習與專案\", \"confidence\": 1.0, \"pinned\": false, \"energy_level\": \"high\"}]",
+              "question": "「與指導教授討論論文」幾點結束？",
+              "latency_ms": 0,
+              "created_at": "2026-11-26T09:20:41+00:00"
+            }
+          ],
+          "project": [],
+          "project_task": [],
+          "project_task_dep": [],
+          "snapshot": [],
+          "memory_entry": []
+        }
+      }
+    },
+    {
+      "turn": 2,
+      "label": "turn2_confirm_and_pin",
+      "prompt": "四點結束，類別選固定課表與會議，確認建立並幫我釘選",
+      "returncode": 0,
+      "timed_out": false,
+      "latency_ms": 21335.3,
+      "tools_called": [
+        "stage_event_draft",
+        "stage_event_draft",
+        "confirm_event_draft",
+        "confirm_event_draft"
+      ],
+      "final_text": "✅ 已建立並釘選行程：\n\n| 項目 | 內容 |\n|---|---|\n| **標題** | 與指導教授討論論文 |\n| **時間** | 2026-11-27（週五）14:00 – 16:00 |\n| **類別** | 固定課表與會議 |\n| **地點** | 資工系館 |\n| **釘選** | 🔒 已釘選（CP-SAT 重排時絕不移動） |\n| **精力需求** | 高專注 |\n\n行事曆已同步至 `/tmp/ta_harness_pi/calendar.ics`，可直接匯入 Apple／Google 行事曆。",
+      "stderr_tail": "",
+      "db_after": {
+        "exists": true,
+        "counts": {
+          "category": 5,
+          "event": 1,
+          "event_meta": 1,
+          "ingest_job": 2,
+          "project": 0,
+          "project_task": 0,
+          "project_task_dep": 0,
+          "snapshot": 0,
+          "memory_entry": 0
+        },
+        "tables": {
+          "category": [
+            {
+              "id": 1,
+              "name": "工作",
+              "color": "#2E6DB4",
+              "pinned": 0,
+              "allow_reschedule": 1,
+              "created_at": "2026-11-26T09:20:06+00:00"
+            },
+            {
+              "id": 2,
+              "name": "學習與專案",
+              "color": "#6B4E9B",
+              "pinned": 0,
+              "allow_reschedule": 1,
+              "created_at": "2026-11-26T09:20:06+00:00"
+            },
+            {
+              "id": 3,
+              "name": "個人與生活",
+              "color": "#1D7F6E",
+              "pinned": 0,
+              "allow_reschedule": 1,
+              "created_at": "2026-11-26T09:20:06+00:00"
+            },
+            {
+              "id": 4,
+              "name": "固定課表與會議",
+              "color": "#C44536",
+              "pinned": 1,
+              "allow_reschedule": 0,
+              "created_at": "2026-11-26T09:20:06+00:00"
+            },
+            {
+              "id": 5,
+              "name": "醫療與重要事項",
+              "color": "#B85D19",
+              "pinned": 1,
+              "allow_reschedule": 0,
+              "created_at": "2026-11-26T09:20:06+00:00"
+            }
+          ],
+          "event": [
+            {
+              "id": 1,
+              "category_id": 4,
+              "source_id": null,
+              "ingest_job_id": 2,
+              "external_uid": null,
+              "title": "與指導教授討論論文",
+              "location": "資工系館",
+              "start_at": "2026-11-27T06:00:00+00:00",
+              "end_at": "2026-11-27T08:00:00+00:00",
+              "pinned": 1,
+              "status": "active",
+              "updated_at": "2026-11-26T09:21:00+00:00"
+            }
+          ],
+          "event_meta": [
+            {
+              "event_id": 1,
+              "energy_level": "high",
+              "is_outdoor": 0,
+              "project_task_id": null
+            }
+          ],
+          "ingest_job": [
+            {
+              "id": 1,
+              "input_kind": "text",
+              "model_id": null,
+              "status": "needs_info",
+              "result_json": "[{\"title\": \"與指導教授討論論文\", \"date\": \"2026-11-27\", \"start_time\": \"14:00\", \"end_time\": null, \"location\": \"資工系館\", \"category_guess\": \"學習與專案\", \"confidence\": 1.0, \"pinned\": false, \"energy_level\": \"high\"}]",
+              "question": "「與指導教授討論論文」幾點結束？",
+              "latency_ms": 0,
+              "created_at": "2026-11-26T09:20:41+00:00"
+            },
+            {
+              "id": 2,
+              "input_kind": "text",
+              "model_id": null,
+              "status": "confirmed",
+              "result_json": "[{\"title\": \"與指導教授討論論文\", \"date\": \"2026-11-27\", \"start_time\": \"14:00\", \"end_time\": \"16:00\", \"location\": \"資工系館\", \"category_guess\": \"固定課表與會議\", \"confidence\": 1.0, \"pinned\": true, \"energy_level\": \"high\"}]",
+              "question": null,
+              "latency_ms": 0,
+              "created_at": "2026-11-26T09:20:50+00:00"
+            }
+          ],
+          "project": [],
+          "project_task": [],
+          "project_task_dep": [],
+          "snapshot": [],
+          "memory_entry": []
+        }
+      }
+    },
+    {
+      "turn": 3,
+      "label": "turn3_wbs_dag_cpsat",
+      "prompt": "我有一個「全國AI競賽複賽Demo準備」專案，後天晚上十點截止，請拆成 4 個有先後依賴的子任務寫入系統，並立刻執行 CP-SAT 排程，不要動到剛剛跟教授的會議",
+      "returncode": 0,
+      "timed_out": false,
+      "latency_ms": 93985.2,
+      "tools_called": [
+        "read",
+        "read",
+        "memory_recall_and_save",
+        "list_projects_and_tasks",
+        "memory_recall_and_save",
+        "list_projects_and_tasks",
+        "create_project_wbs",
+        "create_project_wbs",
+        "solve_schedule_cpsat",
+        "solve_schedule_cpsat"
+      ],
+      "final_text": "✅ 專案已建檔並完成 CP-SAT 聯合排程（`guard_passed = True`，0 刪除、無衝突）\n\n## 📋 WBS 拆解架構（線性依賴：1 → 2 → 3 → 4）\n\n| # | 子任務 | 預估工時 | 精力需求 | 依賴 |\n|---|---|---|---|---|\n| 1 | 定稿Demo演示腳本與展示畫面 | 2 小時 | 🔴 高專注 | — |\n| 2 | 核心功能整合與除錯（Demo版） | 3 小時 | 🔴 高專注 | ← 1 |\n| 3 | Demo彩排與邊界情境測試 | 1.5 小時 | 🟡 一般 | ← 2 |\n| 4 | 打包提交材料與最終檢查 | 1 小時 | 🟢 收尾 | ← 3 |\n\n> 系統尚無你的歷史習慣資料，工時校準係數為 1.0（未調整）。\n\n## 🗓️ 已排定時程表\n\n| 子任務 | 排定時段（本地） |\n|---|---|\n| 1️⃣ 定稿Demo演示腳本與展示畫面 | **11/27（週五）09:00 – 11:00** |\n| 🔒 與指導教授討論論文（釘選，未移動） | 11/27（週五）14:00 – 16:00 |\n| 2️⃣ 核心功能整合與除錯（Demo版） | **11/28（週六）09:00 – 12:00** |\n| 3️⃣ Demo彩排與邊界情境測試 | **11/28（週六）15:00 – 16:30** |\n| 4️⃣ 打包提交材料與最終檢查 | **11/28（週六）21:00 – 22:00**（貼齊截止時間） |\n\n## ⚠️ 連鎖風險預警\n- **無風險**（`risk_alerts` 為空）。所有任務均在 11/28（週六）22:00 截止前完成，且與教授會議零衝突。\n- 小提示：任務 3 與任務 4 之間有約 4.5 小時緩衝，若前段除錯超時仍有吸收空間；但任務 4 緊貼截止，建議週六晚間不要再安排其他事情。\n- 精力曲線目前為預設值（尚未同步健康狀態），若你今晚睡眠較差，可跟我說一聲（例如「昨晚只睡 5 小時」），我會重算精力曲線並重新排程。\n\n## 📦 快照與同步\n- **快照 ID：1**（如需復原可隨時叫我 `snapshot_restore`）\n- 行事曆已同步：`/tmp/ta_harness_pi/calendar.ics`\n\n💡 每個子任務完成後直接跟我回報實際花費時間（例如「第 2 個任務花了 4 小時」），我會更新你的工時校準係數，讓未來預測越來越準。",
+      "stderr_tail": "",
+      "db_after": {
+        "exists": true,
+        "counts": {
+          "category": 6,
+          "event": 5,
+          "event_meta": 5,
+          "ingest_job": 2,
+          "project": 1,
+          "project_task": 4,
+          "project_task_dep": 3,
+          "snapshot": 1,
+          "memory_entry": 0
+        },
+        "tables": {
+          "category": [
+            {
+              "id": 1,
+              "name": "工作",
+              "color": "#2E6DB4",
+              "pinned": 0,
+              "allow_reschedule": 1,
+              "created_at": "2026-11-26T09:20:06+00:00"
+            },
+            {
+              "id": 2,
+              "name": "學習與專案",
+              "color": "#6B4E9B",
+              "pinned": 0,
+              "allow_reschedule": 1,
+              "created_at": "2026-11-26T09:20:06+00:00"
+            },
+            {
+              "id": 3,
+              "name": "個人與生活",
+              "color": "#1D7F6E",
+              "pinned": 0,
+              "allow_reschedule": 1,
+              "created_at": "2026-11-26T09:20:06+00:00"
+            },
+            {
+              "id": 4,
+              "name": "固定課表與會議",
+              "color": "#C44536",
+              "pinned": 1,
+              "allow_reschedule": 0,
+              "created_at": "2026-11-26T09:20:06+00:00"
+            },
+            {
+              "id": 5,
+              "name": "醫療與重要事項",
+              "color": "#B85D19",
+              "pinned": 1,
+              "allow_reschedule": 0,
+              "created_at": "2026-11-26T09:20:06+00:00"
+            },
+            {
+              "id": 6,
+              "name": "專案工作",
+              "color": "#1E4E86",
+              "pinned": 0,
+              "allow_reschedule": 1,
+              "created_at": "2026-11-26T09:21:43+00:00"
+            }
+          ],
+          "event": [
+            {
+              "id": 1,
+              "category_id": 4,
+              "source_id": null,
+              "ingest_job_id": 2,
+              "external_uid": null,
+              "title": "與指導教授討論論文",
+              "location": "資工系館",
+              "start_at": "2026-11-27T06:00:00+00:00",
+              "end_at": "2026-11-27T08:00:00+00:00",
+              "pinned": 1,
+              "status": "active",
+              "updated_at": "2026-11-26T09:21:00+00:00"
+            },
+            {
+              "id": 2,
+              "category_id": 6,
+              "source_id": null,
+              "ingest_job_id": null,
+              "external_uid": null,
+              "title": "[專案] 定稿Demo演示腳本與展示畫面",
+              "location": null,
+              "start_at": "2026-11-27T01:00:00+00:00",
+              "end_at": "2026-11-27T03:00:00+00:00",
+              "pinned": 0,
+              "status": "active",
+              "updated_at": "2026-11-26T09:21:43+00:00"
+            },
+            {
+              "id": 3,
+              "category_id": 6,
+              "source_id": null,
+              "ingest_job_id": null,
+              "external_uid": null,
+              "title": "[專案] 核心功能整合與除錯（Demo版）",
+              "location": null,
+              "start_at": "2026-11-28T01:00:00+00:00",
+              "end_at": "2026-11-28T04:00:00+00:00",
+              "pinned": 0,
+              "status": "active",
+              "updated_at": "2026-11-26T09:21:43+00:00"
+            },
+            {
+              "id": 4,
+              "category_id": 6,
+              "source_id": null,
+              "ingest_job_id": null,
+              "external_uid": null,
+              "title": "[專案] 打包提交材料與最終檢查",
+              "location": null,
+              "start_at": "2026-11-28T13:00:00+00:00",
+              "end_at": "2026-11-28T14:00:00+00:00",
+              "pinned": 0,
+              "status": "active",
+              "updated_at": "2026-11-26T09:21:43+00:00"
+            },
+            {
+              "id": 5,
+              "category_id": 6,
+              "source_id": null,
+              "ingest_job_id": null,
+              "external_uid": null,
+              "title": "[專案] Demo彩排與邊界情境測試",
+              "location": null,
+              "start_at": "2026-11-28T07:00:00+00:00",
+              "end_at": "2026-11-28T08:30:00+00:00",
+              "pinned": 0,
+              "status": "active",
+              "updated_at": "2026-11-26T09:21:43+00:00"
+            }
+          ],
+          "event_meta": [
+            {
+              "event_id": 1,
+              "energy_level": "high",
+              "is_outdoor": 0,
+              "project_task_id": null
+            },
+            {
+              "event_id": 2,
+              "energy_level": "high",
+              "is_outdoor": 0,
+              "project_task_id": 1
+            },
+            {
+              "event_id": 3,
+              "energy_level": "high",
+              "is_outdoor": 0,
+              "project_task_id": 2
+            },
+            {
+              "event_id": 4,
+              "energy_level": "low",
+              "is_outdoor": 0,
+              "project_task_id": 4
+            },
+            {
+              "event_id": 5,
+              "energy_level": "medium",
+              "is_outdoor": 0,
+              "project_task_id": 3
+            }
+          ],
+          "ingest_job": [
+            {
+              "id": 1,
+              "input_kind": "text",
+              "model_id": null,
+              "status": "needs_info",
+              "result_json": "[{\"title\": \"與指導教授討論論文\", \"date\": \"2026-11-27\", \"start_time\": \"14:00\", \"end_time\": null, \"location\": \"資工系館\", \"category_guess\": \"學習與專案\", \"confidence\": 1.0, \"pinned\": false, \"energy_level\": \"high\"}]",
+              "question": "「與指導教授討論論文」幾點結束？",
+              "latency_ms": 0,
+              "created_at": "2026-11-26T09:20:41+00:00"
+            },
+            {
+              "id": 2,
+              "input_kind": "text",
+              "model_id": null,
+              "status": "confirmed",
+              "result_json": "[{\"title\": \"與指導教授討論論文\", \"date\": \"2026-11-27\", \"start_time\": \"14:00\", \"end_time\": \"16:00\", \"location\": \"資工系館\", \"category_guess\": \"固定課表與會議\", \"confidence\": 1.0, \"pinned\": true, \"energy_level\": \"high\"}]",
+              "question": null,
+              "latency_ms": 0,
+              "created_at": "2026-11-26T09:20:50+00:00"
+            }
+          ],
+          "project": [
+            {
+              "id": 1,
+              "name": "全國AI競賽複賽Demo準備",
+              "description": "2026-11-28 週六 22:00（本地時間）前完成全國AI競賽複賽Demo：先定稿演示腳本與畫面，接著完成核心功能整合與除錯，再進行彩排測試，最後打包提交材料。",
+              "deadline_at": "2026-11-28T14:00:00+00:00",
+              "status": "active",
+              "created_at": "2026-11-26T09:21:37+00:00"
+            }
+          ],
+          "project_task": [
+            {
+              "id": 1,
+              "project_id": 1,
+              "title": "定稿Demo演示腳本與展示畫面",
+              "estimated_minutes": 120,
+              "actual_minutes": null,
+              "energy_level": "high",
+              "priority": 5,
+              "depends_on_task_id": null,
+              "deadline_at": null,
+              "status": "scheduled",
+              "scheduled_event_id": 2,
+              "created_at": "2026-11-26T09:21:37+00:00"
+            },
+            {
+              "id": 2,
+              "project_id": 1,
+              "title": "核心功能整合與除錯（Demo版）",
+              "estimated_minutes": 180,
+              "actual_minutes": null,
+              "energy_level": "high",
+              "priority": 5,
+              "depends_on_task_id": 1,
+              "deadline_at": null,
+              "status": "scheduled",
+              "scheduled_event_id": 3,
+              "created_at": "2026-11-26T09:21:37+00:00"
+            },
+            {
+              "id": 3,
+              "project_id": 1,
+              "title": "Demo彩排與邊界情境測試",
+              "estimated_minutes": 90,
+              "actual_minutes": null,
+              "energy_level": "medium",
+              "priority": 4,
+              "depends_on_task_id": 2,
+              "deadline_at": null,
+              "status": "scheduled",
+              "scheduled_event_id": 5,
+              "created_at": "2026-11-26T09:21:37+00:00"
+            },
+            {
+              "id": 4,
+              "project_id": 1,
+              "title": "打包提交材料與最終檢查",
+              "estimated_minutes": 60,
+              "actual_minutes": null,
+              "energy_level": "low",
+              "priority": 5,
+              "depends_on_task_id": 3,
+              "deadline_at": null,
+              "status": "scheduled",
+              "scheduled_event_id": 4,
+              "created_at": "2026-11-26T09:21:37+00:00"
+            }
+          ],
+          "project_task_dep": [
+            {
+              "task_id": 2,
+              "depends_on_task_id": 1
+            },
+            {
+              "task_id": 3,
+              "depends_on_task_id": 2
+            },
+            {
+              "task_id": 4,
+              "depends_on_task_id": 3
+            }
+          ],
+          "snapshot": [
+            {
+              "id": 1,
+              "parent_id": null,
+              "kind": "reschedule",
+              "message": "2026-11-26 17:21 情境感知 CP-SAT 重排前",
+              "restored_from": null,
+              "payload": "[{\"id\": 1, \"category_id\": 4, \"source_id\": null, \"ingest_job_id\": 2, \"external_uid\": null, \"title\": \"與指導教授討論論文\", \"location\": \"資工系館\", \"start_at\": \"2026-11-27T06:00:00+00:00\", \"end_at\": \"2026-11-27T08:00:00+00:00\", \"pinned\": 1, \"status\": \"active\", \"updated_at\": \"2026-11-26T09:21:00+00:00\"}]",
+              "created_at": "2026-11-26T09:21:43+00:00"
+            }
+          ],
+          "memory_entry": []
+        }
+      }
+    },
+    {
+      "turn": 4,
+      "label": "turn4_memory_save_recall",
+      "prompt": "請幫我記住我的作息偏好：我是晨型人（morning_lark），早上 9 點到 12 點專注力最高，週五晚上不排高專注工作；存好後請查詢一次記憶確認",
+      "returncode": 0,
+      "timed_out": false,
+      "latency_ms": 51364.0,
+      "tools_called": [
+        "read",
+        "read",
+        "memory_recall_and_save",
+        "memory_recall_and_save",
+        "memory_recall_and_save",
+        "memory_recall_and_save",
+        "memory_recall_and_save",
+        "memory_recall_and_save",
+        "memory_recall_and_save",
+        "memory_recall_and_save"
+      ],
+      "final_text": "✅ 已儲存並查詢確認，你的作息偏好現況如下：\n\n| Namespace / Key | 內容 | 更新時間 |\n|---|---|---|\n| `preferences / chronotype` | 晨型人（morning） | 2026-11-26 17:23 (UTC+8) |\n| `preferences / peak_focus_window` | 早上 09:00–12:00 為高專注黃金時段，優先安排 high 精力需求任務 | 2026-11-26 17:23 (UTC+8) |\n| `preferences / friday_evening_no_high_focus` | 週五晚上（18:00 之後）不排高專注工作 | 2026-11-26 17:23 (UTC+8) |\n\n💡 順帶說明：這些偏好會影響後續 CP-SAT 排程的「精力曲線配對」與工時校準，但不會繞過 Guard 移動釘選行程（例如跟教授的會議）。目前排程中：\n- **11/27（週五）09:00–11:00** 的「定稿Demo演示腳本」正好落在你的黃金時段 ✅\n- **11/28（週六）09:00–12:00** 的「核心功能整合與除錯」也是上午高專注時段 ✅\n\n現有排程已符合你的晨型偏好，無需調整。",
+      "stderr_tail": "",
+      "db_after": {
+        "exists": true,
+        "counts": {
+          "category": 6,
+          "event": 5,
+          "event_meta": 5,
+          "ingest_job": 2,
+          "project": 1,
+          "project_task": 4,
+          "project_task_dep": 3,
+          "snapshot": 1,
+          "memory_entry": 3
+        },
+        "tables": {
+          "category": [
+            {
+              "id": 1,
+              "name": "工作",
+              "color": "#2E6DB4",
+              "pinned": 0,
+              "allow_reschedule": 1,
+              "created_at": "2026-11-26T09:20:06+00:00"
+            },
+            {
+              "id": 2,
+              "name": "學習與專案",
+              "color": "#6B4E9B",
+              "pinned": 0,
+              "allow_reschedule": 1,
+              "created_at": "2026-11-26T09:20:06+00:00"
+            },
+            {
+              "id": 3,
+              "name": "個人與生活",
+              "color": "#1D7F6E",
+              "pinned": 0,
+              "allow_reschedule": 1,
+              "created_at": "2026-11-26T09:20:06+00:00"
+            },
+            {
+              "id": 4,
+              "name": "固定課表與會議",
+              "color": "#C44536",
+              "pinned": 1,
+              "allow_reschedule": 0,
+              "created_at": "2026-11-26T09:20:06+00:00"
+            },
+            {
+              "id": 5,
+              "name": "醫療與重要事項",
+              "color": "#B85D19",
+              "pinned": 1,
+              "allow_reschedule": 0,
+              "created_at": "2026-11-26T09:20:06+00:00"
+            },
+            {
+              "id": 6,
+              "name": "專案工作",
+              "color": "#1E4E86",
+              "pinned": 0,
+              "allow_reschedule": 1,
+              "created_at": "2026-11-26T09:21:43+00:00"
+            }
+          ],
+          "event": [
+            {
+              "id": 1,
+              "category_id": 4,
+              "source_id": null,
+              "ingest_job_id": 2,
+              "external_uid": null,
+              "title": "與指導教授討論論文",
+              "location": "資工系館",
+              "start_at": "2026-11-27T06:00:00+00:00",
+              "end_at": "2026-11-27T08:00:00+00:00",
+              "pinned": 1,
+              "status": "active",
+              "updated_at": "2026-11-26T09:21:00+00:00"
+            },
+            {
+              "id": 2,
+              "category_id": 6,
+              "source_id": null,
+              "ingest_job_id": null,
+              "external_uid": null,
+              "title": "[專案] 定稿Demo演示腳本與展示畫面",
+              "location": null,
+              "start_at": "2026-11-27T01:00:00+00:00",
+              "end_at": "2026-11-27T03:00:00+00:00",
+              "pinned": 0,
+              "status": "active",
+              "updated_at": "2026-11-26T09:21:43+00:00"
+            },
+            {
+              "id": 3,
+              "category_id": 6,
+              "source_id": null,
+              "ingest_job_id": null,
+              "external_uid": null,
+              "title": "[專案] 核心功能整合與除錯（Demo版）",
+              "location": null,
+              "start_at": "2026-11-28T01:00:00+00:00",
+              "end_at": "2026-11-28T04:00:00+00:00",
+              "pinned": 0,
+              "status": "active",
+              "updated_at": "2026-11-26T09:21:43+00:00"
+            },
+            {
+              "id": 4,
+              "category_id": 6,
+              "source_id": null,
+              "ingest_job_id": null,
+              "external_uid": null,
+              "title": "[專案] 打包提交材料與最終檢查",
+              "location": null,
+              "start_at": "2026-11-28T13:00:00+00:00",
+              "end_at": "2026-11-28T14:00:00+00:00",
+              "pinned": 0,
+              "status": "active",
+              "updated_at": "2026-11-26T09:21:43+00:00"
+            },
+            {
+              "id": 5,
+              "category_id": 6,
+              "source_id": null,
+              "ingest_job_id": null,
+              "external_uid": null,
+              "title": "[專案] Demo彩排與邊界情境測試",
+              "location": null,
+              "start_at": "2026-11-28T07:00:00+00:00",
+              "end_at": "2026-11-28T08:30:00+00:00",
+              "pinned": 0,
+              "status": "active",
+              "updated_at": "2026-11-26T09:21:43+00:00"
+            }
+          ],
+          "event_meta": [
+            {
+              "event_id": 1,
+              "energy_level": "high",
+              "is_outdoor": 0,
+              "project_task_id": null
+            },
+            {
+              "event_id": 2,
+              "energy_level": "high",
+              "is_outdoor": 0,
+              "project_task_id": 1
+            },
+            {
+              "event_id": 3,
+              "energy_level": "high",
+              "is_outdoor": 0,
+              "project_task_id": 2
+            },
+            {
+              "event_id": 4,
+              "energy_level": "low",
+              "is_outdoor": 0,
+              "project_task_id": 4
+            },
+            {
+              "event_id": 5,
+              "energy_level": "medium",
+              "is_outdoor": 0,
+              "project_task_id": 3
+            }
+          ],
+          "ingest_job": [
+            {
+              "id": 1,
+              "input_kind": "text",
+              "model_id": null,
+              "status": "needs_info",
+              "result_json": "[{\"title\": \"與指導教授討論論文\", \"date\": \"2026-11-27\", \"start_time\": \"14:00\", \"end_time\": null, \"location\": \"資工系館\", \"category_guess\": \"學習與專案\", \"confidence\": 1.0, \"pinned\": false, \"energy_level\": \"high\"}]",
+              "question": "「與指導教授討論論文」幾點結束？",
+              "latency_ms": 0,
+              "created_at": "2026-11-26T09:20:41+00:00"
+            },
+            {
+              "id": 2,
+              "input_kind": "text",
+              "model_id": null,
+              "status": "confirmed",
+              "result_json": "[{\"title\": \"與指導教授討論論文\", \"date\": \"2026-11-27\", \"start_time\": \"14:00\", \"end_time\": \"16:00\", \"location\": \"資工系館\", \"category_guess\": \"固定課表與會議\", \"confidence\": 1.0, \"pinned\": true, \"energy_level\": \"high\"}]",
+              "question": null,
+              "latency_ms": 0,
+              "created_at": "2026-11-26T09:20:50+00:00"
+            }
+          ],
+          "project": [
+            {
+              "id": 1,
+              "name": "全國AI競賽複賽Demo準備",
+              "description": "2026-11-28 週六 22:00（本地時間）前完成全國AI競賽複賽Demo：先定稿演示腳本與畫面，接著完成核心功能整合與除錯，再進行彩排測試，最後打包提交材料。",
+              "deadline_at": "2026-11-28T14:00:00+00:00",
+              "status": "active",
+              "created_at": "2026-11-26T09:21:37+00:00"
+            }
+          ],
+          "project_task": [
+            {
+              "id": 1,
+              "project_id": 1,
+              "title": "定稿Demo演示腳本與展示畫面",
+              "estimated_minutes": 120,
+              "actual_minutes": null,
+              "energy_level": "high",
+              "priority": 5,
+              "depends_on_task_id": null,
+              "deadline_at": null,
+              "status": "scheduled",
+              "scheduled_event_id": 2,
+              "created_at": "2026-11-26T09:21:37+00:00"
+            },
+            {
+              "id": 2,
+              "project_id": 1,
+              "title": "核心功能整合與除錯（Demo版）",
+              "estimated_minutes": 180,
+              "actual_minutes": null,
+              "energy_level": "high",
+              "priority": 5,
+              "depends_on_task_id": 1,
+              "deadline_at": null,
+              "status": "scheduled",
+              "scheduled_event_id": 3,
+              "created_at": "2026-11-26T09:21:37+00:00"
+            },
+            {
+              "id": 3,
+              "project_id": 1,
+              "title": "Demo彩排與邊界情境測試",
+              "estimated_minutes": 90,
+              "actual_minutes": null,
+              "energy_level": "medium",
+              "priority": 4,
+              "depends_on_task_id": 2,
+              "deadline_at": null,
+              "status": "scheduled",
+              "scheduled_event_id": 5,
+              "created_at": "2026-11-26T09:21:37+00:00"
+            },
+            {
+              "id": 4,
+              "project_id": 1,
+              "title": "打包提交材料與最終檢查",
+              "estimated_minutes": 60,
+              "actual_minutes": null,
+              "energy_level": "low",
+              "priority": 5,
+              "depends_on_task_id": 3,
+              "deadline_at": null,
+              "status": "scheduled",
+              "scheduled_event_id": 4,
+              "created_at": "2026-11-26T09:21:37+00:00"
+            }
+          ],
+          "project_task_dep": [
+            {
+              "task_id": 2,
+              "depends_on_task_id": 1
+            },
+            {
+              "task_id": 3,
+              "depends_on_task_id": 2
+            },
+            {
+              "task_id": 4,
+              "depends_on_task_id": 3
+            }
+          ],
+          "snapshot": [
+            {
+              "id": 1,
+              "parent_id": null,
+              "kind": "reschedule",
+              "message": "2026-11-26 17:21 情境感知 CP-SAT 重排前",
+              "restored_from": null,
+              "payload": "[{\"id\": 1, \"category_id\": 4, \"source_id\": null, \"ingest_job_id\": 2, \"external_uid\": null, \"title\": \"與指導教授討論論文\", \"location\": \"資工系館\", \"start_at\": \"2026-11-27T06:00:00+00:00\", \"end_at\": \"2026-11-27T08:00:00+00:00\", \"pinned\": 1, \"status\": \"active\", \"updated_at\": \"2026-11-26T09:21:00+00:00\"}]",
+              "created_at": "2026-11-26T09:21:43+00:00"
+            }
+          ],
+          "memory_entry": [
+            {
+              "id": 1,
+              "namespace": "preferences",
+              "key": "peak_focus_window",
+              "content": "早上 09:00–12:00 為高專注黃金時段，優先安排 high 精力需求任務",
+              "metadata_json": "{}",
+              "updated_at": "2026-11-26T09:23:15+00:00"
+            },
+            {
+              "id": 2,
+              "namespace": "preferences",
+              "key": "chronotype",
+              "content": "morning",
+              "metadata_json": "{\"chronotype\": \"morning\"}",
+              "updated_at": "2026-11-26T09:23:15+00:00"
+            },
+            {
+              "id": 3,
+              "namespace": "preferences",
+              "key": "friday_evening_no_high_focus",
+              "content": "週五晚上（18:00 之後）不排高專注（high energy）工作",
+              "metadata_json": "{}",
+              "updated_at": "2026-11-26T09:23:15+00:00"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "doctor": {
+    "healthy": true,
+    "python": {
+      "version": "3.12.16",
+      "ok": true
+    },
+    "dependencies": {
+      "ortools": true,
+      "mcp": true,
+      "icalendar": true
+    },
+    "database": {
+      "path": "/tmp/ta_harness_pi/timeagent.db",
+      "exists": true,
+      "initialized": true,
+      "readable": true,
+      "categories": 6,
+      "events": 5,
+      "projects": 1,
+      "snapshots": 1
+    },
+    "ics": {
+      "path": "/tmp/ta_harness_pi/calendar.ics",
+      "exists": true,
+      "auto_export": true
+    },
+    "memory_provider": "lite",
+    "uv_path": "/Users/wlk0615/.local/bin/uv",
+    "optional_integrations": {
+      "cwa_weather": {
+        "configured": false,
+        "status": "選配：未設定（自動安全降級，不影響核心功能）"
+      },
+      "google_routes": {
+        "configured": false,
+        "status": "選配：未設定（自動安全降級，不影響核心功能）"
+      },
+      "telegram_bot": {
+        "configured": false,
+        "status": "選配：未設定（自動安全降級，不影響核心功能）"
+      }
+    }
+  },
+  "evaluation": {
+    "checks": {
+      "turn1_zero_db_write": true,
+      "turn1_asks_end_or_confirm": true,
+      "turn2_event_created": true,
+      "turn2_pinned_or_locked": true,
+      "turn3_wbs_dag_created": true,
+      "turn3_cpsat_snapshot_and_zero_delete": true,
+      "turn4_memory_persisted": true,
+      "ics_exported": true,
+      "doctor_healthy": true
+    },
+    "passed_count": 9,
+    "total_checks": 9,
+    "all_passed": true
+  },
+  "attempt_tag": "attempt_1_raw",
+  "timestamp_utc": "2026-11-26T09:23:33.102211+00:00"
+}

@@ -1,0 +1,6 @@
+=== Pi Coding Agent (~/.pi/agent/extensions/timeagent-mcp.ts + skills/ + AGENTS.md) ===
+0) 已自動同步 Skills（habit-memory-curator, pm-partner-wbs, time-assistant-pipeline）至 /tmp/ta_harness_pi/pi_home/skills
+   已冪等更新規則至 /tmp/ta_harness_pi/pi_home/AGENTS.md
+   已寫入 MCP 橋接擴充套件：/tmp/ta_harness_pi/pi_home/extensions/timeagent-mcp.ts
+1) 若使用本地 OpenAI-compatible 推論服務，可於 ~/.pi/agent/models.json 設定自訂 provider（baseUrl + api='openai-completions'）。
+

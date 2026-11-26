@@ -1,0 +1,11 @@
+=== Codex CLI (~/.codex/config.toml + ~/.codex/skills/ + ~/.codex/AGENTS.md) ===
+0) 已自動同步 Skills（habit-memory-curator, pm-partner-wbs, time-assistant-pipeline）至 /tmp/ta_harness_codex/codex_home/skills
+   已冪等更新規則至 /tmp/ta_harness_codex/codex_home/AGENTS.md
+   已冪等寫入 [mcp_servers.timeagent] 至 /tmp/ta_harness_codex/codex_home/config.toml
+1) Codex config.toml 設定區塊（或使用 codex mcp add 指令）：
+[mcp_servers.timeagent]
+command = "/Users/wlk0615/.local/bin/uv"
+args = ["--directory", "/Users/wlk0615/timeagent/backend", "run", "timeagent-mcp"]
+startup_timeout_sec = 20
+# codex mcp add timeagent -- /Users/wlk0615/.local/bin/uv --directory /Users/wlk0615/timeagent/backend run timeagent-mcp
+
