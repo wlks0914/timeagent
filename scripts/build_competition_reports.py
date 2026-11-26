@@ -84,7 +84,12 @@ PARTNER = "歐德卡科技有限公司"
 AI_GROUP = "資電領域組"
 AI_GROUP_NOTE = "（若經主辦確認為跨領域請改填跨領域組）"
 AI_TEAM = "時間代理人團隊（可依報名表單調整）"
-MEMBERS = [
+AI_MEMBERS = [
+    {"name": "王俍錕", "role": "聯絡人／組長", "dept": "科技碩一"},
+    {"name": "陳泓任", "role": "組員", "dept": "科技碩一"},
+    {"name": "林廷翰", "role": "組員", "dept": "科技碩一"},
+]
+NCUE_MEMBERS = [
     {"name": "王俍錕", "role": "聯絡人／組長", "dept": "科技四乙", "sid": "S1131102", "email": "wangliangkun0914@icloud.com"},
     {"name": "陳泓佑", "role": "組員", "dept": "科技三乙", "sid": "S1231003", "email": "aaron.121362321024@gmail.com"},
     {"name": "陳冠維", "role": "組員", "dept": "科技二甲", "sid": "S1331028", "email": "waynewei525@gmail.com"},
@@ -839,7 +844,7 @@ def build_ai_report(draft: bool) -> dict[str, Any]:
     fill_label_value(_Cell(r1[1], t), [("隊名：", AI_TEAM)])
     fill_label_value(_Cell(r2[0], t), [("指導老師：", ADVISOR), ("任職學校(單位)：", ADVISOR_UNIT)])
     member_lines = [("參賽隊員：", "")] + [
-        ("", f"{i}. {m['name']}（{m['dept']}）" + ("　組長／聯絡人" if i == 1 else "")) for i, m in enumerate(MEMBERS, 1)
+        ("", f"{i}. {m['name']}（{m['dept']}）" + ("　組長／聯絡人" if i == 1 else "")) for i, m in enumerate(AI_MEMBERS, 1)
     ]
     fill_label_value(_Cell(r2[1], t), member_lines)
 
@@ -889,7 +894,7 @@ def build_ai_report(draft: bool) -> dict[str, Any]:
         ["隊名", AI_TEAM],
         ["指導老師", ADVISOR],
         ["任職學校(單位)", ADVISOR_UNIT],
-        ["參賽隊員", "<br>".join(f"{i}. {m['name']}（{m['dept']}）" + ("　組長／聯絡人" if i == 1 else "") for i, m in enumerate(MEMBERS, 1))],
+        ["參賽隊員", "<br>".join(f"{i}. {m['name']}（{m['dept']}）" + ("　組長／聯絡人" if i == 1 else "") for i, m in enumerate(AI_MEMBERS, 1))],
     ])
     md += ["", "## 摘要", "", f"（字數約為 250 至 300 字；本摘要 {len(abstract_body)} 字）", "", abstract_body, "",
            "**關鍵詞：** MCP 插件、CP-SAT 約束求解、零刪除排程、生理節律、專案 WBS", "", "## 目錄", ""]
@@ -972,7 +977,7 @@ def build_ncue_report(draft: bool) -> dict[str, Any]:
     ncue_set_text(t, 6, 1, ADVISOR, align=C)
     ncue_set_text(t, 6, 2, ADVISOR_UNIT, align=C)
     ncue_set_text(t, 6, 3, ADVISOR_PHONE, align=C)
-    for i, m in enumerate(MEMBERS):
+    for i, m in enumerate(NCUE_MEMBERS):
         ri = 8 + i
         name = m["name"] + ("（聯絡人）" if i == 0 else "")
         ncue_set_text(t, ri, 1, name, align=C, size=11)
@@ -1019,7 +1024,7 @@ def build_ncue_report(draft: bool) -> dict[str, Any]:
     md += md_table(["教師姓名", "服務單位", "聯絡電話"], [[ADVISOR, ADVISOR_UNIT, ADVISOR_PHONE]])
     md += ["", "**專題成員**", ""]
     md += md_table(["學生姓名", "系級", "學號", "E-mail", "已填寫 UCAN 職能診斷"],
-                   [[m["name"] + ("（聯絡人）" if i == 0 else ""), m["dept"], m["sid"], m["email"], "□"] for i, m in enumerate(MEMBERS)])
+                   [[m["name"] + ("（聯絡人）" if i == 0 else ""), m["dept"], m["sid"], m["email"], "□"] for i, m in enumerate(NCUE_MEMBERS)])
     md += ["", "## 二、專題成果說明", "", "### 參加競賽情形", ""]
     md += md_table(["項目", "內容"], [
         ["競賽性質", "□國際性　■全國性　□區域性　□校內　□院系內"],
