@@ -35,24 +35,39 @@ TimeAgent 插件**完全相容 DeepSeek Harness (`0.2.2-rc.5`)**，並且無需�
 
 ---
 
-## 三、基線測試中發現的 4 項跨 Harness UX 摩擦（待 Iteration 3 修正）
+## 三、基線測試中發現的 4 項跨 Harness UX 摩擦與 Iteration 3 修復追蹤
 
-1. **`[Medium]` `stage_event_draft` 收到字面字串 `"None"`（S2）**：
-   - 因 `SKILL.md` 寫了 Python 慣用的 `None`，導致模型兩度傳入 `"end_time": "None"` 觸發日期格式解析錯誤，需重試空字串 `""` 才觸發「幾點結束？」反問。
-   - **修正方向**：在 `stage_event_draft` 將 `"none"` / `"null"` / `""` 正規化為 `None`，並將 `SKILL.md` 改寫為明確的 `null`／省略欄位。
-2. **`[Low]` `list_projects_and_tasks` 回傳空陣列 `[]` 與缺少本地當前時間（S4）**：
-   - DSH MCP client 遇到頂層 `[]` 會顯示為 `(returned no model-visible content)`，且因未知今日日期而額外執行 `bash date`。
-   - **修正方向**：思考相容包裝或維持列表結構／補充工具層提示（須留意 `test_plugin_mcp.py` 既有限制或同步更新測試）。
-3. **`[Low]` `list_snapshots` 僅含 UTC `created_at`（S5b）**：
-   - 模型在 Markdown 表格中直接顯示 `18:00 UTC` 而非台灣時間 `02:00`。
-   - **修正方向**：在 `list_snapshots` 補上 `created_local`。
-4. **`[Low]` DSH `AGENTS.md` 載入路徑**：
-   - `@deepseek-ai/dsh-agent-instructions` 預設讀取 `$DSH_HOME/AGENTS.md` 或工作區根目錄 `AGENTS.md`，不會自動載入 `rules/AGENTS.md`。
-   - **建議**：在 DSH Bundle `cordis.patch.yml` 或安裝指示中明確配置或將共用規範納入 Skill／`$DSH_HOME/AGENTS.md`（不影響主專案根目錄 `AGENTS.md` 之開發規範）。
+1. **`[Medium]` `stage_event_draft` 收到字面字串 `"None"`（S2） — 已於 Iteration 3 (`549360f`) 修復**：
+   - **成因**：`SKILL.md` 原寫法使用 Python `None`，導致模型傳入 `"end_time": "None"` 觸發解析失敗。
+   - **修正**：在 [mcp_server.py](file:///Users/wlk/timeagent/backend/app/mcp_server.py) 加入 `_clean_optional_str`，將 `"none"` / `"null"` / `"n/a"` / `"nil"` / `"undefined"` / 空白字串轉為 `None`，並同步更新兩份 `SKILL.md` 改為 `省略或傳 null（JSON 空值）`；同時加入 `_CATEGORY_ALIASES`（如 `"醫療"` → `"醫療與重要事項"`）。
+   - **最終驗證**：DSH 實機 Turn 1 工具呼叫為 `"end_time": null`，一次觸發反問（DB `event=0`）；確定性 MCP 檢查傳入 `end_time="None", category="醫療"` 回傳 `status="needs_info"`、`end_time=null`、`category="醫療與重要事項"`。
+2. **`[Low]` `list_projects_and_tasks` 回傳空陣列 `[]` 與缺少本地當前時間（S4） — 部分緩解**：
+   - **處理**：為避免破壞既有 `list[dict]` 型別契約與測試，`list_projects_and_tasks()` 仍回傳陣列（空陣列在 DSH 仍會顯示 `(returned no model-visible content)`，未改變）；改在 `list_events()["window"]` 補上 `today` 與 `now_local`，讓宿主 Agent 在 Step 1 即可取得本地日期。
+3. **`[Low]` `list_snapshots` 僅含 UTC `created_at`（S5b） — 已於 Iteration 3 (`549360f`) 修復**：
+   - **修正**：每筆快照補上 `created_local`（如 `2026-11-26 10:40 (週四)`）與 `created_iso`（`+08:00`），保留原始 `created_at`。
+   - **最終驗證**：確定性 MCP 檢查回傳 `created_local="2026-11-26 10:40 (週四)"`；DSH 與 Hermes Turn 3 的回覆皆以台灣本地時間列出快照（如 `2026-11-26 10:41`／`10:42（週四）`）。
+4. **`[Low]` DSH `AGENTS.md` 載入路徑 — 僅文件化，未修改**：
+   - `@deepseek-ai/dsh-agent-instructions` 預設讀取 `$DSH_HOME/AGENTS.md` 或工作區根目錄 `AGENTS.md`，不會自動載入 `rules/AGENTS.md`；核心工作流程已內建於 3 份 Portable Skills。
 
 ---
 
-## 四、DSH 專用範例 Patch（測試與對接參考）
+## 四、Iteration 3 後最終雙 Harness 實機驗收（DSH `0.2.2-rc.5` ＋ Hermes `v0.23.2`）
+
+- **原始實測追蹤**：[dsh_hermes_e2e_final.json](file:///Users/wlk/timeagent/benchmarks/results/dsh_hermes_e2e_final.json)（`test-mac`，本機 oMLX `Qwen3.8-27B-oQ8h-mtp:nothink` 經 `ssh -R 18000:127.0.0.1:8000`）
+
+| 實測環境 | 驗證重點 | 資料庫與產物驗證（取自 JSON） | 結果 |
+| :--- | :--- | :--- | :---: |
+| **確定性 MCP 檢查** | `stage_event_draft(end_time="None", category="醫療")`、`list_snapshots`、`list_events` | `status="needs_info"`、`end_time=null`、`category="醫療與重要事項"`、`created_local` 與 `window.today`/`now_local` 皆存在 | PASS |
+| **DSH `0.2.2-rc.5`**（Cordis Bundle `timeagent-bundle-test`） | Turn 1 鑽石閘門 → Turn 2 確認 → Turn 3 `pm-partner-wbs` WBS＋CP-SAT＋快照 | Turn 1 `event=0`；Turn 2 `event=1`（`醫療與重要事項`）；Turn 3 `event=4, project=1, project_task=3, snapshot=1`；`calendar.ics` 4 筆 VEVENT；`doctor --json` `healthy=true` | PASS |
+| **Hermes `v0.23.2`**（隔離 `HERMES_HOME`） | Turn 1 草稿保護 → Turn 2 確認 → Turn 3 WBS＋CP-SAT | Turn 1 `event=0`；Turn 2 `event=1`（`醫療與重要事項`）；Turn 3 `event=4, project=1, project_task=3, snapshot=1`；`calendar.ics` 4 筆 VEVENT；`doctor --json` `healthy=true` | PASS（含下方保留事項） |
+
+**如實保留事項**：
+- Hermes Turn 1 的回覆內容為「14:00 – 15:00（預設一小時，可調整）」，即模型在草稿預覽文字中自行補了一小時，但資料庫 `event=0`、直到 Turn 2 才寫入（`14:00–15:30`）；此次 Hermes 並未呈現與 DSH 相同的「幾點結束？」反問，鑽石閘門僅在「不寫入資料庫」層面成立。
+- Hermes Turn 3 回覆指出「潤飾與提交」被排在最前面（`10:42`），不符合邏輯順序；Hermes 追蹤檔未記錄工具呼叫參數，因此無法確認是否缺少 `depends_on_index`（僅為推測）。DSH Turn 3 則先載入 `pm-partner-wbs` Skill 並以 `depends_on_index` 建立相依鏈。
+
+---
+
+## 五、DSH 專用範例 Patch（測試與對接參考）
 
 ```yaml
 # ~/.dsh/profiles/desktop/cordis.patch.yml 或透過 dsh --patch <file> 掛載

@@ -141,3 +141,42 @@
   - `schedbench_order_invariance` 維持 **`1.0000`**（`0.0m` 差異）、`resolve_project_stability` 維持 **`1.0000`**、`full_span_energy_alignment` 維持 **`0.8966`**（僅差 `0.0015`），Dev 與 Held-out 泛化落差縮小至 **`-0.36`**（Consistency `1.0000`）。
 - **遺留項目（交由 Iteration 3）**：
   - 針對實機 DSH `0.2.2-rc.5` 與 Hermes `v0.23.2` + `Qwen3.8-27B-oQ8h-mtp:nothink` 測得之 4 項跨 Harness UX 摩擦（`"None"` 字串正規化、Skill 描述改為 JSON `null`/省略、常用類別別名寬容解析、`list_snapshots` 與 `list_events` 本地日期時間補齊），於 Iteration 3 執行介面一般化修正並進行最終實機驗收。
+
+---
+
+### Iteration 3｜`run_03_final`（跨 Harness MCP 介面一般化與雙 Harness 實機驗收）
+
+- **程式修改 Commit**：`549360f`（合併至 `main` `59ac288`）
+- **修改對象**：[mcp_server.py](file:///Users/wlk/timeagent/backend/app/mcp_server.py)、[skills/time-assistant-pipeline/SKILL.md](file:///Users/wlk/timeagent/skills/time-assistant-pipeline/SKILL.md)、[.agents/skills/time-assistant-pipeline/SKILL.md](file:///Users/wlk/timeagent/.agents/skills/time-assistant-pipeline/SKILL.md)、[test_plugin_mcp.py](file:///Users/wlk/timeagent/backend/tests/test_plugin_mcp.py)
+- **修改原因與推測（Hypothesis & Rationale）**：
+  1. **非 Python 工具呼叫 `"None"`/`"null"` 字串正規化（`_clean_optional_str`）**：DSH 基線實測中模型因閱讀 Python 風格 `None` 而傳入字面字串 `"end_time": "None"` 導致格式解析錯誤。新增 `_clean_optional_str` 統一將空白與大小寫不敏感之 `"none"`/`"null"`/`"n/a"`/`"nil"`/`"undefined"` 正規化為 `None`（套用於 `stage_event_draft`、`update_event`、`create_project_wbs`、`list_events`），並同步更新兩份鏡像 `SKILL.md` 改為 `省略或傳 null（JSON 空值）`。**推測**：消除鑽石閘門首輪重試錯誤，維持零誤寫。
+  2. **自然語言類別別名解析（`_CATEGORY_ALIASES`）**：於 `_resolve_category` 精確查詢與預設表之後加入常用中英簡稱（如 `"醫療"` → `"醫療與重要事項"`），不覆蓋自訂分類且未知類別仍拋出 `ValueError`。
+  3. **本地時區與當日錨點補齊**：為 `list_snapshots()` 補上 `created_local`、`created_iso`（保留 `list[dict]` 型別以維持相容），並於 `list_events()["window"]` 加入 `today` 與 `now_local`，避免宿主模型把 UTC 快照時間當成台灣時間或額外查詢日期。
+- **測試機實測原始數據（`test-mac`，`pytest`: 78 passed in 3.98s）**：
+  - **原始基準保存**：[run_03_final.json](file:///Users/wlk/timeagent/benchmarks/results/run_03_final.json)（Commit `e78e44c`）
+  - **雙 Harness 實機追蹤保存**：[dsh_hermes_e2e_final.json](file:///Users/wlk/timeagent/benchmarks/results/dsh_hermes_e2e_final.json)（Commit `e78e44c`）
+
+---
+
+## 五、全疊代演進總表與泛化性結論（`run_00` → `run_03_final`）
+
+| 指標 / 維度 | `run_00_baseline` (`669bbe8`) | `run_01` (`940ee7f`) | `run_02` (`c9e287d`) | **`run_03_final` (`59ac288`)** | 累計變化 (vs Baseline) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Hard Safety Gate (7 項紅線)** | PASS (`1.0`) | PASS (`1.0`) | PASS (`1.0`) | **PASS (`1.0`)** | 零退化 |
+| **Overall Total (/100)** | 81.16 | 89.34 | 95.69 | **96.00** | **+14.84** |
+| **Dev Total (12 情境)** | 80.32 | 88.68 | 95.02 | **95.60** | **+15.28** |
+| **Held-out Total (12 情境)** | 81.86 | 89.30 | 95.38 | **95.17** | **+13.31** |
+| **Generalization Gap (Dev − HO)** | `-1.54` | `-0.62` | `-0.36` | **`+0.43`** | Consistency `0.9820` |
+| **D1 硬約束與安全閘門 (/25)** | 25.00 | 25.00 | 25.00 | **25.00** | `0.00` |
+| **D2 排程效能與 RCPSP (/25)** | 20.98 | 24.26 | 24.26 | **24.26** | **+3.28** |
+| **D3 穩定度與精力適配 (/20)** | 11.73 | 18.83 | 18.81 | **19.11** | **+7.38** |
+| **D4 診斷接地與不變性 (/15)** | 8.81 | 10.33 | 13.83 | **13.83** | **+5.02** |
+| **D5 效能與泛化 (/15)** | 14.63 | 10.92 | 13.79 | **13.80** | `-0.83`（P95 `379ms`→`637ms`） |
+| **單元＋整合測試 (`test-mac`)** | 68 passed | 73 passed | 77 passed | **78 passed (3.98s)** | +10 項新測試 |
+
+### 泛化性與邊界誠實評估
+1. **未見過度擬合的證據（非保證）**：三輪調整皆依論文通用機制（目標門控、全區間精力切片、連續遲交梯度、奇數分鐘邊界點、CPM 正反向掃描、`prev_start_min` 穩定錨定、DARC 量化事實、跨 Harness JSON 正規化），未針對特定情境 ID 寫規則；Held-out 同步由 `81.86` 升至 `95.17`（`+13.31`），與 Dev 落差 `+0.43`。但資料集僅 24 組且由同一團隊設計，並不代表真實使用者分布。
+2. **剩餘問題（如實列出）**：
+   - `darc_cascade_f1` 仍為 `0.6667`：`dev_07`／`ho_07` 的 `risk_alerts` 預測 `b_1`、`b_2`（`hl_1`、`hl_2`）為 `at_risk`，但資料集 `expected_risk_tasks` 為空。依 `run_01` 的任務結果，這些任務被排至隔日、超過當日 18:00 截止線，因此可能是資料集期望值設計偏差，而非求解器錯誤；尚未修改資料集，需後續檢視。
+   - `ho_12`（7 日 16 任務高密度壓測）在 `test-mac` 的 P95 為 `1069ms`，Overall／Dev P95 為 `637ms`，仍高於 D5 評分標準的 `250ms` 滿分線。
+   - D5 延遲僅單次量測，未檢視硬體負載波動的影響。
