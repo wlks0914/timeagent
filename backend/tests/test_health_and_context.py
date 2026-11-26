@@ -1,5 +1,6 @@
 """健康區間去重、精力曲線編譯、外部狀態過期與天氣／Google 路況複合緩衝測試。"""
 from datetime import timedelta
+from types import SimpleNamespace
 
 import httpx
 
@@ -102,3 +103,49 @@ def test_cwa_and_google_routes_parsers(monkeypatch):
 
     tr = context_providers.fetch_google_routes_traffic("demo-google-key", "彰化師大", "台中車站")
     assert tr["delay_minutes"] == 15 and tr["duration_minutes"] == 40 and tr["distance_km"] == 18.5
+
+
+def test_open_meteo_and_osrm_providers_and_sync_dispatch(conn, monkeypatch):
+    calls: list[str] = []
+
+    def fake_get(url, params=None, headers=None, timeout=10.0):
+        calls.append(url)
+        if "open-meteo.com" in url:
+            return httpx.Response(
+                200,
+                request=httpx.Request("GET", url),
+                json={
+                    "current": {"temperature_2m": 22.4, "precipitation_probability": 75, "weather_code": 61},
+                    "hourly": {"precipitation_probability": [40, 75, 60], "temperature_2m": [19.2, 22.4, 24.8]},
+                },
+            )
+        if "project-osrm.org" in url:
+            return httpx.Response(
+                200,
+                request=httpx.Request("GET", url),
+                json={"routes": [{"duration": 1560.0, "distance": 19400.0}]},
+            )
+        raise AssertionError(f"unexpected url: {url}")
+
+    monkeypatch.setattr(httpx, "get", fake_get)
+    cfg = SimpleNamespace(
+        weather_provider="open_meteo",
+        traffic_provider="osrm",
+        cwa_api_key="",
+        cwa_location="彰化縣",
+        weather_lat=24.0818,
+        weather_lon=120.5584,
+        google_routes_api_key="",
+        default_origin="國立彰化師範大學",
+        default_destination="台中車站",
+    )
+    now = at(11, 8)
+    synced = context_providers.sync_external_sources(conn, cfg, now)
+    assert synced == {"weather": "ok", "traffic": "ok"}
+    assert any("open-meteo.com" in u for u in calls)
+    assert any("project-osrm.org" in u for u in calls)
+
+    ctx = external.latest_context(conn, now)
+    assert ctx["weather"]["provider"] == "open_meteo" and ctx["weather"]["rain_prob"] == 75
+    assert ctx["traffic"]["provider"] == "osrm" and ctx["traffic"]["duration_minutes"] == 26
+    assert ctx["traffic"]["distance_km"] == 19.4

@@ -45,11 +45,16 @@ class Settings:
     memory_provider: str = field(default_factory=lambda: _env("TP_MEMORY_PROVIDER", "lite"))
     memory_dir: str = field(default_factory=lambda: _env("TP_MEMORY_DIR", str(_default_data_dir() / "memory")))
     openviking_url: str = field(default_factory=lambda: _env("TP_OPENVIKING_URL", "http://127.0.0.1:1933"))
+    openviking_namespace_prefix: str = field(default_factory=lambda: _env("TP_OPENVIKING_PREFIX", "timeagent"))
     mem0_url: str = field(default_factory=lambda: _env("TP_MEM0_URL", ""))
 
-    # 外部真實感測 API（天氣：中央氣象署 CWA；路況：Google Maps Routes API v2）
+    # 外部真實感測 API（天氣：cwa | open_meteo；路況：google_routes | osrm）
+    weather_provider: str = field(default_factory=lambda: _env("TP_WEATHER_PROVIDER", "cwa"))
+    traffic_provider: str = field(default_factory=lambda: _env("TP_TRAFFIC_PROVIDER", "google_routes"))
     cwa_api_key: str = field(default_factory=lambda: _env("CWA_API_KEY", ""))
     cwa_location: str = field(default_factory=lambda: _env("CWA_LOCATION", "彰化縣"))
+    weather_lat: float = field(default_factory=lambda: float(_env("TP_WEATHER_LAT", "24.0818")))
+    weather_lon: float = field(default_factory=lambda: float(_env("TP_WEATHER_LON", "120.5584")))
     google_routes_api_key: str = field(default_factory=lambda: _env("GOOGLE_ROUTES_API_KEY", ""))
     default_origin: str = field(default_factory=lambda: _env("TP_DEFAULT_ORIGIN", "國立彰化師範大學"))
     default_destination: str = field(default_factory=lambda: _env("TP_DEFAULT_DESTINATION", "台中車站"))

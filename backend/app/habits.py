@@ -6,12 +6,12 @@ import sqlite3
 from collections import Counter
 from typing import Any
 
-from . import repo
+from . import config, repo
 from .memory.adapters import get_memory_provider
 
 
 def compute_habit_profile(conn: sqlite3.Connection) -> dict[str, Any]:
-    """統計實際完成任務工時偏差與常被後移的時段。"""
+    """統計實際完成任務工時偏差與常被後移的時段，並支援外部記憶提供者召回作息偏好。"""
     completed = conn.execute(
         """SELECT estimated_minutes, actual_minutes
            FROM project_task
@@ -58,6 +58,23 @@ def compute_habit_profile(conn: sqlite3.Connection) -> dict[str, Any]:
             chronotype = str(json.loads(pref_row["metadata_json"]).get("chronotype", "balanced"))
         except (TypeError, ValueError):
             chronotype = "balanced"
+    elif getattr(config.settings, "memory_provider", "lite") != "lite":
+        try:
+            hits = get_memory_provider(conn).recall("生理節律 作息 chronotype 早起 夜貓", namespace="preferences", limit=3)
+            for h in hits:
+                meta_ct = (h.metadata or {}).get("chronotype")
+                if meta_ct in ("morning", "night", "balanced"):
+                    chronotype = str(meta_ct)
+                    break
+                txt = str(h.content or "")
+                if any(k in txt for k in ("早起", "晨型", "早上", "上午")):
+                    chronotype = "morning"
+                    break
+                if any(k in txt for k in ("夜貓", "深夜", "晚上", "熬夜")):
+                    chronotype = "night"
+                    break
+        except Exception:
+            pass
 
     return {
         "sample_count": len(completed),

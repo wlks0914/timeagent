@@ -16,13 +16,29 @@ log = logging.getLogger(__name__)
 
 
 class OpenVikingMemoryProvider:
-    """對接使用者本機或容器化 OpenViking HTTP 服務（雙寫本地 Lite 快取以便離線審計）。"""
+    """對接使用者本機或容器化 OpenViking HTTP 服務（專屬前綴隔離，雙寫本地 Lite 快取以便離線審計）。"""
 
     name = "openviking"
 
-    def __init__(self, conn: sqlite3.Connection, memory_dir: str | Path, endpoint: str) -> None:
+    def __init__(
+        self,
+        conn: sqlite3.Connection,
+        memory_dir: str | Path,
+        endpoint: str,
+        namespace_prefix: str = "timeagent",
+    ) -> None:
         self.lite = LiteMemoryProvider(conn, memory_dir)
         self.endpoint = endpoint.rstrip("/")
+        clean_prefix = "/".join(seg for seg in namespace_prefix.strip("/").split("/") if seg)
+        self.namespace_prefix = clean_prefix
+
+    def _base_uri(self, namespace: str | None = None) -> str:
+        parts = ["viking://user/default/memories"]
+        if self.namespace_prefix:
+            parts.append(self.namespace_prefix)
+        if namespace:
+            parts.append(namespace.strip("/"))
+        return "/".join(parts)
 
     def remember(
         self,
@@ -32,38 +48,53 @@ class OpenVikingMemoryProvider:
         metadata: dict[str, Any] | None = None,
     ) -> MemoryItem:
         item = self.lite.remember(namespace, key, content, metadata)
+        uri = f"{self._base_uri(namespace)}/{key}.md"
         try:
-            httpx.post(
-                f"{self.endpoint}/api/v1/memories",
-                json={"uri": f"viking://user/default/memories/{namespace}/{key}.md", "content": content},
-                timeout=2.5,
+            resp = httpx.post(
+                f"{self.endpoint}/api/v1/content/write",
+                json={"uri": uri, "content": content, "mode": "replace", "wait": True},
+                timeout=8.0,
             )
+            if resp.status_code >= 400:
+                log.debug("OpenViking 寫入回應異常 %s：%s", resp.status_code, resp.text[:200])
         except Exception as exc:
             log.debug("OpenViking 遠端寫入略過（已保存於本地 Lite）：%s", exc)
         return MemoryItem(
             namespace=item.namespace,
             key=item.key,
             content=item.content,
-            metadata=item.metadata,
+            metadata=item.metadata | {"uri": uri},
             updated_at=item.updated_at,
             provider=self.name,
         )
 
     def recall(self, query: str, namespace: str | None = None, limit: int = 8) -> list[MemoryItem]:
+        target_uri = self._base_uri(namespace)
         try:
             resp = httpx.post(
                 f"{self.endpoint}/api/v1/search/find",
-                json={"query": query, "limit": limit},
-                timeout=2.5,
+                json={"query": query, "target_uri": target_uri, "limit": limit},
+                timeout=6.0,
             )
             if resp.status_code == 200:
-                hits = resp.json().get("result") or resp.json().get("items") or []
-                if isinstance(hits, list) and hits:
+                body = resp.json()
+                raw_res = body.get("result")
+                if isinstance(raw_res, dict):
+                    hits = (
+                        list(raw_res.get("memories") or [])
+                        + list(raw_res.get("resources") or [])
+                        + list(raw_res.get("items") or [])
+                    )
+                elif isinstance(raw_res, list):
+                    hits = raw_res
+                else:
+                    hits = list(body.get("items") or [])
+                if hits:
                     return [
                         MemoryItem(
                             namespace=namespace or "openviking",
                             key=str(h.get("uri", idx)),
-                            content=str(h.get("abstract") or h.get("content") or h),
+                            content=str(h.get("content") or h.get("abstract") or h),
                             metadata={"uri": h.get("uri"), "score": h.get("score")},
                             updated_at="",
                             provider=self.name,
@@ -148,7 +179,8 @@ def get_memory_provider(conn: sqlite3.Connection, provider_name: str | None = No
     cfg = config.settings
     selected = (provider_name or cfg.memory_provider or "lite").strip().lower()
     if selected == "openviking":
-        return OpenVikingMemoryProvider(conn, cfg.memory_dir, cfg.openviking_url)
+        prefix = getattr(cfg, "openviking_namespace_prefix", "timeagent")
+        return OpenVikingMemoryProvider(conn, cfg.memory_dir, cfg.openviking_url, namespace_prefix=prefix)
     if selected == "mem0":
         return Mem0MemoryProvider(conn, cfg.memory_dir, cfg.mem0_url)
     return LiteMemoryProvider(conn, cfg.memory_dir)

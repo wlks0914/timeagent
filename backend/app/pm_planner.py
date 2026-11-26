@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import heapq
 import json
+import logging
 import sqlite3
 import time
 from collections import defaultdict, deque
@@ -19,10 +20,12 @@ from typing import Any
 
 from ortools.sat.python import cp_model
 
-from . import habits, health, repo, snapshot
+from . import crypto, habits, health, repo, snapshot
 from .guard import GuardViolation, Move, check_no_add_or_delete, check_plan, is_locked
 from .models import Event
 from .rescheduler import _merge, buffers_from_context
+
+log = logging.getLogger(__name__)
 
 
 def _round_up_5(minutes: int) -> int:
@@ -150,17 +153,112 @@ def list_projects_with_tasks(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     return [dict(p) | {"tasks": by_proj[int(p["id"])]} for p in projects]
 
 
+_WBS_DECOMPOSE_SCHEMA = {
+    "name": "wbs_decompose",
+    "strict": True,
+    "schema": {
+        "type": "object",
+        "properties": {
+            "tasks": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 6,
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "title": {"type": "string"},
+                        "estimated_minutes": {"type": "integer", "minimum": 15, "maximum": 360},
+                        "energy_level": {"type": "string", "enum": ["high", "medium", "low"]},
+                        "priority": {"type": "integer", "minimum": 1, "maximum": 5},
+                        "depends_on_indices": {
+                            "type": "array",
+                            "items": {"type": "integer", "minimum": 0, "maximum": 5},
+                        },
+                    },
+                    "required": ["title", "estimated_minutes", "energy_level", "priority", "depends_on_indices"],
+                    "additionalProperties": False,
+                },
+            }
+        },
+        "required": ["tasks"],
+        "additionalProperties": False,
+    },
+}
+
+
+def _decompose_goal_with_ai(
+    conn: sqlite3.Connection,
+    project_id: int,
+    goal_text: str,
+    tz: tzinfo,
+    now: datetime,
+) -> list[int] | None:
+    """若資料庫已設定可用文字模型，呼叫真實 OpenAI 相容端點拆解領域 WBS DAG；否則回傳 None 降級。"""
+    from .ingest import azure_client
+
+    models = azure_client.pick_models(conn, "text")
+    if not models:
+        return None
+
+    for model in models:
+        try:
+            key = crypto.decrypt(model["api_key_enc"])
+            client = azure_client._openai(
+                model["endpoint"],
+                key,
+                provider=model["provider"],
+                timeout=25.0,
+                max_retries=0,
+            )
+            resp = client.chat.completions.create(
+                model=model["deployment"],
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            "你是專業專案管理（WBS）拆解助理。請將使用者的專案目標拆解成 3 至 6 個具體、"
+                            "可執行、具先後相依性（DAG 無環圖，0-based depends_on_indices）的子任務，"
+                            "並依認知負荷標註 energy_level（high/medium/low）與 priority（1–5，5 最高）。"
+                        ),
+                    },
+                    {"role": "user", "content": f"請拆解專案目標：{goal_text}"},
+                ],
+                response_format={"type": "json_schema", "json_schema": _WBS_DECOMPOSE_SCHEMA},
+            )
+            raw = resp.choices[0].message.content or "{}"
+            payload = json.loads(raw)
+            tasks_spec = payload.get("tasks") or []
+            if not tasks_spec:
+                continue
+            created = create_structured_wbs(conn, project_id, tasks_spec, tz, now)
+            return [int(item["task_id"]) for item in created]
+        except Exception as exc:
+            log.warning("AI 拆解 WBS 失敗（model=%s），嘗試備援或降級：%s", model["deployment"], exc)
+            continue
+    return None
+
+
 def decompose_goal_to_wbs(
     conn: sqlite3.Connection,
     project_id: int,
     goal_text: str,
     tz: tzinfo,
     now: datetime,
+    *,
+    use_ai: bool = True,
 ) -> list[int]:
-    """將自然語言專案目標拆解為含先後依賴（DAG）與精力標註的 WBS 子任務。"""
+    """將自然語言專案目標拆解為含先後依賴（DAG）與精力標註的 WBS 子任務。
+
+    已設定可用 AI 模型時優先呼叫真實模型 Structured Outputs 拆解；未設定或失敗時安全降級至領域中立模板。
+    """
     proj = conn.execute("SELECT * FROM project WHERE id = ?", (project_id,)).fetchone()
     if not proj:
         raise KeyError(f"找不到專案 {project_id}")
+
+    if use_ai:
+        ai_tids = _decompose_goal_with_ai(conn, project_id, goal_text, tz, now)
+        if ai_tids:
+            return ai_tids
 
     base_deadline = (
         repo.from_db(proj["deadline_at"])

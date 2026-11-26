@@ -180,6 +180,63 @@ def test_decompose_goal_to_wbs_uses_domain_neutral_templates(conn):
     ]
 
 
+def test_decompose_goal_to_wbs_uses_ai_when_configured_and_falls_back_on_error(conn, monkeypatch):
+    import json
+    from types import SimpleNamespace
+    from cryptography.fernet import Fernet
+    from app import ai_models, config, crypto
+
+    monkeypatch.setattr(crypto, "settings", SimpleNamespace(secret_key=Fernet.generate_key().decode()))
+    monkeypatch.setattr(config, "settings", crypto.settings)
+    ai_models.save(
+        conn,
+        crypto.encrypt,
+        {
+            "display_name": "Local AI",
+            "provider": "openai_compatible",
+            "deployment": "local-planner",
+            "usage": "text",
+            "endpoint": "http://127.0.0.1:18000/v1",
+            "enabled": True,
+            "allow_personal_data": True,
+            "is_default": True,
+        },
+        "dummy-key",
+    )
+
+    class FakeCompletions:
+        def __init__(self, fail: bool = False):
+            self.fail = fail
+
+        def create(self, **kwargs):
+            if self.fail:
+                raise RuntimeError("simulated timeout")
+            payload = {
+                "tasks": [
+                    {"title": "蒐集文獻架構", "estimated_minutes": 45, "energy_level": "high", "priority": 5, "depends_on_indices": []},
+                    {"title": "撰寫實驗章節", "estimated_minutes": 90, "energy_level": "high", "priority": 5, "depends_on_indices": [0]},
+                    {"title": "繪製圖表核對", "estimated_minutes": 60, "energy_level": "medium", "priority": 4, "depends_on_indices": [0, 1]},
+                ]
+            }
+            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps(payload, ensure_ascii=False)))])
+
+    monkeypatch.setattr("app.ingest.azure_client._openai", lambda *a, **kw: SimpleNamespace(chat=SimpleNamespace(completions=FakeCompletions(False))))
+    now = at(11, 8)
+    pid = pm_planner.create_project(conn, "專題實測報告")
+    tids = pm_planner.decompose_goal_to_wbs(conn, pid, "撰寫 IEEE 評測報告", TZ, now)
+    assert len(tids) == 3
+    rows = conn.execute("SELECT id, title FROM project_task WHERE project_id = ? ORDER BY id", (pid,)).fetchall()
+    assert [r["title"] for r in rows] == ["蒐集文獻架構", "撰寫實驗章節", "繪製圖表核對"]
+    deps = conn.execute("SELECT depends_on_task_id FROM project_task_dep WHERE task_id = ? ORDER BY depends_on_task_id", (tids[2],)).fetchall()
+    assert [d["depends_on_task_id"] for d in deps] == [tids[0], tids[1]]
+
+    # 失敗時安全降級回 4 筆中立模板
+    monkeypatch.setattr("app.ingest.azure_client._openai", lambda *a, **kw: SimpleNamespace(chat=SimpleNamespace(completions=FakeCompletions(True))))
+    pid2 = pm_planner.create_project(conn, "備援專案")
+    tids2 = pm_planner.decompose_goal_to_wbs(conn, pid2, "備援流程", TZ, now)
+    assert len(tids2) == 4
+
+
 # ---------- 4. mcp_server.py：Host-LLM-First 完整工具集 ----------
 
 def test_mcp_stage_diamond_gate_confirm_and_auto_export_ics(isolated_mcp):
