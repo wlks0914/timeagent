@@ -175,7 +175,7 @@ BioCodex 打包為 `palmetto-mcp`，並具備獨立的 bio、Slurm 與 worker �
 
 [3] Jing Chen, Erin E. Bardes, Bruce J. Aronow, and Anil G. Jegga. 2009. ToppGene Suite for Gene List Enrichment Analysis and Candidate Gene Prioritization. Nucleic Acids Research 37 (2009), W305–W311. doi:10.1093/nar/gkp427
 
-[4] Clemson University, Research Computing and Data. 2025. Palmetto Cluster User Resources. https://docs.rcd.clemson.edu/palmetto/. Accessed 2026-03-27.
+[4] Clemson University, Research Computing and Data. 2025. Palmetto Cluster User Resources. [https://docs.rcd.clemson.edu/palmetto/](https://docs.rcd.clemson.edu/palmetto/). Accessed 2026-03-27.
 
 [5] Michael R. Crusoe, Sven Abeln, Alexandru Iosup, Peter Amstutz, John Chilton, Nebojša Tijanić, Brad Chapman, Brad Chilton, Hadrien Ménager, Stian Soiland-Reyes, et al. 2022. Methods Included: Standardizing Computational Reuse and Portability with the Common Workflow Language. Commun. ACM 65, 6 (2022), 54–63. doi:10.1145/3486897
 
@@ -185,11 +185,11 @@ BioCodex 打包為 `palmetto-mcp`，並具備獨立的 bio、Slurm 與 worker �
 
 [8] Kexin Huang, Serena Zhang, Hanchen Wang, Yuanhao Qu, Yingzhou Lu, Yusuf Roohani, Ryan Li, Lin Qiu, Junze Zhang, Yin Di, et al. 2025. Biomni: A General-Purpose Biomedical AI Agent. bioRxiv (2025), 2025.05.30.656670.
 
-[9] M Jette, C Dunlap, J Garlick, and M Grondona. 2002. SLURM: Simple Linux Utility for Resource Management. OSTI Software Manual (2002). https://www.osti.gov/biblio/15002766
+[9] M Jette, C Dunlap, J Garlick, and M Grondona. 2002. SLURM: Simple Linux Utility for Resource Management. OSTI Software Manual (2002). [https://www.osti.gov/biblio/15002766](https://www.osti.gov/biblio/15002766)
 
 [10] Gregory M. Kurtzer, Vanessa Sochat, and Michael W. Bauer. 2017. Singularity: Scientific Containers for Mobility of Compute. PLOS ONE 12, 5 (2017), e0177459. doi:10.1371/journal.pone.0177459
 
-[11] Model Context Protocol. 2025. Model Context Protocol Specification. https://modelcontextprotocol.io/specification/2025-06-18. Version 2025-06-18.
+[11] Model Context Protocol. 2025. Model Context Protocol Specification. [https://modelcontextprotocol.io/specification/2025-06-18](https://modelcontextprotocol.io/specification/2025-06-18). Version 2025-06-18.
 
 [12] Felix Mölder, Kim Philipp Jablonski, Brice Letcher, Michael B. Hall, Christopher H. Tomkins-Tinch, Vanessa Sochat, Jan Forster, Soohyun Lee, Sven O. Twardziok, Alexander Kanitz, Andreas Wilm, Manuel Holtgrewe, Sven Rahmann, Sven Nahnsen, and Johannes Köster. 2021. Sustainable Data Analysis with Snakemake. F1000Research 10 (2021), 33. doi:10.12688/f1000research.29032.2
 
@@ -199,5 +199,5 @@ BioCodex 打包為 `palmetto-mcp`，並具備獨立的 bio、Slurm 與 worker �
 
 [15] Shunyu Yao, Jeffrey Zhao, Dian Yu, Nan Du, Izhak Shafran, Karthik Narasimhan, and Yuan Cao. 2023. ReAct: Synergizing Reasoning and Acting in Language Models. arXiv arXiv:2210.03629 (2023). doi:10.48550/arXiv.2210.03629
 
-[16] Zhihan Zhou, Yanrong Ji, Weijian Li, Pratik Dutta, Ramana V. Davuluri, and Han Liu. 2024. DNABERT-2: Efficient Foundation Model and Benchmark for Multi-Species Genomes. In The Twelfth International Conference on Learning Representations. OpenReview.net, Vienna, Austria. https://proceedings.iclr.cc/paper_files/paper/2024/file/b633e7052970b8f5aa1a69164d99e9e8-Paper-Conference.pdf
+[16] Zhihan Zhou, Yanrong Ji, Weijian Li, Pratik Dutta, Ramana V. Davuluri, and Han Liu. 2024. DNABERT-2: Efficient Foundation Model and Benchmark for Multi-Species Genomes. In The Twelfth International Conference on Learning Representations. OpenReview.net, Vienna, Austria. [https://proceedings.iclr.cc/paper_files/paper/2024/file/b633e7052970b8f5aa1a69164d99e9e8-Paper-Conference.pdf](https://proceedings.iclr.cc/paper_files/paper/2024/file/b633e7052970b8f5aa1a69164d99e9e8-Paper-Conference.pdf)
 

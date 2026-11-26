@@ -542,7 +542,7 @@ MoSAIC 的新穎性在於將透過昂貴精確最佳化求得的最佳排程，�
 - [8] L.-N. Pouchet, “PolyBench: The polyhedral benchmark suite,” 2012.
 - [9] B. Reagen et al., “MachSuite: Benchmarks for accelerator design and customized architectures,” in *Proc. IEEE Int. Symp. Workload Characterization (IISWC)*, 2014, pp. 110–119.
 - [10] R. Milo et al., “Network motifs: Simple building blocks of complex networks,” *Science*, vol. 298, no. 5594, pp. 824–827, Oct. 2002.
-- [11] M. Milan, “DAG-it-Right: A benchmark suite for DAG scheduling,” GitHub repository. [Online]. Available: `https://github.com/MehradMilan/DAG-it-Right`
+- [11] M. Milan, “DAG-it-Right: A benchmark suite for DAG scheduling,” GitHub repository. [Online]. Available: [https://github.com/MehradMilan/DAG-it-Right](https://github.com/MehradMilan/DAG-it-Right)
 - [12] T. D. Braun et al., “A comparison of eleven static heuristics for mapping a class of independent tasks onto heterogeneous distributed computing systems,” *J. Parallel Distrib. Comput.*, vol. 61, no. 6, pp. 810–837, 2001.
 - [13] O. Sinnen, *Task Scheduling for Parallel Systems*. Hoboken, NJ, USA: Wiley, 2007.
 - [14] P. Laborie, J. Rogerie, P. Shaw, and P. Vilím, “IBM ILOG CP optimizer for scheduling,” *Constraints*, vol. 23, no. 2, pp. 210–250, 2018.

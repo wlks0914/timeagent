@@ -64,7 +64,7 @@
 
 個人 AI 助理正開始扮演能夠存取行事曆、收件匣與使用者偏好的代理人（delegates）。行事曆排程讓信任問題變得非常具體：助理必須與其他助理協調，同時決定該揭露多少其所代表使用者的資訊。我們提出 **CalBench**，這是一個在私有資訊條件下評估多代理行事曆排程的受控基準測試（controlled benchmark）。在每項任務中，$N$ 個代理人各自管理獨立的私有行事曆，並須在最小化擾動成本（disruption costs）的前提下，為依序進入的 $M$ 場會議進行排程。由於沒有任何代理人能直接檢視其他代理人的行事曆，任務成功需要依賴語言中介的協調（language-mediated coordination），而非集中式規劃。
 
-CalBench 會生成具有 **CP-SAT 最佳解（oracle solutions）** 與在相同資訊限制下的**去中心化非大型語言模型參考協議（decentralized non-LLM reference protocols）** 之可解情境，藉此評估任務成功率、超額成本（excess cost）、溝通效率、負擔公平性（burden fairness）與隱私洩漏（privacy leakage）。在橫跨七個模型家族的評測中，我們發現單看任務完成度會遺漏重要的失敗面向：代理人往往會留下本可避免的額外成本、溝通量多寡並不代表較低的後悔值（regret），而且為了保護隱私而保持沉默，有時反而會剝奪隊友進行公平負擔分配時所需的成本資訊。CalBench 提供了一個可重現的測試平台，用於研究自主助理在大規模部署前，是否具備代表使用者進行協調的能力。所有追蹤紀錄（traces）與程式碼皆可於 https://d3mern3a2mjjur.cloudfront.net/leaderboard 與 https://anonymous.4open.science/r/calbench2026-235F/README.md 取得。
+CalBench 會生成具有 **CP-SAT 最佳解（oracle solutions）** 與在相同資訊限制下的**去中心化非大型語言模型參考協議（decentralized non-LLM reference protocols）** 之可解情境，藉此評估任務成功率、超額成本（excess cost）、溝通效率、負擔公平性（burden fairness）與隱私洩漏（privacy leakage）。在橫跨七個模型家族的評測中，我們發現單看任務完成度會遺漏重要的失敗面向：代理人往往會留下本可避免的額外成本、溝通量多寡並不代表較低的後悔值（regret），而且為了保護隱私而保持沉默，有時反而會剝奪隊友進行公平負擔分配時所需的成本資訊。CalBench 提供了一個可重現的測試平台，用於研究自主助理在大規模部署前，是否具備代表使用者進行協調的能力。所有追蹤紀錄（traces）與程式碼皆可於 [https://d3mern3a2mjjur.cloudfront.net/leaderboard](https://d3mern3a2mjjur.cloudfront.net/leaderboard) 與 [https://anonymous.4open.science/r/calbench2026-235F/README.md](https://anonymous.4open.science/r/calbench2026-235F/README.md) 取得。
 
 ---
 

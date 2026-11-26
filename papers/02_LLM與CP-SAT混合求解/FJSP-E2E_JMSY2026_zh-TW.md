@@ -61,9 +61,9 @@
 
 **文章資訊（Article Info）**
 - **期刊出處**：*Journal of Manufacturing Systems* 89 (2026) 466–482（ScienceDirect；期刊主頁：`www.elsevier.com/locate/jmansys`）
-- **DOI**：`https://doi.org/10.1016/j.jmsy.2026.08.009`
+- **DOI**：[https://doi.org/10.1016/j.jmsy.2026.08.009](https://doi.org/10.1016/j.jmsy.2026.08.009)
 - **收審日期**：2026 年 5 月 24 日收稿；2026 年 7 月 6 日收到修訂稿；2026 年 8 月 25 日接受；2026 年 9 月 30 日線上發表
-- **資料集連結**：`https://anonymous.4open.science/r/FJSP-E2E-04ED/`
+- **資料集連結**：[https://anonymous.4open.science/r/FJSP-E2E-04ED/](https://anonymous.4open.science/r/FJSP-E2E-04ED/)
 - **關鍵字**：彈性工作車間排程（Flexible job-shop scheduling）、大型語言模型（Large language models）、智慧製造（Intelligent manufacturing）、工業 5.0（Industry 5.0）、以人為本的排程（Human-centric scheduling）
 - **版權聲明**：0278-6125/© 2026 The Society of Manufacturing Engineers. 由 Elsevier Ltd. 出版。保留所有權利，包含文字與資料探勘、AI 訓練及類似技術之相關權利。
 
@@ -814,17 +814,17 @@ def score_result(sample: dict[str, Any], result_payload: dict[str, Any]) -> Eval
 
 ### 資料可用性（Data availability）
 
-本研究使用之基準測試資料與程式碼公開於：https://anonymous.4open.science/r/FJSP-E2E-04ED/ 。
+本研究使用之基準測試資料與程式碼公開於：[https://anonymous.4open.science/r/FJSP-E2E-04ED/](https://anonymous.4open.science/r/FJSP-E2E-04ED/) 。
 
 ### 參考文獻（References）
 
 - [1] Xu X, Lu Y, Vogel-Heuser B, Wang L. Industry 4.0 and industry 5.0: Inception, conception and perception. J Manuf Syst 2021;61:530–5.
-- [2] Maddikunta PKR, Pham Q-V, Prabadevi B, Deepa N, Dev K, Gadekallu TR, Ruby R, Liyanage M. Industry 5.0: A survey on enabling technologies and potential applications. J Ind Inf Integr 2022;26:100257. http://dx.doi.org/10.1016/j.jii.2021.100257.
-- [3] Zhang C, Wang Z, Zhou G, Chang F, Ma D, Jing Y, Cheng W, Ding K, Zhao D. Towards new-generation human-centric smart manufacturing in industry 5.0: A systematic review. Adv Eng Informatics 2023;57:102121. http://dx.doi.org/10.1016/j.aei.2023.102121.
+- [2] Maddikunta PKR, Pham Q-V, Prabadevi B, Deepa N, Dev K, Gadekallu TR, Ruby R, Liyanage M. Industry 5.0: A survey on enabling technologies and potential applications. J Ind Inf Integr 2022;26:100257. [http://dx.doi.org/10.1016/j.jii.2021.100257](http://dx.doi.org/10.1016/j.jii.2021.100257).
+- [3] Zhang C, Wang Z, Zhou G, Chang F, Ma D, Jing Y, Cheng W, Ding K, Zhao D. Towards new-generation human-centric smart manufacturing in industry 5.0: A systematic review. Adv Eng Informatics 2023;57:102121. [http://dx.doi.org/10.1016/j.aei.2023.102121](http://dx.doi.org/10.1016/j.aei.2023.102121).
 - [4] Lu Y, et al. Outlook on human-centric manufacturing towards industry 5.0. J Manuf Syst 2022;62:612–27.
 - [5] Li D, Liu S, Wang B, Yu C, Zheng P, Li W. Trustworthy ai for human-centric smart manufacturing: A survey. J Manuf Syst 2025;78:308–27.
-- [6] Destouet C, Tlahig H, Bettayeb B, Mazari B. Flexible job shop scheduling problem under industry 5.0: A survey on human reintegration, environmental consideration and resilience improvement. J Manuf Syst 2023;67:155–73. http://dx.doi.org/10.1016/j.jmsy.2023.01.004.
-- [7] Ji S, Wang Z, Yan J. A multi-type data driven framework for solving flexible job shop scheduling problem considering multiple production resource states. Comput Ind Eng 2025;200:110835. http://dx.doi.org/10.1016/j.cie.2024.110835.
+- [6] Destouet C, Tlahig H, Bettayeb B, Mazari B. Flexible job shop scheduling problem under industry 5.0: A survey on human reintegration, environmental consideration and resilience improvement. J Manuf Syst 2023;67:155–73. [http://dx.doi.org/10.1016/j.jmsy.2023.01.004](http://dx.doi.org/10.1016/j.jmsy.2023.01.004).
+- [7] Ji S, Wang Z, Yan J. A multi-type data driven framework for solving flexible job shop scheduling problem considering multiple production resource states. Comput Ind Eng 2025;200:110835. [http://dx.doi.org/10.1016/j.cie.2024.110835](http://dx.doi.org/10.1016/j.cie.2024.110835).
 - [8] Moon S, Lee S, Park K-J. Learning-enabled flexible job-shop scheduling for scalable smart manufacturing. J Manuf Syst 2024;77:356–67.
 - [9] Ma Y, Zheng S, Yang Z, Zheng P, Leng J, Hong J. Leveraging large language models in next generation intelligent manufacturing: Retrospect and prospect. J Manuf Syst 2025;82:809–40.
 - [10] Huang C, Tang Z, Hu S, Jiang R, Zheng X, Ge D, Wang B, Wang Z. Orlm: A customizable framework in training large models for automated optimization modeling. Oper Res 2025;73(6):2986–3009.
@@ -837,7 +837,7 @@ def score_result(sample: dict[str, Any], result_payload: dict[str, Any]) -> Eval
 - [17] Hurink J, Jurisch B, Thole M. Tabu search for the job-shop scheduling problem with multi-purpose machines. OR Spektrum 1994;15:205–15.
 - [18] Dauzère-Pérès S, Paulli J. An integrated approach for modeling and solving the general multiprocessor job-shop scheduling problem using tabu search. Ann Oper Res 1997;70:281–306.
 - [19] Fattahi P, Mehrabad M Saidi, Jolai F. Mathematical modeling and heuristic approaches to flexible job shop scheduling problems. J Intell Manuf 2007;18:331–42.
-- [20] Wang Y, et al. Multi-objective green scheduling of integrated flexible job shop and automated guided vehicles. Eng Appl Artif Intell 2023;126:106864. http://dx.doi.org/10.1016/j.engappai.2023.106864.
+- [20] Wang Y, et al. Multi-objective green scheduling of integrated flexible job shop and automated guided vehicles. Eng Appl Artif Intell 2023;126:106864. [http://dx.doi.org/10.1016/j.engappai.2023.106864](http://dx.doi.org/10.1016/j.engappai.2023.106864).
 - [21] Zeng Y, Zhang Z, Wu T, Liang W. Integrated optimization and engineering application for disassembly line balancing problem with preventive maintenance. Eng Appl Artif Intell 2024;127:107416.
 - [22] Balas E. Machine sequencing via disjunctive graphs: An implicit enumeration algorithm. Oper Res 1969;17:941–57.
 - [23] Baptiste P, Pape C Le, Nuijten W. Constraint-based scheduling: Applying constraint programming to scheduling problems. Kluwer Academic Publishers; 2001.
@@ -845,7 +845,7 @@ def score_result(sample: dict[str, Any], result_payload: dict[str, Any]) -> Eval
 - [25] Laborie P, Rogerie J, Shaw P, Vilím P. Ibm ilog cp optimizer for scheduling: 20+ years of scheduling with constraints at ibm/ilog. Constraints 2018;23(2):210–50.
 - [26] Perron L, Didier F, Gay S. The cp-sat-lp solver (invited talk). In: 29th international conference on principles and practice of constraint programming (CP 2023). Schloss Dagstuhl–Leibniz-Zentrum für Informatik; 2023, 3:1–3:2.
 - [27] Luo S, Zhang L, Fan Y. Energy-efficient scheduling for multi-objective flexible job shops with worker flexibility. J Clean Prod 2021;299:126884.
-- [28] Wilson EB. Probable inference, the law of succession, and statistical inference. J Amer Statist Assoc 1927;22(158):209–12. http://dx.doi.org/10.1080/01621459.1927.10502953.
-- [29] McNemar Q. Note on the sampling error of the difference between correlated proportions or percentages. Psychometrika 1947;12(2):153–7. http://dx.doi.org/10.1007/BF02295996.
+- [28] Wilson EB. Probable inference, the law of succession, and statistical inference. J Amer Statist Assoc 1927;22(158):209–12. [http://dx.doi.org/10.1080/01621459.1927.10502953](http://dx.doi.org/10.1080/01621459.1927.10502953).
+- [29] McNemar Q. Note on the sampling error of the difference between correlated proportions or percentages. Psychometrika 1947;12(2):153–7. [http://dx.doi.org/10.1007/BF02295996](http://dx.doi.org/10.1007/BF02295996).
 - [30] Holm S. A simple sequentially rejective multiple test procedure. Scand J Stat 1979;6(2):65–70.
 

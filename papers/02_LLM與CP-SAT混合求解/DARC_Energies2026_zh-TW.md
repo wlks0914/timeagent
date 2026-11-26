@@ -62,7 +62,7 @@
 - **學術編輯**：Tek-Tjing Lie
 - **收稿／修訂／接受／發表日期**：2026 年 6 月 21 日收稿 ／ 2026 年 7 月 16 日修訂 ／ 2026 年 8 月 12 日接受 ／ 2026 年 8 月 14 日發表
 - **版權聲明**：© 2026 by the authors. Licensee MDPI, Basel, Switzerland. 本文為依據創用 CC 姓名標示（CC BY）授權條款釋出之開放取用文章。
-- **期刊資訊**：*Energies* 2026, 19, 3817（https://doi.org/10.3390/en19163817）
+- **期刊資訊**：*Energies* 2026, 19, 3817（[https://doi.org/10.3390/en19163817](https://doi.org/10.3390/en19163817)）
 
 ### 摘要（Abstract）
 
@@ -388,7 +388,7 @@ $$
 
 本實驗比較五種方法：**MILP**，即在標準成本最小化任務上的集中式神諭解（centralized oracle）；**MILP-base**，即同一求解器在未觀測操作人員偏好下的運行版本（用於第 5.2 節）；**MILP-robust**，即同一求解器的區間強健變體，透過對預測施加裕度並將儲能狀態上下限自極限值內縮，以使方案免疫於預測誤差（定義並使用於第 5.3 節）；**Naive-LLM**，即單一 LLM 基線，透過單次提示直接輸出完整排程並隨後進行確定性投影；以及 **DARC**，即第 4 節所提出之框架。
 
-DARC 與 Naive-LLM 技術堆疊皆採用非思考模式（non-thinking mode）下的 DeepSeek-V4-Flash（透過 API 別名 `deepseek-chat` 存取，該別名路由至 `deepseek-v4-flash`），經由位於 `https://api.deepseek.com` 的 OpenAI 相容端點呼叫，並啟用 JSON 模式結構化生成且預設溫度（temperature）為 0.2。Critic 迴圈上限設為三輪修訂。每項實驗皆橫跨三個隨機種子（0、1、2）重複進行；在適用處，我們報告平均值與種子間標準差（inter-seed standard deviation）。各筆實驗的逐列 CSV 追蹤紀錄可向通訊作者合理索取。
+DARC 與 Naive-LLM 技術堆疊皆採用非思考模式（non-thinking mode）下的 DeepSeek-V4-Flash（透過 API 別名 `deepseek-chat` 存取，該別名路由至 `deepseek-v4-flash`），經由位於 [https://api.deepseek.com](https://api.deepseek.com) 的 OpenAI 相容端點呼叫，並啟用 JSON 模式結構化生成且預設溫度（temperature）為 0.2。Critic 迴圈上限設為三輪修訂。每項實驗皆橫跨三個隨機種子（0、1、2）重複進行；在適用處，我們報告平均值與種子間標準差（inter-seed standard deviation）。各筆實驗的逐列 CSV 追蹤紀錄可向通訊作者合理索取。
 
 確定性元件與 MILP 基線皆以 Python 實作，並透過 `appsi_highs` 介面使用 Pyomo 與 HiGHS 求解器。本研究僅使用 ChatGPT（OpenAI；存取於 2026 年 6 月）輔助潤飾圖 1 的視覺呈現。框架架構、科學內容、標註及元件間關聯皆由作者自行指定並驗證；ChatGPT 並未被用於生成研究資料、執行資料分析或詮釋結果。
 

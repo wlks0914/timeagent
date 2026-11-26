@@ -74,7 +74,7 @@
 
 - **CCS 概念**：以人為本的計算（Human-centered computing）→ 人機互動實證研究（Empirical studies in HCI）；計算方法論（Computing methodologies）→ 人工智慧（Artificial intelligence）。
 - **其他關鍵詞與片語**：決策支援（Decision Support）、大型語言模型（Large Language Models）、約束規劃（Constraint Programming）、偏好引出（Preference Elicitation）、會議排程（Meeting Scheduling）。
-- **ACM 引用格式**：Connor Lawless, Jakob Schoeffer, Lindy Le, Kael Rowan, Shilad Sen, Cristina St. Hill, Jina Suh, and Bahareh Sarrafzadeh. 2024. “I Want It That Way”: Enabling Interactive Decision Support Using Large Language Models and Constraint Programming. *ACM Trans. Interact. Intell. Syst.* 14, 3, Article 22 (September 2024), 31 pages. https://doi.org/10.1145/3685053
+- **ACM 引用格式**：Connor Lawless, Jakob Schoeffer, Lindy Le, Kael Rowan, Shilad Sen, Cristina St. Hill, Jina Suh, and Bahareh Sarrafzadeh. 2024. “I Want It That Way”: Enabling Interactive Decision Support Using Large Language Models and Constraint Programming. *ACM Trans. Interact. Intell. Syst.* 14, 3, Article 22 (September 2024), 31 pages. [https://doi.org/10.1145/3685053](https://doi.org/10.1145/3685053)
 - **作者聯絡資訊**：Connor Lawless, Cornell University, Ithaca, NY, USA, 14850 (`cal379@cornell.edu`)；Jakob Schoeffer, University of Texas at Austin, Austin, TX, USA (`schoeffer@utexas.edu`)；Lindy Le, Microsoft, Redmond, WA, USA (`lindy.le@microsoft.com`)；Kael Rowan, Microsoft Research, Redmond, WA, USA (`kael.rowan@microsoft.com`)；Shilad Sen, Macalester College, St. Paul, MN, USA (`ssen@macalester.edu`)；Cristina St. Hill, Microsoft, Redmond, WA, USA (`crdaes@microsoft.com`)；Jina Suh, Microsoft Research, Redmond, WA, USA (`jinasuh@microsoft.com`)；Bahareh Sarrafzadeh, Microsoft, Redmond, WA, USA (`basarraf@microsoft.com`)。
 
 ---
@@ -186,13 +186,13 @@
 - **與會者行事曆（Attendee Calendar）**：關於與會者空檔的資訊，包含既有行程與其相對重要性（例如：「他們行事曆上的會議究竟是真正的會議，還是自己排的工作時段（P122）」）。
 - **個人偏好（Personal Preference）**：關於使用者個人排程偏好的資訊（例如：「我個人的偏好是把會議集中安排成最多 2 小時的區塊，而不是散落整天，打斷我剩餘的專注時間。這是關於我偏好的隱性知識（P38）」）。
 - **與會者偏好（Attendee Preference）**：推斷出的關於會議與會者的偏好（例如：「同事行事曆上顯示的工作時間並未準確反映她實際的工作時間（P34）」）。
-- **個人承諾（Personal Commitment）**：未登錄於使用者工作行事曆上的預定行程或義務（例如：「我本來計畫要休假（OOF）[^1]，但忘了登記到行事曆上（P70）」）。
+- **個人承諾（Personal Commitment）**：未登錄於使用者工作行事曆上的預定行程或義務（例如：「我本來計畫要休假（OOF）<sup>[1]</sup>，但忘了登記到行事曆上（P70）」）。
 - **會議脈絡（Meeting Context）**：關於待安排會議的細節，這些細節會影響會議應如何安排（例如：「我下午 2 點和其中一位與會者有一對一會議，所以我希望能把這場會議排早一點，這樣一對一會議時就能專注討論其他議題（P86）」）。
 - **時區（Timezone）**：關於各參與者所在時區，以及就其工作時間而言何時才屬合適會議時間的資訊（例如：「我的同事在美國東岸（P66）」）。
 
 圖 2b 顯示了日記研究期間沿上述面向所表達之缺失資訊的分佈情形。雖然理想的行事曆系統或許能夠內化部分此類缺失資訊（例如要求使用者輸入所有的個人承諾），但缺失資訊的範疇與多樣性之廣，使現有系統幾乎不可能將其全數納入。這凸顯了建立一套彈性介面的重要性，讓使用者能夠主動向排程系統告知工作行事曆上所欠缺的脈絡與資訊。
 
-[^1]: OOF 指「不在辦公室（out of office）」。
+> **註 1：** OOF 指「不在辦公室（out of office）」。
 
 ##### 3.2.4 使用者重視時間多樣性（Users value temporal diversity）
 
@@ -344,9 +344,9 @@ $$
 
 #### 6.3 資料分析（Analysis）
 
-我們使用反思性主題分析法（reflexive thematic analysis）[15] 檢視質性文本。錄影與逐字稿皆上傳至 Marvin[^2]，由參與引導或旁聽該場次的三位研究人員對每份紀錄進行逐行開放式編碼（open-coding），並反覆迭代編碼以歸納為更高層次的主題。在編碼期間及完成後，研究人員定期會面以解決分歧，並反覆凝聚對核心主題的共識。
+我們使用反思性主題分析法（reflexive thematic analysis）[15] 檢視質性文本。錄影與逐字稿皆上傳至 Marvin<sup>[2]</sup>，由參與引導或旁聽該場次的三位研究人員對每份紀錄進行逐行開放式編碼（open-coding），並反覆迭代編碼以歸納為更高層次的主題。在編碼期間及完成後，研究人員定期會面以解決分歧，並反覆凝聚對核心主題的共識。
 
-[^2]: https://heymarvin.com/
+> **註 2：** [https://heymarvin.com/](https://heymarvin.com/)
 
 #### 6.4 研究發現（Findings）
 
@@ -498,7 +498,7 @@ MeetMate 系統為建議的會議時間提供了簡潔的優缺點摘要（例�
 - [57] Sarah Lichtenstein and Paul Slovic. 2006. *The construction of preference*. Cambridge University Press.
 - [58] Jessy Lin, Nicholas Tomlin, Jacob Andreas, and Jason Eisner. 2024. Decision-Oriented Dialogue for Human-AI Collaboration. In *ICLR 2024 Workshop on Large Language Model (LLM) Agents*.
 - [59] Lorraine McGinty and James Reilly. 2010. On the evolution of critiquing recommenders. In *Recommender systems handbook*. Springer, New York, NY, 419–453.
-- [60] Grégoire Mialon, Roberto Dessi, Maria Lomeli, Christoforos Nalmpantis, Ramakanth Pasunuru, Roberta Raileanu, Baptiste Roziere, Timo Schick, Jane Dwivedi-Yu, Asli Celikyilmaz, Edouard Grave, Yann LeCun, and Thomas Scialom. 2023. Augmented Language Models: a Survey. *Transactions on Machine Learning Research* (2023). https://openreview.net/forum?id=jh7wH2AzKK Survey Certification.
+- [60] Grégoire Mialon, Roberto Dessi, Maria Lomeli, Christoforos Nalmpantis, Ramakanth Pasunuru, Roberta Raileanu, Baptiste Roziere, Timo Schick, Jane Dwivedi-Yu, Asli Celikyilmaz, Edouard Grave, Yann LeCun, and Thomas Scialom. 2023. Augmented Language Models: a Survey. *Transactions on Machine Learning Research* (2023). [https://openreview.net/forum?id=jh7wH2AzKK](https://openreview.net/forum?id=jh7wH2AzKK) Survey Certification.
 - [61] Tim Miller. 2019. Explanation in artificial intelligence: Insights from the social sciences. *Artificial Intelligence* 267 (2019), 1–38.
 - [62] Judson Mills and Edgar O’Neal. 1971. Anticipated choice, attention, and halo effect. *Psychonomic Science* 22, 4 (1971), 231–233.
 - [63] Tom M Mitchell, Rich Caruana, Dayne Freitag, John McDermott, David Zabowski, et al. 1994. Experience with a learning personal assistant. *Commun. ACM* 37, 7 (1994), 80–91.

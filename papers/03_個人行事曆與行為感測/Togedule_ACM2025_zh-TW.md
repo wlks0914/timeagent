@@ -57,9 +57,9 @@
 
 - **CCS 分類（CCS Concepts）**：• 以人為中心的計算（Human-centered computing）→ 協作與社交運算系統及工具（Collaborative and social computing systems and tools）。
 - **關鍵詞與詞組（Additional Key Words and Phrases）**：排程（scheduling）、行事曆（calendar）、協作（collaboration）、投票（voting）、大型語言模型（large language models）
-- **ACM 引用格式（ACM Reference Format）**：Jaeyoon Song, Zahra Ashktorab, and Thomas W. Malone. 2025. Togedule: Scheduling Meetings with Large Language Models and Adaptive Representations of Group Availability. *Proc. ACM Hum.-Comput. Interact.* 9, 7, Article CSCW332 (November 2025), 24 pages. https://doi.org/10.1145/3757513
+- **ACM 引用格式（ACM Reference Format）**：Jaeyoon Song, Zahra Ashktorab, and Thomas W. Malone. 2025. Togedule: Scheduling Meetings with Large Language Models and Adaptive Representations of Group Availability. *Proc. ACM Hum.-Comput. Interact.* 9, 7, Article CSCW332 (November 2025), 24 pages. [https://doi.org/10.1145/3757513](https://doi.org/10.1145/3757513)
 - **作者聯絡資訊**：Jaeyoon Song，麻省理工學院，美國麻州劍橋（Cambridge, MA, United States）；Zahra Ashktorab，IBM 研究院，美國紐約州紐約市（New York, NY, United States）；Thomas W. Malone，麻省理工學院，美國麻州劍橋（Cambridge, MA, United States）。
-- **授權與出版註記**：本著作採用創用 CC 姓名標示 4.0 國際授權條款（Creative Commons Attribution 4.0 International License）授權。© 2025 版權由作者／著作權人持有。ACM 2573-0142/2025/11-ARTCSCW332，https://doi.org/10.1145/3757513。本篇為 2026 年 6 月 12 日發布之修訂版記錄版本（Corrected VoR）；原記錄版本（VoR）仍可透過 https://dl.acm.org/doi/10.1145/3757513 之補充資料（Supplemental Material）區段存取。
+- **授權與出版註記**：本著作採用創用 CC 姓名標示 4.0 國際授權條款（Creative Commons Attribution 4.0 International License）授權。© 2025 版權由作者／著作權人持有。ACM 2573-0142/2025/11-ARTCSCW332，[https://doi.org/10.1145/3757513](https://doi.org/10.1145/3757513)。本篇為 2026 年 6 月 12 日發布之修訂版記錄版本（Corrected VoR）；原記錄版本（VoR）仍可透過 [https://dl.acm.org/doi/10.1145/3757513](https://dl.acm.org/doi/10.1145/3757513) 之補充資料（Supplemental Material）區段存取。
 
 ---
 
@@ -318,7 +318,7 @@ Togedule 允許召集人設定每位與會者的優先級，可選擇「必須�
 
 ### 5.3 系統實作（Implementation）
 
-我們將 Togedule 實作為一個基於 JavaScript 的網頁應用程式，並採用原型製作與前導研究反覆迭代的設計流程。Togedule 前端使用 ReactJS 建置，後端採用 Express 搭配 MongoDB 資料庫。我們亦使用了 OpenAI 提供的 GPT-4 API，具體採用的模型為 `gpt-4-turbo-2024-04-09`。Togedule 的程式碼與下文所述實驗中蒐集的資料已作為開源軟體公開發布（請見 `https://github.com/jyoonsong/togedule`）。
+我們將 Togedule 實作為一個基於 JavaScript 的網頁應用程式，並採用原型製作與前導研究反覆迭代的設計流程。Togedule 前端使用 ReactJS 建置，後端採用 Express 搭配 MongoDB 資料庫。我們亦使用了 OpenAI 提供的 GPT-4 API，具體採用的模型為 `gpt-4-turbo-2024-04-09`。Togedule 的程式碼與下文所述實驗中蒐集的資料已作為開源軟體公開發布（請見 [https://github.com/jyoonsong/togedule](https://github.com/jyoonsong/togedule)）。
 
 ## 6 系統評估（Evaluation）
 
@@ -528,7 +528,7 @@ Togedule 可以成為對話代理程式等自動化工具的良好互補。例�
 - [39] Takuo Tsuruta and Toramatsu Shintani. 2000. Scheduling meetings using distributed valued constraint satisfaction algorithm. In ECAI. 383–387.
 - [40] Peerat Vichivanives. 2023. Towards Efficient Near-Optimal Agenda Scheduling using Human-Centered Heuristics. Ph. D. Dissertation. Carnegie Mellon University Pittsburgh, PA.
 - [41] Jacques Wainer, Paulo Roberto Ferreira Jr, and Everton Rufino Constantino. 2007. Scheduling meetings through multi-agent negotiations. Decision Support Systems 44, 1 (2007), 285–297.
-- [42] When2meet. 2022. https://www.when2meet.com Accessed: 2022-09-15.
+- [42] When2meet. 2022. [https://www.when2meet.com](https://www.when2meet.com) Accessed: 2022-09-15.
 - [43] Jules White, Quchen Fu, Sam Hays, Michael Sandborn, Carlos Olea, Henry Gilbert, Ashraf Elnashar, Jesse Spencer-Smith, and Douglas C Schmidt. 2023. A prompt pattern catalog to enhance prompt engineering with chatgpt. arXiv preprint arXiv:2302.11382 (2023).
 - [44] Jason Shuo Zhang, Mike Gartrell, Richard Han, Qin Lv, and Shivakant Mishra. 2019. GEVR: An event venue recommendation system for groups of mobile users. Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies 3, 1 (2019), 1–25.
 - [45] Qianqia Zhang, Soya Park, Michael Muller, and David R Karger. 2024. "How fancy you are to make us use your fancy tool": Coordinating Individuals’ Tool Preference over Group Boundaries. Proceedings of the ACM on Human-Computer Interaction 8, GROUP (2024), 1–31.

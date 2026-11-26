@@ -64,7 +64,7 @@
 
 本綜述論文對過去幾個月急速演進的代理技能生態系進行了全面性的系統整理。我們沿著四大主軸組織該領域的脈絡：（一）**架構基礎（architectural foundations）**，檢視 `SKILL.md` 規格標準、漸進式上下文載入（progressive context loading），以及技能與 MCP 之間的互補角色；（二）**技能獲取（skill acquisition）**，涵蓋結合技能庫的強化學習（SAGE）、自主技能探索（SEAgent）與組合式技能合成（compositional skill synthesis）；（三）**規模化部署（deployment at scale）**，著重於電腦操作代理（computer-use agents, CUAs），並將其置於軟體工程、網頁操作、工具使用與具身代理（embodied-agent）基準測試的脈絡中加以比較；以及（四）**安全性（security）**，近期實證分析報告指出社群貢獻的技能中有 **26.1%** 含有安全漏洞，這促使我們提出「**技能信任與生命週期治理框架（Skill Trust and Lifecycle Governance Framework）**」——一個四層級、基於閘門（gate-based）的權限模型，將技能來源映射至分級部署能力。
 
-我們進一步歸納出七大開放挑戰——從跨平台技能可攜性（cross-platform skill portability）到能力型權限模型（capability-based permission models）——並為實現值得信賴且自我演進的技能生態系提出研究議程。不同於過往僅寬泛涵蓋 LLM 代理或工具使用的綜述，本研究專門聚焦於新興的「技能抽象層（skill abstraction layer）」及其對下一代代理系統的深遠影響。隨附之代理技能資源彙整公開於 `https://github.com/scienceaix/agentskills`。
+我們進一步歸納出七大開放挑戰——從跨平台技能可攜性（cross-platform skill portability）到能力型權限模型（capability-based permission models）——並為實現值得信賴且自我演進的技能生態系提出研究議程。不同於過往僅寬泛涵蓋 LLM 代理或工具使用的綜述，本研究專門聚焦於新興的「技能抽象層（skill abstraction layer）」及其對下一代代理系統的深遠影響。隨附之代理技能資源彙整公開於 [https://github.com/scienceaix/agentskills](https://github.com/scienceaix/agentskills)。
 
 - **CCS 計算分類概念（CCS Concepts）**：計算方法論（Computing methodologies）$\rightarrow$ 機器學習、自然語言處理；軟體及其工程（Software and its engineering）$\rightarrow$ 軟體開發技術。
 - **關鍵字（Keywords）**：代理技能（Agent skills）、大型語言模型（large language models）、工具使用（tool use）、電腦操作代理（computer-use agents）、模型上下文協定（Model Context Protocol）、技能庫（skill libraries）、代理式 AI（agentic AI）、漸進式揭露（progressive disclosure）、安全性（security）。
@@ -333,19 +333,19 @@ Liu 等人 [16] 進行了首次大規模實證安全分析，從兩個主要市�
 
 [1] Saaket Agashe et al. 2025. Agent S2: A Compositional Generalist-Specialist Framework for Computer Use Agents. arXiv preprint arXiv:2504.00906 (2025).
 
-[2] Anthropic. 2024. Introducing the Model Context Protocol. https://www.anthropic.com/news/model-context-protocol. Nov 2024.
+[2] Anthropic. 2024. Introducing the Model Context Protocol. [https://www.anthropic.com/news/model-context-protocol](https://www.anthropic.com/news/model-context-protocol). Nov 2024.
 
-[3] Anthropic. 2025. Agent Skills Open Standard. https://agentskills.io. Open standard specification.
+[3] Anthropic. 2025. Agent Skills Open Standard. [https://agentskills.io](https://agentskills.io). Open standard specification.
 
-[4] Anthropic. 2025. Demystifying Evals for AI Agents. https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents.
+[4] Anthropic. 2025. Demystifying Evals for AI Agents. [https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents).
 
-[5] Anthropic. 2025. Donating the Model Context Protocol and Establishing the Agentic AI Foundation. https://www.anthropic.com/news/donating-the-model-context-protocol-and-establishing-of-the-agentic-ai-foundation. Dec 9, 2025.
+[5] Anthropic. 2025. Donating the Model Context Protocol and Establishing the Agentic AI Foundation. [https://www.anthropic.com/news/donating-the-model-context-protocol-and-establishing-of-the-agentic-ai-foundation](https://www.anthropic.com/news/donating-the-model-context-protocol-and-establishing-of-the-agentic-ai-foundation). Dec 9, 2025.
 
-[6] Anthropic. 2025. Introducing Advanced Tool Use on the Claude Developer Platform. https://www.anthropic.com/engineering/advanced-tool-use. Nov 24, 2025.
+[6] Anthropic. 2025. Introducing Advanced Tool Use on the Claude Developer Platform. [https://www.anthropic.com/engineering/advanced-tool-use](https://www.anthropic.com/engineering/advanced-tool-use). Nov 24, 2025.
 
-[7] Anthropic. 2025. Introducing Agent Skills. https://www.anthropic.com/news/skills. Product Announcement, Oct 2025.
+[7] Anthropic. 2025. Introducing Agent Skills. [https://www.anthropic.com/news/skills](https://www.anthropic.com/news/skills). Product Announcement, Oct 2025.
 
-[8] UC Berkeley. 2025. Berkeley Function-Calling Leaderboard. https://gorilla.cs.berkeley.edu/leaderboard.html. (2025). ICML 2025.
+[8] UC Berkeley. 2025. Berkeley Function-Calling Leaderboard. [https://gorilla.cs.berkeley.edu/leaderboard.html](https://gorilla.cs.berkeley.edu/leaderboard.html). (2025). ICML 2025.
 
 [9] Tianle Cai, Xuezhi Wang, Tengyu Ma, Xinyun Chen, and Denny Zhou. 2023. Large Language Models as Tool Makers. arXiv preprint arXiv:2305.17126 (2023).
 
@@ -357,7 +357,7 @@ Liu 等人 [16] 進行了首次大規模實證安全分析，從兩個主要市�
 
 [13] Zhengbo Jiao et al. 2026. Agentic Proposing: Enhancing Large Language Model Reasoning via Compositional Skill Synthesis. arXiv preprint arXiv:2602.03279 (2026).
 
-[14] Carlos E. Jimenez et al. 2024. SWE-bench: Can Language Models Resolve Real-World GitHub Issues? https://www.swebench.com/.
+[14] Carlos E. Jimenez et al. 2024. SWE-bench: Can Language Models Resolve Real-World GitHub Issues? [https://www.swebench.com/](https://www.swebench.com/).
 
 [15] Xiaoxiao Li. 2026. When Single-Agent with Skills Replace Multi-Agent Systems and When They Fail. arXiv preprint arXiv:2601.04748 (2026).
 
@@ -367,7 +367,7 @@ Liu 等人 [16] 進行了首次大規模實證安全分析，從兩個主要市�
 
 [18] Junyu Luo et al. 2025. Large Language Model Agent: A Survey on Methodology, Applications and Challenges. arXiv preprint arXiv:2503.21460 (2025).
 
-[19] Model Context Protocol. 2025. Model Context Protocol Specification (2025-11-25). https://modelcontextprotocol.io/specification/2025-11-25.
+[19] Model Context Protocol. 2025. Model Context Protocol Specification (2025-11-25). [https://modelcontextprotocol.io/specification/2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25).
 
 [20] Aske Plaat et al. 2025. Agentic Large Language Models: A Survey. arXiv preprint arXiv:2503.23037 (2025).
 
@@ -403,7 +403,7 @@ Liu 等人 [16] 進行了首次大規模實證安全分析，從兩個主要市�
 
 [36] Xinbin Yuan et al. 2025. Enhancing Visual Grounding for GUI Agents via Self-Evolutionary Reinforcement Learning. arXiv preprint arXiv:2505.12370 (2025).
 
-[37] Barry Zhang, Keith Lazuka, and Mahesh Murag. 2025. Equipping Agents for the Real World with Agent Skills. https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills. Anthropic Engineering Blog, Oct 2025.
+[37] Barry Zhang, Keith Lazuka, and Mahesh Murag. 2025. Equipping Agents for the Real World with Agent Skills. [https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills](https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills). Anthropic Engineering Blog, Oct 2025.
 
 [38] Chaoyun Zhang et al. 2024. Large Language Model-Brained GUI Agents: A Survey. arXiv preprint arXiv:2411.18279 (2024). Updated May 2025.
 

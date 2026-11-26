@@ -473,7 +473,7 @@ LLM 的挑選旨在涵蓋第 2.1 節文獻回顧中反覆出現的模型家族�
 
 ### 資料可用性聲明（Data availability statement）
 
-支持本研究發現之問題陳述、實例資料庫、系統提示詞與生成腳本，皆公開於專案儲存庫：`https://github.com/angelsnfn/AgenticPScheduling`（Sánchez-Fernández et al., 2026）。
+支持本研究發現之問題陳述、實例資料庫、系統提示詞與生成腳本，皆公開於專案儲存庫：[https://github.com/angelsnfn/AgenticPScheduling](https://github.com/angelsnfn/AgenticPScheduling)（Sánchez-Fernández et al., 2026）。
 
 ### 生成式 AI 使用聲明（Declaration of generative AI use）
 
@@ -493,7 +493,7 @@ LLM 的挑選旨在涵蓋第 2.1 節文獻回顧中反覆出現的模型家族�
 - Ham, A. (2021). Transfer-robot task scheduling in job shop. *International Journal of Production Research*, 59(3):813–823.
 - Ham, A. M. and Cakici, E. (2016). Flexible job shop scheduling problem with parallel batch processing machines: MIP and CP approaches. *Computers & Industrial Engineering*, 102:160–165.
 - Haouassi, M., Kergosien, Y., Mendoza, J. E., and Rousseau, L.-M. (2022). The integrated orderline batching, batch scheduling, and picker routing problem with multiple pickers: the benefits of splitting customer orders. *Flexible Services and Manufacturing Journal*, 34:614–645.
-- Hexaly (2026). Hexaly optimizer: a hybrid mathematical optimization solver. https://www.hexaly.com/hexaly-optimizer. Accessed 30 September 2026.
+- Hexaly (2026). Hexaly optimizer: a hybrid mathematical optimization solver. [https://www.hexaly.com/hexaly-optimizer](https://www.hexaly.com/hexaly-optimizer). Accessed 30 September 2026.
 - Hu, Z.-H. and Li, Y.-N. (2026). Generative adaptive resilience: LLM-MILP modeling and strategy generation for port vessel scheduling. *Safety Science*, 201:107233.
 - Ivanov, D. (2026). Agentic digital twins: Bridging model-based and AI-driven decision-making support for a new era of supply chain and operations management. *International Journal of Production Research*.
 - Jannelli, V., Schöpf, S., Bickel, M., Netland, T., and Brintrup, A. (2025a). Agentic LLMs in the supply chain: Towards autonomous multi-agent consensus-seeking. *International Journal of Production Research*.
@@ -505,13 +505,13 @@ LLM 的挑選旨在涵蓋第 2.1 節文獻回顧中反覆出現的模型家族�
 - Li, Q., Zhang, L., and Mak-Hau, V. (2026b). An LLM-powered MILP modelling engine for workforce scheduling guided by expert knowledge. *International Journal of Production Research*.
 - Li, Q., Zhang, L., and Mak-Hau, V. (2026c). An LLM-powered MILP modelling engine for workforce scheduling guided by expert knowledge. *International Journal of Production Research*.
 - Meng, L., Zhang, C., Ren, Y., Zhang, B., and Lv, C. (2020). Mixed-integer linear programming and constraint programming formulations for solving distributed flexible job shop scheduling problem. *Computers & Industrial Engineering*, 142:106347.
-- Model Context Protocol (2026). MCP Python SDK: The official Python SDK for the Model Context Protocol. https://py.sdk.modelcontextprotocol.io/. Documentación oficial, versión 2. Repositorio: https://github.com/modelcontextprotocol/python-sdk. Consultado: 2026-09-30.
+- Model Context Protocol (2026). MCP Python SDK: The official Python SDK for the Model Context Protocol. [https://py.sdk.modelcontextprotocol.io/](https://py.sdk.modelcontextprotocol.io/). Documentación oficial, versión 2. Repositorio: [https://github.com/modelcontextprotocol/python-sdk](https://github.com/modelcontextprotocol/python-sdk). Consultado: 2026-09-30.
 - Müller, D., Müller, M. G., Kress, D., and Pesch, E. (2022). An algorithm selection approach for the flexible job shop scheduling problem: Choosing constraint programming solvers through machine learning. *European Journal of Operational Research*, 302(3):874–891.
 - Naderi, B., Ruiz, R., and Roshanaei, V. (2023). Mixed-integer programming vs. constraint programming for shop scheduling problems: New results and outlook. *INFORMS Journal on Computing*, 35(4):817–843.
 - Pernas-Álvarez, J., Becerra, J.-A., and Crespo-Pereira, D. (2025). A constraint programming-based decomposition strategy for the block assembly scheduling problem in shipbuilding. *International Journal of Production Research*, 63(20):7617–7636.
 - Perron, L., Didier, F., and Gay, S. (2023). The CP-SAT-LP solver (invited talk). In *29th International Conference on Principles and Practice of Constraint Programming (CP 2023)*, volume 280 of *Leibniz International Proceedings in Informatics (LIPIcs)*, pages 3:1–3:2, Dagstuhl, Germany. Schloss Dagstuhl – Leibniz-Zentrum für Informatik.
 - Rossi, R. and Prestwich, S. D. (2026). Grammar-aware literate generative mathematical programming with compiler-in-the-loop. arXiv:2601.17670.
-- Sánchez-Fernández, Á., Pernas-Álvarez, J., and Crespo-Pereira, D. (2026). AgenticProductionScheduling: System prompts, benchmark problems and instance data for agentic AI-assisted constraint programming modelling. https://github.com/angelsnfn/AgenticProductionScheduling. GitHub repository. Accessed 30 September 2026.
+- Sánchez-Fernández, Á., Pernas-Álvarez, J., and Crespo-Pereira, D. (2026). AgenticProductionScheduling: System prompts, benchmark problems and instance data for agentic AI-assisted constraint programming modelling. [https://github.com/angelsnfn/AgenticProductionScheduling](https://github.com/angelsnfn/AgenticProductionScheduling). GitHub repository. Accessed 30 September 2026.
 - Schmitt, T., Gegenmantel, N., Urenda Moris, M., Mårtensson, P., and Amouzgar, K. (2026). LLM-driven discrete-event simulation: A generative AI framework for automated model generation, adaptation, and evaluation in manufacturing. *Journal of Manufacturing Systems*, 85:642–661.
 - Shi, W., Liu, M., Zhang, W., Shi, L., Jia, F., Ma, F., and Zhang, J. (2025). ConstraintLLM: A neuro-symbolic framework for industrial-level constraint programming. In *Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing*, pages 15999–16019, Suzhou, China. Association for Computational Linguistics.
 - Shi, Y.-Z., Xu, Q., Li, Y., Liu, M., Qu, H., Ruan, L., and Wang, Q. (2026). Automated constraint specification for job scheduling by regulating generative model with domain-specific representation. *IEEE Transactions on Automation Science and Engineering*, 23:3683–3698.

@@ -217,14 +217,15 @@ NATURAL PLAN 包含 3 個規劃類別：行程規劃（Trip Planning）、多人
 
 ### 5. 相關研究（Related Works）
 
-規劃賦予智慧代理程式（intelligent agents）前瞻思考並主動決定行動方針以達成目標的能力 [McCarthy et al., 1963, Russell and Norvig, 2016]。自動規劃／古典規劃（Automated/classical planning）是 AI 的一個子領域，允許循序決策系統自主選擇一系列動作來完成一項或多項任務 [Ghallab et al., 2004]。多數規劃形式化方法採用規劃領域定義語言（PDDL）[McDermott et al., 1998]，將環境動態（領域定義 domain definition）與環境組態（問題定義 problem definition）分離。Fast-Forward [Hoffmann and Nebel, 2001]、Fast-Downward [Helmert, 2006] 等與領域無關的規劃器（domain-independent planners）會接收這些領域與問題定義作為輸入，並生成一連串動作，將規劃代理程式從給定初始狀態導引至滿足目標條件（同樣隨問題定義作為輸入）的狀態。此類古典規劃方法已廣泛應用於機器人與具身環境 [Camacho et al., 2007, Jiang et al., 2019a]。大多數規劃基準測試[^2]採用類似的表述形式，並延伸出機率性 [Younes et al., 2005]、數值流（numeric fluents）[^3]、時間動作（temporal actions）等變體。這類基準測試的主要問題在於它們並非以自然語言表述，因此需要領域專家手工建構領域與問題定義。
+規劃賦予智慧代理程式（intelligent agents）前瞻思考並主動決定行動方針以達成目標的能力 [McCarthy et al., 1963, Russell and Norvig, 2016]。自動規劃／古典規劃（Automated/classical planning）是 AI 的一個子領域，允許循序決策系統自主選擇一系列動作來完成一項或多項任務 [Ghallab et al., 2004]。多數規劃形式化方法採用規劃領域定義語言（PDDL）[McDermott et al., 1998]，將環境動態（領域定義 domain definition）與環境組態（問題定義 problem definition）分離。Fast-Forward [Hoffmann and Nebel, 2001]、Fast-Downward [Helmert, 2006] 等與領域無關的規劃器（domain-independent planners）會接收這些領域與問題定義作為輸入，並生成一連串動作，將規劃代理程式從給定初始狀態導引至滿足目標條件（同樣隨問題定義作為輸入）的狀態。此類古典規劃方法已廣泛應用於機器人與具身環境 [Camacho et al., 2007, Jiang et al., 2019a]。大多數規劃基準測試<sup>[2]</sup>採用類似的表述形式，並延伸出機率性 [Younes et al., 2005]、數值流（numeric fluents）<sup>[3]</sup>、時間動作（temporal actions）等變體。這類基準測試的主要問題在於它們並非以自然語言表述，因此需要領域專家手工建構領域與問題定義。
 
 近期，透過提示 LLM 抽取常識知識的研究日益受到關注 [Huang et al., 2022, Singh et al., 2023, Ding et al., 2023]。LLM 生成規劃的有效性亦已受到 Valmeekam et al. [2024]、Hao et al. [2023] 與 Guan et al. [2024] 的研究探討。其中 Valmeekam et al. [2024] 與 Guan et al. [2024] 將自然語言指令轉譯為 PDDL 等可執行程式語言後，交由古典規劃演算法求解；而 Hao et al. [2023] 則同時將 LLM 作為世界模型（world model）與推理代理程式，並結合蒙地卡羅樹搜尋（Monte Carlo Tree Search）演算法以進行高效探索。
 
 儘管上述研究皆致力於提升 LLM 的規劃能力，它們在更複雜、寫實且貼近人類實際運作的情境中仍無法展現良好表現 [Valmeekam et al., 2022]。TravelPlanner [Xie et al., 2024] 提供了一個整合多種工具的沙盒環境，以評估語言模型透過代理程式執行規劃的能力。本研究提出的 NATURAL PLAN 則提供了一個完整的自然語言基準測試，用於評估模型在真實世界任務上的規劃能力。
 
-> [^2]: `https://www.icaps-conference.org/competitions/`
-> [^3]: `https://ipc2023-numeric.github.io/`
+> **註 2：** [https://www.icaps-conference.org/competitions/](https://www.icaps-conference.org/competitions/)
+>
+> **註 3：** [https://ipc2023-numeric.github.io/](https://ipc2023-numeric.github.io/)
 
 ### 6. 結論（Conclusion）
 
@@ -245,7 +246,7 @@ NATURAL PLAN 包含 3 個規劃類別：行程規劃（Trip Planning）、多人
 - Yan Ding, Xiaohan Zhang, Xingyue Zhan, and Shiqi Zhang. Task-motion planning for safe and efficient urban driving. In 2020 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS), pages 2119–2125. IEEE, 2020.
 - Yan Ding, Xiaohan Zhang, Chris Paxton, and Shiqi Zhang. Task and motion planning with large language models for object rearrangement. In 2023 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS), pages 2086–2092. IEEE, 2023.
 - Google Gemini Team. Gemini 1.5: Unlocking multimodal understanding across millions of tokens of context, 2024.
-- Malik Ghallab, Dana Nau, and Paolo Traverso. Automated Planning: Theory and Practice. Morgan Kaufmann, Amsterdam, 2004. ISBN 978-1-55860-856-6. URL http://www.sciencedirect.com/science/book/9781558608566.
+- Malik Ghallab, Dana Nau, and Paolo Traverso. Automated Planning: Theory and Practice. Morgan Kaufmann, Amsterdam, 2004. ISBN 978-1-55860-856-6. URL [http://www.sciencedirect.com/science/book/9781558608566](http://www.sciencedirect.com/science/book/9781558608566).
 - Lin Guan, Karthik Valmeekam, Sarath Sreedharan, and Subbarao Kambhampati. Leveraging pre-trained large language models to construct and utilize world models for model-based task planning. Advances in Neural Information Processing Systems, 36, 2024.
 - Shibo Hao, Yi Gu, Haodi Ma, Joshua Jiahua Hong, Zhen Wang, Daisy Zhe Wang, and Zhiting Hu. Reasoning with language model is planning with world model. arXiv preprint arXiv:2305.14992, 2023.
 - Malte Helmert. The fast downward planning system. Journal of Artificial Intelligence Research, 26:191–246, 2006.

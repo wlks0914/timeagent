@@ -53,11 +53,12 @@ SCHEDBench 涵蓋 **1,132 個問題實例**，橫跨四大類經典排程問題�
 
 **作者：** Shrenil Shaun Sharma*（獨立研究者，美國加州舊金山，`shrenil19+research@gmail.com`）、Avi Sharma*（加州大學柏克萊分校電機工程與電腦科學系，`avi_sharma@berkeley.edu`）
 > \* 共同第一作者（Equal contribution）。
-> [^1]: 本基準測試集與程式碼公開於 `https://huggingface.co/datasets/SCHEDBench/SCHEDBench`。
 
 ### 摘要（Abstract）
 
-本文提出 **SCHEDBench**[^1]，這是一個用於評估在自然語言表層形式變化（surface-form variation）下組合排程「約束忠實度（constraint faithfulness）」的自然語言基準測試。SCHEDBench 植基於經典排程實例與求解器推導出的可行性及最佳解，旨在評估大型語言模型（LLMs）在面對多樣化自然語言（NL）表層表述時，是否能生成具有相同約束可行性行為的排程結果。SCHEDBench 橫跨不同難度的工作車間排程問題（JSP）、單模式與多模式資源受限專案排程問題（RCPSP）、護理人員排班（nurse rostering/scheduling）以及課程排課問題（curriculum timetabling），共包含 **1,132 個實例**。所有實例皆透過領域專用模板、主題化實體命名、詞彙句法模板改寫，以及約束層級的表層形式變化轉譯為自然語言題目——並附有經可行性與目標最佳性驗證的參考解答。橫跨 13 個前沿閉源與開源權重 LLM 的評估顯示，**模型對於同一排程問題之語意等價表述並不具備穩定的不變性（invariance）**。表層形式變化降低了整體可行率，並在配對實例上誘發高於雜訊水準的逐實例硬性約束違規率偏移。在所有受測的獨立維度中，「約束順序重排（constraint reordering）」產生了最顯著的高於雜訊敏感度。
+本文提出 **SCHEDBench**<sup>[1]</sup>，這是一個用於評估在自然語言表層形式變化（surface-form variation）下組合排程「約束忠實度（constraint faithfulness）」的自然語言基準測試。SCHEDBench 植基於經典排程實例與求解器推導出的可行性及最佳解，旨在評估大型語言模型（LLMs）在面對多樣化自然語言（NL）表層表述時，是否能生成具有相同約束可行性行為的排程結果。SCHEDBench 橫跨不同難度的工作車間排程問題（JSP）、單模式與多模式資源受限專案排程問題（RCPSP）、護理人員排班（nurse rostering/scheduling）以及課程排課問題（curriculum timetabling），共包含 **1,132 個實例**。所有實例皆透過領域專用模板、主題化實體命名、詞彙句法模板改寫，以及約束層級的表層形式變化轉譯為自然語言題目——並附有經可行性與目標最佳性驗證的參考解答。橫跨 13 個前沿閉源與開源權重 LLM 的評估顯示，**模型對於同一排程問題之語意等價表述並不具備穩定的不變性（invariance）**。表層形式變化降低了整體可行率，並在配對實例上誘發高於雜訊水準的逐實例硬性約束違規率偏移。在所有受測的獨立維度中，「約束順序重排（constraint reordering）」產生了最顯著的高於雜訊敏感度。
+
+> **註 1：** 本基準測試集與程式碼公開於 [https://huggingface.co/datasets/SCHEDBench/SCHEDBench](https://huggingface.co/datasets/SCHEDBench/SCHEDBench)。
 
 ### 1. 緒論（Introduction）
 
@@ -159,11 +160,11 @@ SCHEDBench 由來自六個經典排程來源家族的 **1,132 個實例**組成�
 
 #### 4.1 實驗設置（Experiment Set Up）
 
-**評估模型（Models）：** 選取的開源權重模型包括 Llama 3.3、Maverick 4 與 Qwen 3.5；閉源專有模型則包括 GPT 5.4-mini、GPT 5.4、GPT 5.5、Claude Haiku 4.5、Claude Sonnet 4.6、Claude Opus 4.6、Gemini 3.1 Flash Lite 與 Gemini 3.1 Flash Preview（註：正文與表格中對應為 `gemini-3-flash-preview`）。所有模型一般均採用其預設推論設定，以反映標準的「開箱即用（out-of-the-box）」表現[^2]。
+**評估模型（Models）：** 選取的開源權重模型包括 Llama 3.3、Maverick 4 與 Qwen 3.5；閉源專有模型則包括 GPT 5.4-mini、GPT 5.4、GPT 5.5、Claude Haiku 4.5、Claude Sonnet 4.6、Claude Opus 4.6、Gemini 3.1 Flash Lite 與 Gemini 3.1 Flash Preview（註：正文與表格中對應為 `gemini-3-flash-preview`）。所有模型一般均採用其預設推論設定，以反映標準的「開箱即用（out-of-the-box）」表現<sup>[2]</sup>。
 
 **推論方式（Inference）：** 每個實例均在零樣本（zero-shot）設定下提供：LLM 會收到問題實例、一份指定排程規則與輸出格式的家族專用提示詞，以及一份要求模型在不使用外部工具或求解器的情況下僅輸出最終排程的全域系統提示詞。我們採用貪婪解碼（greedy decoding），以確保每個模型－實例組合在重複執行時取得確定性輸出，並設定充足的輸出長度上限以避免截斷。
 
-> [^2]: 附錄 B 提供完整的模型、推論、算力、使用量與評估規模細節。
+> **註 2：** 附錄 B 提供完整的模型、推論、算力、使用量與評估規模細節。
 
 #### 4.2 評估資料集（Evaluation Sets）
 
@@ -327,18 +328,18 @@ SCHEDBench 評估的是直接生成排程的任務設定；我們對不變性的
 
 ### 附錄 A：基準建構細節（Benchmark Construction Details）
 
-我們於 `https://github.com/SCHEDBench/SCHEDBench_Datagen` 提供基準生成管線所有部分的程式碼，並於 `https://huggingface.co/datasets/SCHEDBench/SCHEDBench` 提供表 3 所使用的完整 1,132 個實例 `SCHEDBench` 評估集。
+我們於 [https://github.com/SCHEDBench/SCHEDBench_Datagen](https://github.com/SCHEDBench/SCHEDBench_Datagen) 提供基準生成管線所有部分的程式碼，並於 [https://huggingface.co/datasets/SCHEDBench/SCHEDBench](https://huggingface.co/datasets/SCHEDBench/SCHEDBench) 提供表 3 所使用的完整 1,132 個實例 `SCHEDBench` 評估集。
 
 #### A.1 實例家族與選取準則（Instance Families and Selection Criteria）
 
 表 5 彙整了每個問題家族的來源、數量、選取方法與規模範圍。
 
-- **JSPLib：** 我們從九個 JSPLib 子家族進行抽樣，括號內為各家族提供的實例數 $(N)$：`abz` (5)（Adams et al., 1988）、`dmu` (80)（Demirkol et al., 1998）、`ft` (3)（Fisher and Thompson, 1963）、`la` (40)（Lawrence, 1984）、`orb` (10)（Applegate and Cook, 1991）、`swv` (20)（Storer et al., 1992）、`ta` (70)（Taillard, 1993）、`tai` (30)（Da Col and Teppan, 2022）與 `yn` (4)（Yamada and Nakano, 1992）。完整編譯的 JSPLib 實例與已知最佳解（BKS）取自：`https://scheduleopt.github.io/benchmarks/jsplib/#jobshop-benchmark-instances`。
-- **RCPSP-SM：** 我們依檔名字母數字排序，在每個規模等級（`j30`、`j60`、`j90`、`j120`）選取前 100 個實例。RCPSP-SM 實例與 BKS 取自：`https://www.om-db.wi.tum.de/psplib/data.php`。
-- **RCPSP-MM：** 依相同的字母數字排序選取規則，橫跨三個規模等級（`j10`、`j20`、`j30`）各選取 100 個實例，共計 300 個實例。RCPSP-MM 實例與 BKS 取自：`https://www.om-db.wi.tum.de/psplib/data.php`。
-- **ITC：** 窮舉納入 ITC-2007 Track 3 的全部 21 個實例（`comp01`–`comp21`）。ITC 實例與 BKS 取自：`https://github.com/Docheinstein/itc2007-cct/tree/master/datasets`，其餘解答參考自（Hao and Benlic, 2011）。
-- **INRC：** 完整的 69 個實例 INRC-I 語料庫劃分為 33 個短週期（sprint）、18 個中週期（medium）與 18 個長週期（long）子問題。INRC 實例與 BKS 取自：`https://benchmark.gent.cs.kuleuven.be/nrp/`。
-- **NSPLib：** 我們將實例 `n25_1`–`n25_10` 與評估情境 1–8 進行交叉組合，產出 80 個具備固定結構（25 名護理師、4 種班別、7 天排班期）且約束密度各異的實例。NSPLib 實例與 BKS 取自：`https://www.projectmanagement.ugent.be/research/personnel_scheduling/nsp`。
+- **JSPLib：** 我們從九個 JSPLib 子家族進行抽樣，括號內為各家族提供的實例數 $(N)$：`abz` (5)（Adams et al., 1988）、`dmu` (80)（Demirkol et al., 1998）、`ft` (3)（Fisher and Thompson, 1963）、`la` (40)（Lawrence, 1984）、`orb` (10)（Applegate and Cook, 1991）、`swv` (20)（Storer et al., 1992）、`ta` (70)（Taillard, 1993）、`tai` (30)（Da Col and Teppan, 2022）與 `yn` (4)（Yamada and Nakano, 1992）。完整編譯的 JSPLib 實例與已知最佳解（BKS）取自：[https://scheduleopt.github.io/benchmarks/jsplib/#jobshop-benchmark-instances](https://scheduleopt.github.io/benchmarks/jsplib/#jobshop-benchmark-instances)。
+- **RCPSP-SM：** 我們依檔名字母數字排序，在每個規模等級（`j30`、`j60`、`j90`、`j120`）選取前 100 個實例。RCPSP-SM 實例與 BKS 取自：[https://www.om-db.wi.tum.de/psplib/data.php](https://www.om-db.wi.tum.de/psplib/data.php)。
+- **RCPSP-MM：** 依相同的字母數字排序選取規則，橫跨三個規模等級（`j10`、`j20`、`j30`）各選取 100 個實例，共計 300 個實例。RCPSP-MM 實例與 BKS 取自：[https://www.om-db.wi.tum.de/psplib/data.php](https://www.om-db.wi.tum.de/psplib/data.php)。
+- **ITC：** 窮舉納入 ITC-2007 Track 3 的全部 21 個實例（`comp01`–`comp21`）。ITC 實例與 BKS 取自：[https://github.com/Docheinstein/itc2007-cct/tree/master/datasets](https://github.com/Docheinstein/itc2007-cct/tree/master/datasets)，其餘解答參考自（Hao and Benlic, 2011）。
+- **INRC：** 完整的 69 個實例 INRC-I 語料庫劃分為 33 個短週期（sprint）、18 個中週期（medium）與 18 個長週期（long）子問題。INRC 實例與 BKS 取自：[https://benchmark.gent.cs.kuleuven.be/nrp/](https://benchmark.gent.cs.kuleuven.be/nrp/)。
+- **NSPLib：** 我們將實例 `n25_1`–`n25_10` 與評估情境 1–8 進行交叉組合，產出 80 個具備固定結構（25 名護理師、4 種班別、7 天排班期）且約束密度各異的實例。NSPLib 實例與 BKS 取自：[https://www.projectmanagement.ugent.be/research/personnel_scheduling/nsp](https://www.projectmanagement.ugent.be/research/personnel_scheduling/nsp)。
 
 #### A.2 難度選取（Difficulty Selection）
 
