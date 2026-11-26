@@ -36,7 +36,7 @@
 
 ### 門檻二｜五維度 100 分計分（Dev、Held-out、Overall 獨立計算）
 1. **D1｜硬約束與安全閘門忠實度（25 分）**：Hard Gate 通過率（10）＋ `guard_passed`（5）＋ 鑽石閘門準確率（5）＋ 快照恢復／撤銷完整性（5）。
-2. **D2｜排程效能與 RCPSP 品質（25 分）**：彈性個人行程排入率（5）＋ 可行 WBS 排入率（5）＋ 準時達標率（5）＋ 連續遲交指數得分 $\exp(-\overline{\text{late\_h}} / 4)$（5）＋ 同優先級關鍵路徑競爭勝出率（5）。
+2. **D2｜排程效能與 RCPSP 品質（25 分）**：彈性個人行程排入率（5）＋ 可行 WBS 排入率（5）＋ 準時達標率（5）＋ 連續遲交指數得分 $\exp(-L_{\mathrm{h}} / 4)$（其中 $L_{\mathrm{h}}$ 為平均遲交小時數）（5）＋ 同優先級關鍵路徑競爭勝出率（5）。
 3. **D3｜穩定度與全區間精力適配（20 分）**：個人行程最小擾動（6）＋ 兩階段重排專案錨定穩定度（7）＋ 全區間（每 15 分鐘切片）相對可達最優精力匹配度（7）。
 4. **D4｜因果診斷接地與順序不變性（15 分）**：*SCHEDBench* 順序不變性（5）＋ *DARC* 連鎖預警 F1 與數學事實完整度（7，須包含 `total_float_min`、`positional_weight_min`、`max_contiguous_free_minutes`、`bottleneck_factors`）＋ 習慣工時校準倍率準確率（3）。
 5. **D5｜運算效能與跨集泛化一致性（15 分）**：P95 求解延遲分數（5，`<=250ms` 滿分，線性遞減至 `2000ms`）＋ 7 日高密度壓測完成度（5）＋ **Dev ↔ Held-out 泛化一致性** $\max(0, 1 - \max(0, \text{Dev}_{95\to 100} - \text{Heldout}_{95\to 100}) / 25)$（5）。
@@ -118,7 +118,7 @@
 - **程式修改 Commit**：`cac1b38`（合併至 `main` `c9e287d`）
 - **修改對象**：[pm_planner.py](file:///Users/wlk/timeagent/backend/app/pm_planner.py)、[test_pm_planner.py](file:///Users/wlk/timeagent/backend/tests/test_pm_planner.py)
 - **修改原因與推測（Hypothesis & Rationale）**：
-  1. **CPM 正反向掃描與同優先級權重（*Automated Priority Rule RCPSP*）**：實作 `compute_cpm_metrics` 計算每項任務之 $ES, EF, LS, LF, TF_j, \text{downstream\_count}, W_{\text{pos}}$（含 `fixed_task_spans` 與無截止期限後備界線），並納入標準排序鍵與有界目標函數偏置，在不跨越用戶 `priority` 階梯（`40_000`）的前提下優先保障高下游影響鏈。
+  1. **CPM 正反向掃描與同優先級權重（*Automated Priority Rule RCPSP*）**：實作 `compute_cpm_metrics` 計算每項任務之 $ES_j, EF_j, LS_j, LF_j, TF_j, N_{\mathrm{succ}}(j), W_{\mathrm{pos}}(j)$（程式欄位 `downstream_count`，含 `fixed_task_spans` 與無截止期限後備界線），並納入標準排序鍵與有界目標函數偏置，在不跨越用戶 `priority` 階梯（`40_000`）的前提下優先保障高下游影響鏈。
   2. **二階段局部干擾穩定錨定（*Disturbance-Aware AIITA 2026*）**：針對未鎖定之已排定專案子任務保留 `prev_start_min` 於候選域，加入嚴格門控於 `p` 之穩定度錨定項，避免 Day 0 突發干擾使 Day 1/2 任務無故漂移。
   3. **DARC 因果診斷量化接地（*DARC Energies 2026*）**：新增 `_window_free_stats` 並升級 `_collect_cascade_alerts`，輸出標準數學瓶頸欄位 `total_float_min`、`positional_weight_min`、`max_contiguous_free_minutes` 與 `bottleneck_factors`（`calibrated_required_minutes`、`recovery_break_minutes`、`effective_span_minutes`、`fixed_blocked_minutes`、`available_free_minutes`、`max_contiguous_free_minutes`、`chain_required_minutes`、`slack_deficit_min`）及定量建議。**推測**：可將 `darc_fact_richness` 由 `0.00` 推升至 `1.00`。
   4. **D5 延遲修復（去除多餘整數除法）**：將 `raw_time_pen` 的 `s // 15` 整數除法改為比例對等之線性 `-eff_s`（整體縮放 `obj_scale = 15`），一般規模改用單一決定性搜尋執行緒 (`num_search_workers = 1`) 消除執行緒啟動開銷；大尺度 (`horizon_days > 4 or len(tasks) > 10`) 改用單一 `r30 = s // 30` 四切片查表搭配 `num_search_workers = 4`。**推測**：在不犧牲 `order_invariance == 1.00` 與全區間精力適配度的前提下，大幅壓低 `dev_12`/`ho_12` P95 求解延遲。

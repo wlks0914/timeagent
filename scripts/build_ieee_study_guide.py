@@ -12,7 +12,7 @@
 - 重用 docs/reports/figures/fig1..fig4 300-DPI 圖表，並延續 build_competition_reports.py 的 Times New Roman ＋ 標楷體深藍排版風格
 
 執行方式：
-    uv --directory backend run --with python-docx python ../scripts/build_ieee_study_guide.py
+    uv --directory backend run --with python-docx --with latex2mathml --with mathml2omml python ../scripts/build_ieee_study_guide.py
 """
 
 from __future__ import annotations
@@ -24,11 +24,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+import latex2mathml.converter as l2m
+import mathml2omml
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING
-from docx.oxml import OxmlElement
-from docx.oxml.ns import qn
+from docx.oxml import OxmlElement, parse_xml
+from docx.oxml.ns import nsdecls, qn
 from docx.shared import Inches, Pt, RGBColor
 from docx.table import Table
 from docx.text.paragraph import Paragraph
@@ -77,7 +79,7 @@ BORDER_COLOR = "7F8C9A"
 
 @dataclass
 class Block:
-    kind: str  # h2 | h3 | p | callout | math | bullets | numbered | table | fig
+    kind: str  # h2 | h3 | p | callout | eq | bullets | numbered | table | fig
     text: str = ""
     items: list[str] = field(default_factory=list)
     headers: list[str] = field(default_factory=list)
@@ -103,8 +105,8 @@ def CALLOUT(t: str) -> Block:
     return Block("callout", text=t)
 
 
-def MATH(t: str) -> Block:
-    return Block("math", text=t)
+def EQ(latex: str, num: str = "") -> Block:
+    return Block("eq", text=latex, caption=num)
 
 
 def UL(*items: str) -> Block:
@@ -170,7 +172,7 @@ ALL_22_PAPERS_ROWS = [
      "信心門檻校準與顯式失敗恢復機制，達到 87.8% 準確度、0.075 CCE 極低校準誤差與 21.4% 低人工干預率",
      "`confidence` 低信心觸發反問閘門、無解拒絕靜默覆寫、未知氣象安全降級"],
     ["[14] Automated Priority Rule RCPSP", "Luo, Vanhoucke & Coelho, arXiv:2609.03754 (2026)", "專案 DAG 與動態重排",
-     "以 $LS_j/LF_j$、總浮時 $TF_j$ 與下游累積工時 $W_{\\text{pos}}$ 構建確定性優先規則，線上推論 0 LLM 呼叫",
+     "以 $LS_j/LF_j$、總浮時 $TF_j$ 與下游累積工時 $W_{\\mathrm{pos}}$ 構建確定性優先規則，線上推論 0 LLM 呼叫",
      "`compute_cpm_metrics` 算進 CP-SAT 權重與 `positional_weight` 排序"],
     ["[15] Disturbance-Aware Rescheduling", "Guo et al., IEEE AIITA (2026)", "專案 DAG 與動態重排",
      "Perceive → Evaluate/Freeze → Reschedule 閉環搭配滑動時間窗與部分排程凍結策略，抑制全局重排抖動",
@@ -266,7 +268,7 @@ def build_sections() -> list[tuple[str, list[Block]]]:
             "**神經符號職責嚴格解耦（Host-LLM-First Architecture）**：宿主 LLM（Google Antigravity / Gemini、Claude Code / Desktop、Cursor、Pi、Codex CLI、Hermes）僅負責自然語言理解、時間線索擷取與互動式偏好評估；排程、相依檢查、生理倍率計算與衝突預警 100% 由 20 個無狀態／確定性 MCP 工具與 Google OR-Tools CP-SAT 執行。",
             "**契約式雙段反問與簽章閘門（Provenance & Confirmation Gate）**：遵循 BioCodex [20] RunSpecs 與 Trust-Aware Scheduling [13] 原則，透過 `stage_event_draft` 查核使用者原文是否真的含結束時間／時長，缺漏即回傳 `needs_info` 反問而非擅自補滿 1 小時；僅在人類確認後始可呼叫 `confirm_event_draft` 寫入資料庫。",
             "**可證明之零刪除護欄與原子快照（Zero-Deletion Guard & Snapshot Rollback）**：重排模組導入 CalBench [10] 之最小擾動與隱私邊界思想，強制於 `guard.py` 執行結構不變量核驗——任何現存事件不得遺失、任何 `pinned=True` 行程位移必為 0；每次重排前由 `snapshot.py` 建立原子快照支援一鍵無損復原（含保留快照後新建行程之 `kept_newer_event_ids`）。",
-            "**生理節律網格約束 × 關鍵路徑與級聯預警（Energy-Aligned RCPSP & DARC Diagnostics）**：以 CP-SAT `AddAllowedAssignments` 將「高／中／低」任務精力標籤映射到經過睡眠／HRV 加權的 15 分鐘生理曲線，並透過 CPM 正反向掃描（$ES, EF, LS, LF, TF, W_{\\text{pos}}$）進行搜尋空間剪枝、穩定性保真懲罰與下游衝擊預警。"
+            "**生理節律網格約束 × 關鍵路徑與級聯預警（Energy-Aligned RCPSP & DARC Diagnostics）**：以 CP-SAT `AddAllowedAssignments` 將「高／中／低」任務精力標籤映射到經過睡眠／HRV 加權的 15 分鐘生理曲線，並透過 CPM 正反向掃描（$ES, EF, LS, LF, TF, W_{\\mathrm{pos}}$）進行搜尋空間剪枝、穩定性保真懲罰與下游衝擊預警。"
         ),
     ]
 
@@ -303,7 +305,7 @@ def build_sections() -> list[tuple[str, list[Block]]]:
         H3("D. 主軸四：專案關鍵路徑、局部凍結抗抖動與歷史工時校準 [14]–[18]"),
         P(
             "面對多階段專案（如準備全國賽或學期專題），TimeAgent 直接融合五篇 2026 年運籌／AI 重排成果："
-            "Luo et al. [14] 證明在複雜 RCPSP 中同時融合最晚開始時間（$LS_j/LF_j$）、總浮時（$TF_j$）與下游累積工時（$W_{\\text{pos}}$）之確定性指標、並且**線上推論維持 0 LLM 呼叫**，是達到穩健低延遲的核心；MoSAIC [16] 以 CP-SAT 為監督點出圖結構特徵 **下游扇出度（Fan-out）** 與 **Rank** 對保護關鍵節點的重要性；"
+            "Luo et al. [14] 證明在複雜 RCPSP 中同時融合最晚開始時間（$LS_j/LF_j$）、總浮時（$TF_j$）與下游累積工時（$W_{\\mathrm{pos}}$）之確定性指標、並且**線上推論維持 0 LLM 呼叫**，是達到穩健低延遲的核心；MoSAIC [16] 以 CP-SAT 為監督點出圖結構特徵 **下游扇出度（Fan-out）** 與 **Rank** 對保護關鍵節點的重要性；"
             "而當早上一場臨時突發事件或暴雨造成連鎖延誤時，IEEE AIITA 2026 [15]（部分排程凍結與時間窗）與 IEEE IJCNN 2026 R-MALS [17] 指出了傳統全局重排會導致「**排程緊張（Schedule Nervousness）**」——把下午與明後天沒撞期的行程全數洗牌；解法是在影響範圍外施加原位保留獎勵與局部最小位移懲罰。"
             "最後，ETASR 2026 [18] 在 656 個真實開發任務上驗證：**「有界歷史工時倍率 × HITL 人機閘門 × Calendar-Aware RCPSP」** 能實質縮短中位完工工期（**`86.9d -> 72.2d`**），直接為 `habits.py` 的 EMA 實測倍率校準（bounded in `[0.5, 2.0]`）建立數學正當性。"
         ),
@@ -322,47 +324,43 @@ def build_sections() -> list[tuple[str, list[Block]]]:
         ),
         H3("A. 聯合排程變數定義與離散格點（Time Discretization & Decision Variables）"),
         P(
-            "系統將重排規劃視窗（預設 `horizon_days = 3` 或專案範圍 `horizon_days`）離散化為分鐘制整數規劃軸 $[H_{\\text{start}}, H_{\\text{end}}]$，日常作息可行區間為每日 `[day_start_hour, day_end_hour]`（預設 `08:00` 至 `22:00`，可依生理作息設定調整）。每個既有個人行事曆事件 $e_i \\in \\mathcal{E}$ 與每個專案 WBS 子任務 $j \\in \\mathcal{T}$ 皆於 CP-SAT 模型中建模為整數起迄區間："
+            "系統將重排規劃視窗（預設 `horizon_days = 3` 或專案範圍 `horizon_days`）離散化為分鐘制整數規劃軸 $[H_{\\mathrm{start}}, H_{\\mathrm{end}}]$，日常作息可行區間為每日 `[day_start_hour, day_end_hour]`（預設 `08:00` 至 `22:00`，可依生理作息設定調整）。每個既有個人行事曆事件 $e_i \\in \\mathcal{E}$ 與每個專案 WBS 子任務 $j \\in \\mathcal{T}$ 皆於 CP-SAT 模型中建模為整數起迄區間："
         ),
-        MATH(
-            "(1)  對於個人可移動事件 e_i ∈ E_move：決策變數為存在布林值 p_i ∈ {0, 1}（受零刪除守門約束強制 p_i = 1）與可選區間變數 I_i = NewOptionalFixedSizeIntervalVar(s_i, d_i, e_i, p_i, \"p_i\")，以及相對原時段偏移量 Δ_i = |s_i - s_i^(0)|。\n"
-            "(2)  對於釘選或已進行事件 e_k ∈ E_lock（pinned = True 或 start_at <= now）：視為固定不可變區間 FixedInterval(s_k^(0), d_k)。\n"
-            "(3)  對於專案子任務 j ∈ T（經習慣係數校準後工時為 d_j^cal = clip(μ_cat, 0.5, 2.0) · d_j^est ＋ 健康恢復緩衝 b_health）：建立存在變數 q_j ∈ {0, 1} 與選擇性區間 I_j^task，以及四階段精力網格對齊變數。"
+        EQ(r"p_i \in \{0, 1\}, \quad I_i = \mathrm{OptionalInterval}(s_i, d_i, e_i, p_i), \quad \Delta_i = \lvert s_i - s_i^{(0)} \rvert", "1"),
+        EQ(r"\forall e_k \in \mathcal{E}_{\mathrm{lock}}:\; I_k = \mathrm{FixedInterval}\!\left(s_k^{(0)},\; d_k\right), \quad (s_k, e_k) = \left(s_k^{(0)}, e_k^{(0)}\right)", "2"),
+        EQ(r"d_j^{\mathrm{cal}} = \mathrm{clip}(\mu_{\mathrm{cat}}, 0.5, 2.0) \cdot d_j^{\mathrm{est}} + b_{\mathrm{health}}, \quad q_j \in \{0, 1\}", "3"),
+        P(
+            "式 (1) 為可移動個人行程 $e_i \\in \\mathcal{E}_{\\mathrm{move}}$ 之可選區間、存在布林變數 $p_i$（受零刪除守門強制 $p_i = 1$）與原時段位移量 $\\Delta_i$；"
+            "式 (2) 將所有已釘選或已開始事件 $e_k \\in \\mathcal{E}_{\\mathrm{lock}}$（`pinned = True` 或 `start_at <= now`）鎖死為不可移動區間；"
+            "式 (3) 透過 `habits.py` 有界慣性倍率 $\\mu_{\\mathrm{cat}}$ 與健康恢復緩衝 $b_{\\mathrm{health}}$ 校準各 WBS 子任務 $j \\in \\mathcal{T}$ 工時並建立排入變數 $q_j$。"
         ),
         H3("B. 五大核心硬約束群組（Provable Hard Constraints）"),
         UL(
             "**全域資源互斥（Single-User Non-Overlap, R-ConstraintBench L4）**：使用單一 CP-SAT `model.add_no_overlap(all_intervals)`，包含所有固定區塊、可移動個人事件與專案子任務區間（納入必要健康緩衝），數學上**絕對不可能**產生任何時段重疊。",
-            "**零刪除與不可移位約束（Zero-Deletion & Lock Immutability）**：對每筆可移動個人事件於求解目標賦予壓倒性保留權重，並於求解後交由 `guard.check_plan()` 二次核驗 `set(before_ids) ⊆ set(after_ids)`（零刪除、零無故新增）及所有 `is_locked()` 事件的 `(start, end)` 位移嚴格為 `0`。",
-            "**多前置匯流 DAG 相依（Multi-Parent DAG Precedence）**：依 `project_task_dep` 匯流表與 `depends_on_task_id`，對每條有向邊 $(u \\to v) \\in \\mathcal{E}_{\\text{dag}}$ 強制要求 `s_v >= e_u`（若兩者存在可選排入開關，當下游排入時前驅必須存在且先完成：`q_v ≤ q_u` 並依條件啟動時序不等式）。",
+            "**零刪除與不可移位約束（Zero-Deletion & Lock Immutability）**：對每筆可移動個人事件於求解目標賦予壓倒性保留權重，並於求解後交由 `guard.check_plan()` 二次核驗 $\\mathrm{ID}(\\mathcal{E}_{\\mathrm{before}}) \\subseteq \\mathrm{ID}(\\mathcal{E}_{\\mathrm{after}})$（零刪除、零無故新增）及所有 $\\mathcal{E}_{\\mathrm{lock}}$ 事件位移嚴格為 $0$。",
+            "**多前置匯流 DAG 相依（Multi-Parent DAG Precedence）**：依 `project_task_dep` 匯流表與 `depends_on_task_id`，對每條有向邊 $(u \\to v) \\in \\mathcal{E}_{\\mathrm{dag}}$ 強制要求 $s_v \\ge e_u$；若兩者存在可選排入開關，當下游排入時前驅必須存在且先完成（$q_v \\le q_u$ 並依條件啟動時序不等式）。",
             "**工作時段禁區遮斷（Night / Off-Hour Prohibitions）**：透過 `add_forbidden_intervals`（若不跨日）或日界整數拆段條件，確保可移動與專案任務不會落入 `day_end_hour` 到隔日 `day_start_hour` 之間的睡眠禁區。",
-            "**15 分鐘生理精力查表約束（Physiological Energy Grid via `AddAllowedAssignments`）**：為避免對非線性生理精力曲線寫出爆炸的 `if-then` 條件，CP-SAT 將每 15 分鐘格點上的預期疲勞／精力值預存為查表矩陣 `curve_arr[slot]`（高精力=3、一般=2、低谷=1，低負荷任務採反向對齊 `4 - curve_arr[slot]`），並於任務工時內的 **4 個代表性取樣點** `[0, d//3, (2*d)//3, max(0, d-1)]` 透過 `model.add_allowed_assignments([s_j, raw_e], allowed_pairs)` 以 $O(1)$ 查表取得真實區間生理精力評分。"
+            "**15 分鐘生理精力查表約束（Physiological Energy Grid via `AddAllowedAssignments`）**：為避免對非線性生理精力曲線寫出爆炸的條件分支，CP-SAT 將每 15 分鐘格點上的預期生理精力預存為查表矩陣 `curve_arr[slot]`（高精力=3、一般=2、低谷=1，低負荷任務採反向對齊 $4 - \\mathrm{curve}[\\mathrm{slot}]$），並於任務工時內的 **4 個代表性取樣點** `[0, d//3, (2*d)//3, max(0, d-1)]` 透過 `model.add_allowed_assignments([s_j, raw_e], allowed_pairs)` 以 $\\mathcal{O}(1)$ 查表取得真實區間平均精力分數 $E_{\\mathrm{avg}, j}$。"
         ),
         H3("C. 層級化多目標整數效用函數（Multi-Scale Integer Objective Function, `obj_scale = 15`）"),
         P(
             "為避免浮點數誤差並徹底貫徹「先保已有承諾與硬結構 → 再搶高價值與高關鍵路徑任務 → 再對齊精力曲線與早期完成 → 最後抑制多餘位移（Schedule Nervousness）」的詞典序（Lexicographic）優先層級，`pm_planner.py` 將全目標函數設計為精密調校的純整數線性加權總和（基底縮放係數 `obj_scale = 15`）："
         ),
-        MATH(
-            "max  Z  =  Z_personal  +  Z_project  +  Z_deadline  +  Z_energy  +  Z_stability\n\n"
-            "其中：\n"
-            "  • Z_personal = Σ_{i ∈ E_move} [ (100,000 × 15) · p_i  −  (20 × 15) · |s_i − s_i^(0)| ]\n"
-            "      → 保障既有個人行程絕對不被擠掉，同時最小化挪動幅度。\n\n"
-            "  • Z_project  = Σ_{j ∈ T} [ p_weight(j) · q_j  −  (2 + I[downstream(j) > 0]) · s_j ]\n"
-            "      其中基礎價值權重考慮專案優先度 (priority)、累積下游工時 (wpos = W_pos(j)) 與負總浮時緊迫度 (tf = TF_j)：\n"
-            "      p_weight(j) = ( 40,000 · priority_j + min(4,000, 10 · wpos_j) + max(0, min(2,000, ⌊(H_end − max(0, tf_j)) / 4⌋)) ) × 15\n"
-            "      → 具下游扇出依賴的關鍵前置任務享 1.5 倍線性早排傾向（3 vs. 2），抑制阻塞。\n\n"
-            "  • Z_deadline = Σ_{j ∈ T_ddl} [ (15,000 · priority_j + min(2,000, 5 · wpos_j)) · 15 · on_time_j  −  (25 × 15) · late_min_j ]\n"
-            "      → 硬優先保住截止前完工，若真來不及則改為連續遲交分鐘數線性遞減懲罰。\n\n"
-            "  • Z_energy   = − Σ_{j ∈ T}  w_level(j) · (4 − avg_energy_score_j)\n"
-            "      其中 w_level(high) = 300 × 15，w_level(medium) = 100 × 15，w_level(low) = 200 × 15。\n\n"
-            "  • Z_stability（兩階段微調模式 resolve_project 啟用）：\n"
-            "      Z_stability = Σ_{j ∈ T} [ − (15 × 15) · |s_j − s_j^(0)|  +  (300 × 15) · I[s_j == s_j^(0)] ]\n"
-            "      → 對齊 R-MALS [17] 與 AIITA 2026 [15]，以強原位獎勵凍結不受干擾影響的任務！"
+        EQ(r"\max \; Z = Z_{\mathrm{personal}} + Z_{\mathrm{project}} + Z_{\mathrm{deadline}} + Z_{\mathrm{energy}} + Z_{\mathrm{stability}}", "4"),
+        EQ(r"Z_{\mathrm{personal}} = \sum_{i \in \mathcal{E}_{\mathrm{move}}} \left( 100{,}000 \times 15 \cdot p_i - 20 \times 15 \cdot \lvert s_i - s_i^{(0)} \rvert \right)", "5"),
+        EQ(r"Z_{\mathrm{project}} = \sum_{j \in \mathcal{T}} \left[ w_{\mathrm{p}}(j) \cdot q_j - \left(2 + \mathbb{I}[\mathrm{succ}(j) > 0]\right) \cdot s_j \right]", "6"),
+        EQ(r"w_{\mathrm{p}}(j) = \left( 40{,}000 \cdot \mathrm{prio}_j + \min(4{,}000,\; 10 \cdot W_{\mathrm{pos}}(j)) + \max\!\left(0,\; \min\!\left(2{,}000,\; \left\lfloor \frac{H_{\mathrm{end}} - \max(0, TF_j)}{4} \right\rfloor \right)\right) \right) \times 15", "7"),
+        EQ(r"Z_{\mathrm{deadline}} = \sum_{j \in \mathcal{T}_{\mathrm{ddl}}} \left[ \left(15{,}000 \cdot \mathrm{prio}_j + \min(2{,}000,\; 5 \cdot W_{\mathrm{pos}}(j))\right) \times 15 \cdot o_j - 25 \times 15 \cdot L_j \right]", "8"),
+        EQ(r"Z_{\mathrm{energy}} + Z_{\mathrm{stability}} = - \sum_{j \in \mathcal{T}} w_{\mathrm{lvl}}(j) \cdot \left(4 - E_{\mathrm{avg}, j}\right) + \sum_{j \in \mathcal{T}} \left( -15 \times 15 \cdot \lvert s_j - s_j^{(0)} \rvert + 300 \times 15 \cdot \mathbb{I}[s_j = s_j^{(0)}] \right)", "9"),
+        P(
+            "上述諸式中，式 (5) 保證既有個人行程絕對不被擠掉且位移最小；式 (6)–(7) 以專案優先度 $\\mathrm{prio}_j$、位置權重 $W_{\\mathrm{pos}}(j)$ 與負總浮時緊迫度加權 $w_{\\mathrm{p}}(j)$ 決定任務排入順序，且具下游扇出 $\\mathrm{succ}(j) > 0$ 的關鍵前置任務享有 $1.5$ 倍（$3$ vs. $2$）早排線性誘因以抑制阻塞；"
+            "式 (8) 對具截止期限任務 $\\mathcal{T}_{\\mathrm{ddl}}$ 結合準時指標 $o_j \\in \\{0, 1\\}$ 與連續遲交分鐘數 $L_j = \\max(0, e_j - \\mathrm{ddl}_j)$；"
+            "式 (9) 則以任務精力等級懲罰權重 $w_{\\mathrm{lvl}} \\in \\{300, 100, 200\\} \\times 15$（對應高／中／低精力需求）結合兩階段重排 `resolve_project` 啟用的原位保留獎勵 $\\mathbb{I}[s_j = s_j^{(0)}]$，落實 R-MALS [17] 與 AIITA 2026 [15] 之抗抖動凍結機制。"
         ),
         H3("D. CPM 關鍵路徑預檢、搜尋空間剪枝與 DARC 瓶頸因素診斷"),
+        EQ(r"ES_j = \max_{u \in \mathrm{pred}(j)} EF_u, \quad EF_j = ES_j + d_j^{\mathrm{cal}}, \quad LF_j = \min_{v \in \mathrm{succ}(j)} LS_v, \quad TF_j = LS_j - ES_j", "10"),
         P(
-            "在進入 CP-SAT 求解之前，`compute_cpm_metrics()` 會根據當前 `now_min`、專案工作視窗與 DAG 邊先對任務執行一次確定性正／反向拓撲掃描："
-            "正向掃描推得最早開始／完成時間 $(ES_j, EF_j)$，反向掃描相對於有效截止日計算最晚開始／完成時間 $(LS_j, LF_j)$ 與總浮時 $TF_j = LS_j - ES_j$、"
-            "以及含自身工時與所有遞移下游工時的 **Positional Weight（$W_{\\text{pos}}(j)$）**。"
+            "在進入 CP-SAT 求解之前，`compute_cpm_metrics()` 依式 (10) 根據當前 `now_min`、專案工作視窗與 DAG 邊先對任務執行一次確定性正／反向拓撲掃描，求得最早開始／完成時間 $(ES_j, EF_j)$、最晚開始／完成時間 $(LS_j, LF_j)$、總浮時 $TF_j$，以及含自身工時與所有遞移下游工時的 **Positional Weight**（$W_{\\mathrm{pos}}(j)$）。"
             "對單人專案視窗，CPM 進一步提供精準起訖剪枝界線以縮減變數域大小（使 24 情境 p95 延遲由 `run_01` 的 `1,677 ms` 驟降至 `run_04` 的 `80 ms`！）。"
             "當檢出負浮時或剩餘連續空檔不足以塞入高相依鏈時，`_window_free_stats()` 與 `_collect_cascade_alerts()` 會將下列精確數學事實打包進 `bottleneck_factors` 與 `downstream_impacted` 回傳給宿主 LLM 作 DARC 接地解釋："
             "`calibrated_required_minutes`（習慣倍率校正後總工時）、`recovery_break_minutes`（疲勞恢復間隔）、`effective_span_minutes`、`fixed_blocked_minutes`、`available_free_minutes`、`max_contiguous_free_minutes`（最大連續空檔）、`chain_required_minutes` 與 `slack_deficit_min`。"
@@ -691,10 +689,22 @@ def fmt_para(p: Paragraph, align=None, first_indent: float | None = None,
         pf.keep_with_next = True
 
 
+def latex_to_omml_element(latex_str: str, display: bool = False):
+    """將 LaTeX 算式經 MathML 轉為 Word 原生 Office Math (OMML) XML 節點。"""
+    clean = re.sub(r"\\tag\{[^}]*\}", "", latex_str).strip()
+    mml = l2m.convert(clean)
+    omml = mathml2omml.convert(mml)
+    if display:
+        xml_str = f"<m:oMathPara {nsdecls('m')}>{omml}</m:oMathPara>"
+    else:
+        xml_str = omml.replace("<m:oMath>", f"<m:oMath {nsdecls('m')}>", 1)
+    return parse_xml(xml_str)
+
+
 def add_formatted_text(p: Paragraph, text: str, size: float = BODY_PT, bold: bool = False,
                        color: RGBColor | None = None) -> None:
-    """解析 **粗體** 與 `行內程式碼` 並套用字型。"""
-    tokens = re.split(r"(\*\*[^*]+\*\*|`[^`]+`)", text)
+    """解析 **粗體**、`行內程式碼` 與 $LaTeX$ 行內算式並套用原生字型／OMML。"""
+    tokens = re.split(r"(\*\*[^*]+\*\*|`[^`]+`|\$[^$\n]+\$)", text)
     for tok in tokens:
         if not tok:
             continue
@@ -705,6 +715,8 @@ def add_formatted_text(p: Paragraph, text: str, size: float = BODY_PT, bold: boo
             run = p.add_run(tok[1:-1])
             set_run_font(run, size=max(size - 1.0, 8.5), bold=bold, color=color or SLATE_RGB,
                          latin_font=FONT_MONO, cjk_font=FONT_CJK)
+        elif tok.startswith("$") and tok.endswith("$") and len(tok) >= 3:
+            p._p.append(latex_to_omml_element(tok[1:-1], display=False))
         else:
             run = p.add_run(tok)
             set_run_font(run, size=size, bold=bold, color=color)
@@ -736,6 +748,23 @@ def set_table_borders(tbl: Table, color: str = BORDER_COLOR, sz: int = 4) -> Non
         el.set(qn("w:sz"), str(sz))
         el.set(qn("w:space"), "0")
         el.set(qn("w:color"), color)
+
+
+def set_table_borders_none(tbl: Table) -> None:
+    tblPr = tbl._tbl.tblPr
+    borders = tblPr.find(qn("w:tblBorders"))
+    if borders is None:
+        borders = OxmlElement("w:tblBorders")
+        tblPr.append(borders)
+    for edge in ("top", "left", "bottom", "right", "insideH", "insideV"):
+        el = borders.find(qn(f"w:{edge}"))
+        if el is None:
+            el = OxmlElement(f"w:{edge}")
+            borders.append(el)
+        el.set(qn("w:val"), "none")
+        el.set(qn("w:sz"), "0")
+        el.set(qn("w:space"), "0")
+        el.set(qn("w:color"), "auto")
 
 
 def mark_header_row(row) -> None:
@@ -798,7 +827,7 @@ def render_docx(sections: list[tuple[str, list[Block]]]) -> dict[str, int]:
         size=10, color=MUTED_RGB,
     )
 
-    fig_count = tbl_count = 0
+    fig_count = tbl_count = eq_count = 0
     for sec_title, blocks in sections:
         p_h1 = doc.add_paragraph()
         fmt_para(p_h1, space_before=12, space_after=5, keep_next=True)
@@ -829,17 +858,34 @@ def render_docx(sections: list[tuple[str, list[Block]]]) -> dict[str, int]:
                 add_formatted_text(cp, b.text, size=10.5, color=SLATE_RGB)
                 sp = doc.add_paragraph()
                 fmt_para(sp, space_after=3, line=1.0)
-            elif b.kind == "math":
-                tbl = doc.add_table(rows=1, cols=1)
+            elif b.kind == "eq":
+                eq_count += 1
+                tbl = doc.add_table(rows=1, cols=2)
                 tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
-                cell = tbl.rows[0].cells[0]
-                cell.width = Inches(6.5)
-                shade(cell._tc, "F8FAFC")
-                set_table_borders(tbl, color="CBD5E1", sz=4)
-                cp = cell.paragraphs[0]
-                fmt_para(cp, align=WD_ALIGN_PARAGRAPH.LEFT, space_before=3, space_after=3, line=1.18)
-                run = cp.add_run(b.text)
-                set_run_font(run, size=9.5, latin_font=FONT_MONO, cjk_font=FONT_CJK, color=RGBColor(0x0F, 0x17, 0x2A))
+                tbl.autofit = False
+                layout = OxmlElement("w:tblLayout")
+                layout.set(qn("w:type"), "fixed")
+                tbl._tbl.tblPr.append(layout)
+                set_table_borders_none(tbl)
+                eq_widths = [5.95, 0.55]
+                grid = tbl._tbl.tblGrid
+                for gc, w in zip(grid.findall(qn("w:gridCol")), eq_widths):
+                    gc.set(qn("w:w"), str(int(w * 1440)))
+                c_eq, c_num = tbl.rows[0].cells[0], tbl.rows[0].cells[1]
+                c_eq.width, c_num.width = Inches(eq_widths[0]), Inches(eq_widths[1])
+                for c in (c_eq, c_num):
+                    tcPr = c._tc.get_or_add_tcPr()
+                    va = OxmlElement("w:vAlign")
+                    va.set(qn("w:val"), "center")
+                    tcPr.append(va)
+                pe = c_eq.paragraphs[0]
+                fmt_para(pe, align=WD_ALIGN_PARAGRAPH.CENTER, space_before=2, space_after=2, line=1.15)
+                pe._p.append(latex_to_omml_element(b.text, display=True))
+                pn = c_num.paragraphs[0]
+                fmt_para(pn, align=WD_ALIGN_PARAGRAPH.RIGHT, space_before=2, space_after=2, line=1.15)
+                if b.caption:
+                    run = pn.add_run(f"({b.caption})")
+                    set_run_font(run, size=11, color=SLATE_RGB)
                 sp = doc.add_paragraph()
                 fmt_para(sp, space_after=3, line=1.0)
             elif b.kind in ("bullets", "numbered"):
@@ -898,7 +944,7 @@ def render_docx(sections: list[tuple[str, list[Block]]]) -> dict[str, int]:
     add_page_number_footer(doc)
     OUT_DOCX.parent.mkdir(parents=True, exist_ok=True)
     doc.save(str(OUT_DOCX))
-    return {"figs": fig_count, "tables": tbl_count}
+    return {"figs": fig_count, "tables": tbl_count, "eqs": eq_count}
 
 
 # ---------------------------------------------------------------------------
@@ -934,8 +980,9 @@ def render_markdown(sections: list[tuple[str, list[Block]]]) -> None:
                 for cl in b.text.splitlines():
                     lines.append(f"> {cl}")
                 lines.append("")
-            elif b.kind == "math":
-                lines += ["```text", b.text, "```", ""]
+            elif b.kind == "eq":
+                eq_body = f"{b.text} \\tag{{{b.caption}}}" if b.caption else b.text
+                lines += ["$$", eq_body, "$$", ""]
             elif b.kind == "bullets":
                 lines += [f"- {it}" for it in b.items] + [""]
             elif b.kind == "numbered":
@@ -955,16 +1002,54 @@ def render_markdown(sections: list[tuple[str, list[Block]]]) -> None:
     OUT_MD.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
 
 
+def verify_rendered_math() -> dict[str, int]:
+    """重讀產製之 .docx 與 .md，確認所有數學算式皆已轉為原生 OMML／標準 LaTeX，無殘留原始碼。"""
+    doc = Document(str(OUT_DOCX))
+    all_texts = [p.text for p in doc.paragraphs]
+    for tbl in doc.tables:
+        for row in tbl.rows:
+            for cell in row.cells:
+                all_texts.extend(p.text for p in cell.paragraphs)
+    for t in all_texts:
+        assert "$" not in t, f"DOCX 殘留原始 $ 符號：{t[:80]!r}"
+        assert "\\" not in t, f"DOCX 殘留原始反斜線 LaTeX：{t[:80]!r}"
+    omml_count = len(doc.element.body.findall(".//" + qn("m:oMath")))
+    omml_para_count = len(doc.element.body.findall(".//" + qn("m:oMathPara")))
+    drawings = len(doc.element.body.findall(".//" + qn("w:drawing")))
+    assert omml_count >= 25, f"OMML 節點數不足：{omml_count}"
+    assert omml_para_count == 10, f"Display OMMLPara 數預期 10，實得 {omml_para_count}"
+    assert drawings == 4, f"圖片數預期 4，實得 {drawings}"
+
+    md_txt = OUT_MD.read_text(encoding="utf-8")
+    assert "```text" not in md_txt, "Markdown 不應再含 ```text 偽算式區塊"
+    no_code = re.sub(r"`[^`\n]+`", "", md_txt)
+    for ln in no_code.splitlines():
+        for bold_m in re.finditer(r"\*\*([^*\n]+)\*\*", ln):
+            assert "$" not in bold_m.group(1), f"Markdown 仍有包進粗體的 $: {bold_m.group(0)!r}"
+    disp_exprs = re.findall(r"\$\$\n([\s\S]*?)\n\$\$", no_code)
+    assert len(disp_exprs) == 10, f"Markdown Display 公式預期 10 組，實得 {len(disp_exprs)}"
+    no_disp = re.sub(r"\$\$\n[\s\S]*?\n\$\$", "", no_code)
+    inline_exprs = re.findall(r"\$([^$\n]+)\$", no_disp)
+    rem = re.sub(r"\$[^$\n]+\$", "", no_disp)
+    assert not re.search(r"(?<!\\)\$", rem), "Markdown 仍有未閉合單一 $"
+    for expr in disp_exprs + inline_exprs:
+        clean = re.sub(r"\\tag\{[^}]*\}", "", expr).strip()
+        l2m.convert(clean)
+    return {"omml": omml_count, "omml_para": omml_para_count, "md_disp": len(disp_exprs), "md_inline": len(inline_exprs)}
+
+
 def main() -> int:
     sections = build_sections()
     check_compliance(sections)
     render_markdown(sections)
     stats = render_docx(sections)
+    math_stats = verify_rendered_math()
     assert OUT_MD.exists() and OUT_MD.stat().st_size > 5000
     assert OUT_DOCX.exists() and OUT_DOCX.stat().st_size > 50000
-    print(f"[OK] {OUT_MD.relative_to(REPO)} ({OUT_MD.stat().st_size:,} B)")
-    print(f"[OK] {OUT_DOCX.relative_to(REPO)} ({OUT_DOCX.stat().st_size:,} B, figs={stats['figs']}, tables={stats['tables']})")
+    print(f"[OK] {OUT_MD.relative_to(REPO)} ({OUT_MD.stat().st_size:,} B, md_disp={math_stats['md_disp']}, md_inline={math_stats['md_inline']})")
+    print(f"[OK] {OUT_DOCX.relative_to(REPO)} ({OUT_DOCX.stat().st_size:,} B, figs={stats['figs']}, tables={stats['tables']}, eqs={stats['eqs']}, omml={math_stats['omml']}, oMathPara={math_stats['omml_para']})")
     print("[OK] Compliance check passed: 0 forbidden terms in Sections I–VI + References + Appendix A")
+    print("[OK] Math verification passed: 0 raw '$' or '\\' in DOCX, all MD KaTeX expressions valid")
     return 0
 
 
