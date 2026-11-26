@@ -775,6 +775,9 @@ def solve_unified_schedule(
             -int(t["priority"]),
             -cpm_metrics[int(t["id"])]["positional_weight_min"],
             cpm_metrics[int(t["id"])]["total_float_min"],
+            cpm_metrics[int(t["id"])]["es_min"],
+            -cpm_metrics[int(t["id"])]["downstream_count"],
+            len(_dep_ids_of(t, tasks_by_id)),
             int(t["calibrated_minutes"]),
             t.get("deadline_at") or t.get("project_deadline") or "",
             t["title"],
@@ -1184,9 +1187,10 @@ def solve_unified_schedule(
 
     solver = cp_model.CpSolver()
     solver.parameters.random_seed = 42
-    solver.parameters.max_time_in_seconds = min(time_limit_s, 2.0)
     solver.parameters.num_search_workers = 1
     solver.parameters.cp_model_probing_level = 0
+    solver.parameters.max_deterministic_time = 0.20
+    solver.parameters.max_time_in_seconds = max(float(time_limit_s), 10.0)
     if is_large_horizon:
         solver.parameters.max_presolve_iterations = 1
         solver.parameters.relative_gap_limit = 0.002
