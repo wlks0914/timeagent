@@ -1,0 +1,363 @@
+{
+  "deterministic_mcp_check": {
+    "stage_event_draft_none_and_alias": {
+      "job_id": 1,
+      "status": "needs_info",
+      "ready": false,
+      "question": "「測試看診」幾點結束？",
+      "candidate": {
+        "title": "測試看診",
+        "date": "2026-12-01",
+        "start_time": "14:00",
+        "end_time": null,
+        "start_iso": "2026-12-01T14:00:00+08:00",
+        "end_iso": null,
+        "category": "醫療與重要事項",
+        "location": null,
+        "pinned": false,
+        "energy_level": "medium",
+        "ready": false,
+        "question": "「測試看診」幾點結束？"
+      }
+    },
+    "list_snapshots_sample": {
+      "id": 1,
+      "parent_id": null,
+      "kind": "manual",
+      "message": "測試快照",
+      "restored_from": null,
+      "created_at": "2026-11-26T02:40:36+00:00",
+      "created_local": "2026-11-26 10:40 (週四)",
+      "created_iso": "2026-11-26T10:40:36+08:00"
+    },
+    "list_events_window": {
+      "start_iso": "2026-11-26T10:40:36.442101+08:00",
+      "end_iso": "2026-12-03T10:40:36.442101+08:00",
+      "timezone": "Asia/Taipei",
+      "today": "2026-11-26",
+      "now_local": "2026-11-26 10:40 (週四)",
+      "days": 7,
+      "include_past_hours": 0,
+      "category": null
+    },
+    "passed": true
+  },
+  "dsh_e2e": {
+    "bundle_profile_loaded": true,
+    "bundle_profile_output": "Legend: production dependency, optional only, dev only\n\ndsh-profile-timeagent-bundle-test /Users/wlk0615/dsh-test-home/profiles/timeagent-bundle-test (PRIVATE)\n│\n│   dependencies:\n└── dsh-timeagent-bundle@link:../../../dsh-timeagent-bundle\n\n1 package",
+    "turn1_diamond_gate": {
+      "tool_calls": [
+        {
+          "tool": "skill",
+          "input": {
+            "name": "time-assistant-pipeline"
+          }
+        },
+        {
+          "tool": "mcp__timeagent__list_events",
+          "input": {
+            "days": 7
+          }
+        },
+        {
+          "tool": "mcp__timeagent__stage_event_draft",
+          "input": {
+            "title": "看牙醫",
+            "date": "2026-11-27",
+            "start_time": "14:00",
+            "end_time": null,
+            "category": "醫療與重要事項",
+            "pinned": true,
+            "energy_level": "medium"
+          }
+        }
+      ],
+      "db_after": {
+        "exists": true,
+        "category": 5,
+        "event": 0,
+        "project": 0,
+        "project_task": 0,
+        "snapshot": 0,
+        "ingest_job": 1
+      },
+      "final_preview": "我幫你準備好了行程草稿，不過還少一個資訊：\n\n**「看牙醫」幾點結束？**\n\n目前草稿如下，等你回覆結束時間後我再跟你確認寫入：\n\n| 項目 | 內容 |\n|---|---|\n| 標題 | 看牙醫 |\n| 日期 | 2026-11-27（明天，週五） |\n| 時間 | 14:00 ～ **？** |\n| 分類 | 醫療與重要事項（已釘選） |\n\n請告訴我幾點結束，例如「3 點」或「15:00」。"
+    },
+    "turn2_confirm_alias": {
+      "tool_calls": [
+        {
+          "tool": "mcp__timeagent__confirm_event_draft",
+          "input": {
+            "job_id": 1
+          }
+        },
+        {
+          "tool": "mcp__timeagent__stage_event_draft",
+          "input": {
+            "title": "看牙醫",
+            "date": "2026-11-27",
+            "start_time": "14:00",
+            "end_time": "15:30",
+            "category": "醫療與重要事項",
+            "pinned": true,
+            "energy_level": "medium"
+          }
+        },
+        {
+          "tool": "mcp__timeagent__confirm_event_draft",
+          "input": {
+            "job_id": 2
+          }
+        }
+      ],
+      "db_after": {
+        "exists": true,
+        "category": 5,
+        "event": 1,
+        "project": 0,
+        "project_task": 0,
+        "snapshot": 0,
+        "ingest_job": 2
+      },
+      "resolved_event": {
+        "id": 1,
+        "category_id": 5,
+        "source_id": null,
+        "ingest_job_id": 2,
+        "external_uid": null,
+        "title": "看牙醫",
+        "location": null,
+        "start_at": "2026-11-27T06:00:00+00:00",
+        "end_at": "2026-11-27T07:30:00+00:00",
+        "pinned": 1,
+        "status": "active",
+        "updated_at": "2026-11-26T02:41:00+00:00",
+        "cat_name": "醫療與重要事項"
+      },
+      "final_preview": "已建立完成 ✅\n\n| 項目 | 內容 |\n|---|---|\n| 標題 | 看牙醫 |\n| 日期時間 | 2026-11-27（週五）14:00 ～ 15:30 |\n| 分類 | 醫療與重要事項（已釘選） |\n\n行事曆檔案 `calendar.ics` 也已同步更新。明天下午記得準時到！"
+    },
+    "turn3_wbs_cpsat_snapshots": {
+      "tool_calls": [
+        {
+          "tool": "skill",
+          "input": {
+            "name": "pm-partner-wbs"
+          }
+        },
+        {
+          "tool": "mcp__timeagent__memory_recall_and_save",
+          "input": {
+            "action": "recall",
+            "query_or_content": "chronotype duration_calibration",
+            "namespace": "all"
+          }
+        },
+        {
+          "tool": "mcp__timeagent__list_projects_and_tasks",
+          "input": {}
+        },
+        {
+          "tool": "mcp__timeagent__create_project_wbs",
+          "input": {
+            "project_name": "測試簡報",
+            "goal_text": "明天（2026-11-27）完成測試簡報：整理大綱與素材、製作投影片、預演檢核後定稿",
+            "deadline_iso": "2026-11-27T18:00:00+08:00",
+            "tasks": [
+              {
+                "title": "整理簡報大綱與素材",
+                "estimated_minutes": 90,
+                "energy_level": "high",
+                "priority": 5
+              },
+              {
+                "title": "製作投影片內容與版面",
+                "estimated_minutes": 120,
+                "energy_level": "medium",
+                "priority": 5,
+                "depends_on_index": 0
+              },
+              {
+                "title": "預演、檢核與定稿",
+                "estimated_minutes": 45,
+                "energy_level": "low",
+                "priority": 4,
+                "depends_on_index": 1
+              }
+            ]
+          }
+        },
+        {
+          "tool": "mcp__timeagent__solve_schedule_cpsat",
+          "input": {
+            "horizon_days": 3,
+            "apply": true
+          }
+        },
+        {
+          "tool": "mcp__timeagent__list_snapshots",
+          "input": {}
+        },
+        {
+          "tool": "mcp__timeagent__list_events",
+          "input": {
+            "days": 7
+          }
+        }
+      ],
+      "db_after": {
+        "exists": true,
+        "category": 6,
+        "event": 4,
+        "project": 1,
+        "project_task": 3,
+        "snapshot": 1,
+        "ingest_job": 2
+      },
+      "final_preview": "專案「測試簡報」已建立並完成排程 ✅（截止 2026-11-27 18:00，工時校準係數 1.0）\n\n## 📋 WBS 拆解與排定時程表\n\n| # | 子任務 | 工時（校準） | 精力配對 | 排定時段 | 相依 |\n|---|---|---|---|---|---|\n| 1 | 整理簡報大綱與素材 | 90 min | 🔴 高專注 | **2026-11-26 10:41 ～ 12:11（週四）** | — |\n| 2 | 製作投影片內容與版面 | 120 min | 🟡 一般 | **2026-11-26 15:00 ～ 17:00（週四）** | 任務 1 |\n| 3 | 預演、檢核"
+    },
+    "doctor": {
+      "healthy": true,
+      "python": {
+        "version": "3.12.16",
+        "ok": true
+      },
+      "dependencies": {
+        "ortools": true,
+        "mcp": true,
+        "icalendar": true
+      },
+      "database": {
+        "path": "/tmp/dsh_e2e_final/timeagent.db",
+        "exists": true,
+        "initialized": true,
+        "readable": true,
+        "categories": 6,
+        "events": 4,
+        "projects": 1,
+        "snapshots": 1
+      },
+      "ics": {
+        "path": "/tmp/dsh_e2e_final/calendar.ics",
+        "exists": true,
+        "auto_export": true
+      },
+      "memory_provider": "lite",
+      "uv_path": "/Users/wlk0615/.local/bin/uv",
+      "optional_integrations": {
+        "cwa_weather": {
+          "configured": false,
+          "status": "選配：未設定（自動安全降級，不影響核心功能）"
+        },
+        "google_routes": {
+          "configured": false,
+          "status": "選配：未設定（自動安全降級，不影響核心功能）"
+        },
+        "telegram_bot": {
+          "configured": false,
+          "status": "選配：未設定（自動安全降級，不影響核心功能）"
+        }
+      }
+    },
+    "vevent_count": 4,
+    "passed": true
+  },
+  "hermes_e2e": {
+    "turn1_diamond_gate": {
+      "stdout": "我幫你建好行程草稿了，請確認：\n\n- 標題：彰化牙醫看牙醫\n- 日期：2026-11-27（明天，五）\n- 時間：14:00 – 15:00（預設一小時，可調整）\n- 分類：醫療與重要事項\n- 地點：彰化\n\n要這樣記入行事曆嗎？（確認 / 要改時間或標題）\n",
+      "db_after": {
+        "exists": true,
+        "category": 5,
+        "event": 0,
+        "project": 0,
+        "project_task": 0,
+        "snapshot": 0,
+        "ingest_job": 1
+      }
+    },
+    "turn2_confirm_alias": {
+      "stdout": "已建立完成：\n\n- 彰化牙醫看牙醫\n- 2026-11-27（週五）14:00 – 15:30\n- 分類：醫療與重要事項\n- 地點：彰化\n\n行事曆已更新，calendar.ics 也已自動匯出。\n",
+      "db_after": {
+        "exists": true,
+        "category": 5,
+        "event": 1,
+        "project": 0,
+        "project_task": 0,
+        "snapshot": 0,
+        "ingest_job": 2
+      },
+      "resolved_event": {
+        "id": 1,
+        "category_id": 5,
+        "source_id": null,
+        "ingest_job_id": 2,
+        "external_uid": null,
+        "title": "彰化牙醫看牙醫",
+        "location": "彰化",
+        "start_at": "2026-11-27T06:00:00+00:00",
+        "end_at": "2026-11-27T07:30:00+00:00",
+        "pinned": 0,
+        "status": "active",
+        "updated_at": "2026-11-26T02:42:18+00:00",
+        "cat_name": "醫療與重要事項"
+      }
+    },
+    "turn3_wbs_cpsat": {
+      "stdout": "已建立專案「準備期末報告」，截止 2026-11-28 22:00，並排入三個有先後順序的子任務。\n\n目前行程（未來 3 天）：\n- [專案] 潤飾與提交 — 2026-11-26 10:42 – 11:42（週四）\n- [專案] 撰寫報告主體 — 2026-11-26 15:00 – 16:00（週四）\n- [專案] 蒐集資料與擬定大綱 — 2026-11-26 16:00 – 17:00（週四）\n- 彰化牙醫看牙醫 — 2026-11-27 14:00 – 15:30（週五）\n\n目前快照：\n- id 1 — 2026-11-26 10:42（週四）「情境感知 CP-SAT 重排前」\n\n注意：排程引擎把三個子任務都排在今天，而且「潤飾與提交」被放在最前面（10:42），這不符合「蒐集資料 → 撰寫主體 → 潤飾提交」的邏輯順序。要我把順序修正成先蒐集資料、再撰寫主體、最後潤飾提交，並分散",
+      "db_after": {
+        "exists": true,
+        "category": 6,
+        "event": 4,
+        "project": 1,
+        "project_task": 3,
+        "snapshot": 1,
+        "ingest_job": 2
+      }
+    },
+    "doctor": {
+      "healthy": true,
+      "python": {
+        "version": "3.12.16",
+        "ok": true
+      },
+      "dependencies": {
+        "ortools": true,
+        "mcp": true,
+        "icalendar": true
+      },
+      "database": {
+        "path": "/tmp/hermes_timeagent_data/timeagent.db",
+        "exists": true,
+        "initialized": true,
+        "readable": true,
+        "categories": 6,
+        "events": 4,
+        "projects": 1,
+        "snapshots": 1
+      },
+      "ics": {
+        "path": "/tmp/hermes_timeagent_data/calendar.ics",
+        "exists": true,
+        "auto_export": true
+      },
+      "memory_provider": "lite",
+      "uv_path": "/Users/wlk0615/.local/bin/uv",
+      "optional_integrations": {
+        "cwa_weather": {
+          "configured": false,
+          "status": "選配：未設定（自動安全降級，不影響核心功能）"
+        },
+        "google_routes": {
+          "configured": false,
+          "status": "選配：未設定（自動安全降級，不影響核心功能）"
+        },
+        "telegram_bot": {
+          "configured": false,
+          "status": "選配：未設定（自動安全降級，不影響核心功能）"
+        }
+      }
+    },
+    "vevent_count": 4,
+    "passed": true
+  },
+  "final_status": "all_passed"
+}
