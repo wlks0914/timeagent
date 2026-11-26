@@ -1,5 +1,8 @@
 """統一 PM 工作夥伴 ＋ 情境感知 CP-SAT 求解器測試（DAG、精力對齊、連鎖風險、零刪除、快照回滾）。"""
+import json
 from datetime import timedelta
+
+import pytest
 
 from app import external, pm_planner, repo, snapshot
 from app.db import connect, ensure_default_categories, init_db
@@ -336,3 +339,177 @@ def test_large_horizon_7day_latency_and_full_placement(conn, cats):
     assert res["solved"] and res["guard_passed"]
     assert all(t["start_at"] is not None for t in res["scheduled_tasks"])
     assert res["solve_ms"] < 1500
+
+
+def test_multi_parent_diamond_dag_and_cycle_rejection(conn, cats):
+    now = at(11, 7)
+    with conn:
+        repo.insert_event(conn, category_id=cats["上課"], title="早間必修", start_at=at(11, 9), end_at=at(11, 10, 30), pinned=True)
+        repo.insert_event(conn, category_id=cats["醫療"], title="午後門診", start_at=at(11, 14), end_at=at(11, 15))
+
+    pid = pm_planner.create_project(conn, "菱形多前置專案", deadline_at=at(11, 22))
+
+    # 驗證多前置循環依賴、自迴圈與越界索引皆被拒絕且不殘留資料
+    for bad_specs in (
+        [
+            {"title": "P0", "estimated_minutes": 45},
+            {"title": "P1", "estimated_minutes": 45, "depends_on_indices": [2]},
+            {"title": "M", "estimated_minutes": 45, "depends_on_indices": [0, 1]},
+        ],
+        [
+            {"title": "Self", "estimated_minutes": 30, "depends_on_indices": [0]},
+        ],
+        [
+            {"title": "OutOfRange", "estimated_minutes": 30, "depends_on_indices": [0, 3]},
+            {"title": "Other", "estimated_minutes": 30},
+        ],
+    ):
+        with pytest.raises(ValueError):
+            pm_planner.create_structured_wbs(conn, pid, bad_specs, TZ, now)
+    assert conn.execute("SELECT COUNT(*) FROM project_task").fetchone()[0] == 0
+    assert conn.execute("SELECT COUNT(*) FROM project_task_dep").fetchone()[0] == 0
+
+    # 建立菱形 DAG：0, 1 為雙親，2 同時依賴 [0, 1]，3 混用 depends_on_index 與 depends_on_indices 並去重
+    created = pm_planner.create_structured_wbs(
+        conn,
+        pid,
+        [
+            {"title": "資料管線建置", "estimated_minutes": 60, "energy_level": "high", "priority": 5, "deadline_iso": at(11, 18).isoformat()},
+            {"title": "特徵基準驗證", "estimated_minutes": 90, "energy_level": "high", "priority": 4, "deadline_iso": at(11, 18).isoformat()},
+            {"title": "雙分支融合訓練", "estimated_minutes": 60, "energy_level": "medium", "priority": 5, "depends_on_indices": [0, 1], "deadline_iso": at(11, 21).isoformat()},
+            {"title": "整合驗收釋出", "estimated_minutes": 45, "energy_level": "low", "priority": 4, "depends_on_index": 2, "depends_on_indices": [2, 1], "deadline_iso": at(11, 22).isoformat()},
+        ],
+        TZ,
+        now,
+    )
+    t0, t1, t2, t3 = [c["task_id"] for c in created]
+    assert created[2]["depends_on_task_id"] == t0
+    assert created[2]["depends_on_task_ids"] == [t0, t1]
+    assert created[3]["depends_on_task_id"] == t2
+    assert created[3]["depends_on_task_ids"] == [t2, t1]
+
+    listed = pm_planner.list_projects_with_tasks(conn)
+    listed_by_id = {t["id"]: t for t in listed[0]["tasks"]}
+    assert set(listed_by_id[t2]["depends_on_task_ids"]) == {t0, t1}
+    assert set(listed_by_id[t3]["depends_on_task_ids"]) == {t1, t2}
+
+    res = pm_planner.solve_unified_schedule(conn, TZ, now, external.latest_context(conn, now), horizon_days=1)
+    assert res["solved"] and res["guard_passed"]
+    by_id = {t["task_id"]: t for t in res["scheduled_tasks"]}
+    assert all(by_id[tid]["start_at"] is not None for tid in (t0, t1, t2, t3))
+    end0 = repo.from_db(by_id[t0]["end_at"])
+    end1 = repo.from_db(by_id[t1]["end_at"])
+    start2 = repo.from_db(by_id[t2]["start_at"])
+    end2 = repo.from_db(by_id[t2]["end_at"])
+    start3 = repo.from_db(by_id[t3]["start_at"])
+    assert start2 >= end0 and start2 >= end1
+    assert start3 >= end2 and start3 >= end1
+
+    # 驗證第二父母（非 depends_on_task_id 主欄位）逾期／受阻時，下游連鎖風險仍完整追蹤至融合節點
+    c2 = connect(":memory:")
+    init_db(c2)
+    cats2 = {c["name"]: c["id"] for c in ensure_default_categories(c2)}
+    with c2:
+        repo.insert_event(c2, category_id=cats2["固定課表與會議"], title="全天封鎖", start_at=at(11, 8), end_at=at(11, 22, 30), pinned=True)
+    p2 = pm_planner.create_project(c2, "過載菱形", deadline_at=at(11, 20))
+    wbs2 = pm_planner.create_structured_wbs(
+        c2,
+        p2,
+        [
+            {"title": "短前置A", "estimated_minutes": 45, "priority": 5, "deadline_iso": at(11, 18).isoformat()},
+            {"title": "長前置B", "estimated_minutes": 120, "priority": 5, "deadline_iso": at(11, 18).isoformat()},
+            {"title": "匯流節點C", "estimated_minutes": 60, "priority": 5, "depends_on_indices": [0, 1], "deadline_iso": at(11, 20).isoformat()},
+        ],
+        TZ,
+        now,
+    )
+    res_over = pm_planner.solve_unified_schedule(c2, TZ, now, external.latest_context(c2, now), horizon_days=1)
+    alerts_by_tid = {a["task_id"]: a for a in res_over["risk_alerts"]}
+    b_tid = wbs2[1]["task_id"]
+    assert b_tid in alerts_by_tid
+    assert "匯流節點C" in alerts_by_tid[b_tid]["downstream_impacted"]
+    c2.close()
+
+
+def test_7day_16task_determinism_5runs_and_sub400ms_latency():
+    now = at(11, 7)
+
+    def _run_once() -> tuple[bytes, int]:
+        c = connect(":memory:")
+        init_db(c)
+        cat_map = {cat["name"]: cat["id"] for cat in ensure_default_categories(c)}
+        with c:
+            for d in range(7):
+                day = 11 + d
+                repo.insert_event(c, category_id=cat_map["醫療與重要事項"], title=f"D{d}門診", start_at=at(day, 8, 40), end_at=at(day, 10, 30), pinned=True)
+                repo.insert_event(c, category_id=cat_map["固定課表與會議"], title=f"D{d}會報", start_at=at(day, 13, 20), end_at=at(day, 14, 40), pinned=True)
+                repo.insert_event(
+                    c,
+                    category_id=cat_map["工作"],
+                    title=f"D{d}外勤校正",
+                    start_at=at(day, 15, 0) if d % 2 == 0 else at(day, 11, 0),
+                    end_at=at(day, 15, 45) if d % 2 == 0 else at(day, 11, 45),
+                    location="台中園區" if d % 2 == 0 else None,
+                )
+                repo.insert_event(c, category_id=cat_map["個人與生活"], title=f"D{d}運動", start_at=at(day, 19, 30), end_at=at(day, 20, 30))
+
+        external.record_payload(c, "weather", {"rain_prob": 70}, now)
+        external.record_payload(c, "traffic", {"delay_minutes": 15}, now)
+        external.record_payload(c, "health", {"sleep_hours": 7.6, "hrv_ms": 58, "subjective_energy": 4}, now)
+
+        p1 = pm_planner.create_project(c, "核心系統發佈", deadline_at=at(16, 21))
+        p2 = pm_planner.create_project(c, "實驗與論文定稿", deadline_at=at(17, 21))
+        pm_planner.create_structured_wbs(
+            c,
+            p1,
+            [
+                {"title": "架構規格凍結", "estimated_minutes": 60, "energy_level": "high", "priority": 5, "deadline_iso": at(12, 20).isoformat()},
+                {"title": "資料層遷移", "estimated_minutes": 75, "energy_level": "high", "priority": 5, "depends_on_index": 0, "deadline_iso": at(13, 20).isoformat()},
+                {"title": "求解器熱啟動", "estimated_minutes": 90, "energy_level": "high", "priority": 5, "depends_on_index": 0, "deadline_iso": at(13, 21).isoformat()},
+                {"title": "雙模組整合驗證", "estimated_minutes": 60, "energy_level": "medium", "priority": 5, "depends_on_indices": [1, 2], "deadline_iso": at(14, 20).isoformat()},
+                {"title": "壓測基準校準", "estimated_minutes": 60, "energy_level": "medium", "priority": 4, "depends_on_index": 3, "deadline_iso": at(15, 20).isoformat()},
+                {"title": "錯誤注入回歸", "estimated_minutes": 45, "energy_level": "medium", "priority": 4, "depends_on_index": 3, "deadline_iso": at(15, 21).isoformat()},
+                {"title": "上線檢核簽核", "estimated_minutes": 45, "energy_level": "low", "priority": 4, "depends_on_indices": [4, 5], "deadline_iso": at(16, 19).isoformat()},
+                {"title": "發佈紀錄歸檔", "estimated_minutes": 30, "energy_level": "low", "priority": 3, "depends_on_index": 6, "deadline_iso": at(16, 21).isoformat()},
+            ],
+            TZ,
+            now,
+        )
+        pm_planner.create_structured_wbs(
+            c,
+            p2,
+            [
+                {"title": "文獻對照盤點", "estimated_minutes": 45, "energy_level": "medium", "priority": 4, "deadline_iso": at(12, 21).isoformat()},
+                {"title": "消融實驗執行", "estimated_minutes": 75, "energy_level": "high", "priority": 5, "depends_on_index": 0, "deadline_iso": at(13, 21).isoformat()},
+                {"title": "統計顯著性檢定", "estimated_minutes": 60, "energy_level": "high", "priority": 4, "depends_on_index": 1, "deadline_iso": at(14, 21).isoformat()},
+                {"title": "圖表重繪排版", "estimated_minutes": 60, "energy_level": "medium", "priority": 4, "depends_on_index": 1, "deadline_iso": at(15, 20).isoformat()},
+                {"title": "結果章節統整", "estimated_minutes": 60, "energy_level": "medium", "priority": 4, "depends_on_indices": [2, 3], "deadline_iso": at(16, 20).isoformat()},
+                {"title": "附錄數據核對", "estimated_minutes": 45, "energy_level": "low", "priority": 3, "depends_on_index": 3, "deadline_iso": at(16, 21).isoformat()},
+                {"title": "全文內部審閱", "estimated_minutes": 45, "energy_level": "medium", "priority": 4, "depends_on_indices": [4, 5], "deadline_iso": at(17, 18).isoformat()},
+                {"title": "完稿打包送出", "estimated_minutes": 30, "energy_level": "low", "priority": 4, "depends_on_index": 6, "deadline_iso": at(17, 21).isoformat()},
+            ],
+            TZ,
+            now,
+        )
+
+        res = pm_planner.solve_unified_schedule(c, TZ, now, external.latest_context(c, now), horizon_days=7)
+        assert res["solved"] and res["guard_passed"]
+        assert len(res["scheduled_tasks"]) == 16
+        assert all(t["start_at"] is not None for t in res["scheduled_tasks"])
+        payload = json.dumps(
+            {
+                "scheduled_tasks": res["scheduled_tasks"],
+                "moves": res["moves"],
+                "risk_alerts": res["risk_alerts"],
+            },
+            ensure_ascii=False,
+            sort_keys=True,
+        ).encode("utf-8")
+        c.close()
+        return payload, int(res["solve_ms"])
+
+    runs = [_run_once() for _ in range(5)]
+    payloads = [p for p, _ in runs]
+    latencies = [ms for _, ms in runs]
+    assert all(p == payloads[0] for p in payloads[1:])
+    assert max(latencies) < 400

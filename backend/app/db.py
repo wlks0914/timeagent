@@ -248,6 +248,12 @@ CREATE TABLE IF NOT EXISTS project_task (
   created_at         TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS project_task_dep (
+  task_id            INTEGER NOT NULL REFERENCES project_task(id) ON DELETE CASCADE,
+  depends_on_task_id INTEGER NOT NULL REFERENCES project_task(id) ON DELETE CASCADE,
+  PRIMARY KEY (task_id, depends_on_task_id)
+);
+
 CREATE TABLE IF NOT EXISTS memory_entry (
   id            INTEGER PRIMARY KEY,
   namespace     TEXT NOT NULL,
