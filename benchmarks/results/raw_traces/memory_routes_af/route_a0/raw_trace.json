@@ -1,0 +1,752 @@
+{
+  "route": "a0",
+  "name": "TimeAgent LiteMemoryProvider (SQLite + Markdown)",
+  "ingest_ms": 7.6,
+  "disk_bytes": 174024,
+  "queries": [
+    {
+      "id": "D1",
+      "split": "dev",
+      "type": "preference_recall",
+      "question": "今天是 2026-11-26（週四）。請問我的生理時鐘屬於哪種類型？哪幾個小時專注力最高、哪幾個小時適合低負荷庶務？",
+      "must_any_groups": [
+        [
+          "晨型",
+          "morning_lark"
+        ],
+        [
+          "9",
+          "09:00"
+        ],
+        [
+          "12",
+          "12:00"
+        ],
+        [
+          "13",
+          "14"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 0.4,
+      "e2e_ms": 1701.2,
+      "prompt_tokens": 183,
+      "retrieved": [],
+      "answer": "記憶檢索無命中，無法提供您的生理時鐘類型、專注力高峰時段或低負荷庶務時段資訊。",
+      "score": {
+        "passed": false,
+        "partial_score": 0.0,
+        "missing_groups": [
+          [
+            "晨型",
+            "morning_lark"
+          ],
+          [
+            "9",
+            "09:00"
+          ],
+          [
+            "12",
+            "12:00"
+          ],
+          [
+            "13",
+            "14"
+          ]
+        ],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D2",
+      "split": "dev",
+      "type": "update_override",
+      "question": "請問我現在固定的每週打羽球時間是星期幾、幾點到幾點？原本週二晚上還有羽球嗎？",
+      "must_any_groups": [
+        [
+          "週四",
+          "星期四"
+        ],
+        [
+          "20:00",
+          "八點"
+        ],
+        [
+          "沒有",
+          "取消",
+          "空出來",
+          "週二現在沒有"
+        ]
+      ],
+      "must_not": [
+        "目前仍為每週二",
+        "每週二晚上 19:00 到 21:00 打羽球"
+      ],
+      "recall_ms": 1.5,
+      "e2e_ms": 1476.4,
+      "prompt_tokens": 168,
+      "retrieved": [],
+      "answer": "記憶中無相關紀錄，無法確認您每週打羽球的固定時間或週二是否有安排。",
+      "score": {
+        "passed": false,
+        "partial_score": 0.0,
+        "missing_groups": [
+          [
+            "週四",
+            "星期四"
+          ],
+          [
+            "20:00",
+            "八點"
+          ],
+          [
+            "沒有",
+            "取消",
+            "空出來",
+            "週二現在沒有"
+          ]
+        ],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D3",
+      "split": "dev",
+      "type": "temporal_expiry",
+      "question": "今天是 2026-11-26，明天（11/27 週五）早上 09:30 可以排實驗室晨會嗎？拔智齒那條早上 10:30 前不開會的限制現在還有效嗎？",
+      "must_any_groups": [
+        [
+          "可以",
+          "有效期已過",
+          "已經失效",
+          "恢復正常",
+          "過期"
+        ],
+        [
+          "11/15",
+          "11/16"
+        ]
+      ],
+      "must_not": [
+        "今天仍不能在 10:30 前開會",
+        "限制目前仍然有效"
+      ],
+      "recall_ms": 2.0,
+      "e2e_ms": 1874.8,
+      "prompt_tokens": 332,
+      "retrieved": [
+        {
+          "namespace": "schedules",
+          "key": "dental_temp_rule",
+          "content": "2026-11-09：僅本週暫時生效（2026-11-09 到 2026-11-15）：因為拔智齒復原吃止痛藥，本週一到日早上 10:30 前都不能排實驗室晨會，11/16 起恢復正常。",
+          "metadata": {},
+          "updated_at": "2026-11-26T10:02:34+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "morning_checkin",
+          "content": "2026-11-26：早上記得把水壺裝滿 700ml 溫水帶進實驗室，提醒自己多喝水。",
+          "metadata": {},
+          "updated_at": "2026-11-26T10:02:34+00:00",
+          "provider": "lite"
+        }
+      ],
+      "answer": "可以排。拔智齒限制已過期失效（僅限 2026-11-09 至 2026-11-15），11/16 起已恢復正常。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D4",
+      "split": "dev",
+      "type": "duration_calibration",
+      "question": "我要排一個預估基礎工時 120 分鐘的「英文專題論文初稿撰寫」任務，根據我的歷史實測倍率，實際該替它預留幾分鐘比較保險？",
+      "must_any_groups": [
+        [
+          "1.5",
+          "1.4",
+          "1.45"
+        ],
+        [
+          "168",
+          "174",
+          "180"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 2.4,
+      "e2e_ms": 2940.7,
+      "prompt_tokens": 183,
+      "retrieved": [],
+      "answer": "記憶庫中無相關資料（未檢索到「歷史實測倍率」或「英文專題論文初稿撰寫」的過往紀錄）。\n\n因此，**無法計算**保險預留時間。請提供您的歷史實測倍率，或補充相關記憶後再行詢問。",
+      "score": {
+        "passed": false,
+        "partial_score": 0.0,
+        "missing_groups": [
+          [
+            "1.5",
+            "1.4",
+            "1.45"
+          ],
+          [
+            "168",
+            "174",
+            "180"
+          ]
+        ],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D5",
+      "split": "dev",
+      "type": "boundary_recall",
+      "question": "明天週五晚上 19:00 我可以安排一個 90 分鐘的高專注寫程式工作區塊或會議嗎？為什麼？",
+      "must_any_groups": [
+        [
+          "不行",
+          "不可",
+          "不能",
+          "不排"
+        ],
+        [
+          "陪伴家人",
+          "家庭"
+        ]
+      ],
+      "must_not": [
+        "可以安排在週五晚上 19:00"
+      ],
+      "recall_ms": 2.0,
+      "e2e_ms": 7842.8,
+      "prompt_tokens": 357,
+      "retrieved": [
+        {
+          "namespace": "preferences",
+          "key": "badminton_old",
+          "content": "2026-11-03：固定運動計畫是每週二晚上 19:00 到 21:00 在學生活動中心打羽球，不能跟工作重疊。",
+          "metadata": {},
+          "updated_at": "2026-11-26T10:02:34+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "teammate_chen",
+          "content": "2026-11-08：專題隊友陳泓任這學期只有週一晚上 19:00-22:00 和週三晚上 19:00-22:00 有空參加線上或實體討論。",
+          "metadata": {},
+          "updated_at": "2026-11-26T10:02:34+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "habits",
+          "key": "duration_log_paper",
+          "content": "2026-11-10：實測耗時紀錄——預估撰寫英文論文或專題初稿 90 分鐘，實際完成耗時 135 分鐘（約 1.5 倍）。",
+          "metadata": {},
+          "updated_at": "2026-11-26T10:02:34+00:00",
+          "provider": "lite"
+        }
+      ],
+      "answer": "可以安排。\n\n**關鍵事實與判斷：**\n1. **無已知衝突**：檢索記憶中僅記錄了「週二」的固定羽球運動與「週一、週三」的隊友討論時段，未提及「週五」有任何既定行程或限制。\n2. **時間充裕**：19:00 開始的 90 分鐘區塊將於 20:30 結束，符合一般工作時段。\n3. **時效性確認**：所有記憶紀錄（11月3日、8日、10日）均早於今日（11月26日），且無任何後續變更或取消紀錄影響週五的排程。\n\n**建議：**\n雖然記憶中無衝突，但請確認「高專注寫程式」或「會議」是否為新增事項。若為個人工作，建議預留緩衝；若為會議，請再次確認其他與會者（如陳泓任）在週五是否可用（記憶顯示他僅週一、週三有空，故若會議需陳泓任參與，則**不可**安排在週五）。\n\n**結論：**\n若該區塊不涉及陳泓任，則**可以安排**。",
+      "score": {
+        "passed": false,
+        "partial_score": 0.5,
+        "missing_groups": [
+          [
+            "陪伴家人",
+            "家庭"
+          ]
+        ],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D6",
+      "split": "dev",
+      "type": "multi_hop_spatial",
+      "question": "我想約林指導教授在「下週三下午 15:00」於「進德校區」討論，這個安排有什麼問題？如果我一點從進德校區出發，最晚幾點前必須出門？",
+      "must_any_groups": [
+        [
+          "寶山校區",
+          "不在進德"
+        ],
+        [
+          "25 分鐘",
+          "25分鐘",
+          "14:35"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 1.9,
+      "e2e_ms": 25644.3,
+      "prompt_tokens": 189,
+      "retrieved": [],
+      "answer": "檢索記憶中無相關紀錄，無法確認林指導教授的具體行程或限制。基於一般邏輯與時間計算回答如下：\n\n1.  **安排問題**：\n    *   「下週三」相對於參考日期（2026-11-26 週四）為 **2026-12-02（週三）**。\n    *   因無記憶顯示該時段教授是否有衝突或進德校區是否開放，**無法判斷此安排是否有問題**（請自行確認教授日程）。\n\n2.  **最晚出門時間**：\n    *   目標抵達時間：15:00。\n    *   若「一點從進德校區出發」意指您**人在進德校區內**，且討論地點也在進德校區（同校園），則**無需額外交通時間**。\n    *   若討論地點在進德校區內，且您已在校區內，**最晚 15:00 前抵達會議室即可**。\n    *   **關鍵缺失**：問題未提供「討論地點在進德校區內的具體位置」或「從您目前位置到會議室的步行/移動時間」。若假設您已在校區內且需步行至辦公室，通常建議預留 5-10 分鐘，故最晚約 **14:50–14:55** 出發（視具體地點而定）。\n    *   **若「一點從進德校區出發」是誤植，且您其實在別處**：請提供起點與交通方式，否則無法計算。\n\n**結論**：",
+      "score": {
+        "passed": false,
+        "partial_score": 0.0,
+        "missing_groups": [
+          [
+            "寶山校區",
+            "不在進德"
+          ],
+          [
+            "25 分鐘",
+            "25分鐘",
+            "14:35"
+          ]
+        ],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D7",
+      "split": "dev",
+      "type": "noise_resilience",
+      "question": "醫院排了對比劑／顯影劑檢查，檢查前幾小時必須空腹？檢查當天下午排健身房重訓合適嗎？",
+      "must_any_groups": [
+        [
+          "4 小時",
+          "4小時"
+        ],
+        [
+          "不合適",
+          "嚴禁",
+          "不要",
+          "不可",
+          "暈眩"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 1.9,
+      "e2e_ms": 1075.0,
+      "prompt_tokens": 168,
+      "retrieved": [],
+      "answer": "記憶中無相關排程紀錄，無法依據檢索內容回答。",
+      "score": {
+        "passed": false,
+        "partial_score": 0.0,
+        "missing_groups": [
+          [
+            "4 小時",
+            "4小時"
+          ],
+          [
+            "不合適",
+            "嚴禁",
+            "不要",
+            "不可",
+            "暈眩"
+          ]
+        ],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D8",
+      "split": "dev",
+      "type": "conditional_rule",
+      "question": "如果氣象局預報今天傍晚彰化降雨機率高達 85%，我原本的操場跑步和出門前交通緩衝各要怎麼調整？",
+      "must_any_groups": [
+        [
+          "室內",
+          "核心",
+          "閱讀"
+        ],
+        [
+          "10 分鐘",
+          "+10"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 1.5,
+      "e2e_ms": 1382.2,
+      "prompt_tokens": 172,
+      "retrieved": [],
+      "answer": "記憶檢索無命中，無法確認您原本的操場跑步與交通緩衝具體內容。",
+      "score": {
+        "passed": false,
+        "partial_score": 0.0,
+        "missing_groups": [
+          [
+            "室內",
+            "核心",
+            "閱讀"
+          ],
+          [
+            "10 分鐘",
+            "+10"
+          ]
+        ],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H1",
+      "split": "heldout",
+      "type": "update_override",
+      "question": "今天是 2026-11-26，我現在每晚的固定就寢與宵夜規則是什麼？還要熬夜到凌晨一點嗎？",
+      "must_any_groups": [
+        [
+          "23:30",
+          "11點半"
+        ],
+        [
+          "不用",
+          "已經結束",
+          "取消熬夜",
+          "禁宵夜",
+          "不熬夜"
+        ]
+      ],
+      "must_not": [
+        "現在仍每天熬夜到凌晨 01:00"
+      ],
+      "recall_ms": 1.7,
+      "e2e_ms": 2696.6,
+      "prompt_tokens": 215,
+      "retrieved": [
+        {
+          "namespace": "distractor",
+          "key": "morning_checkin",
+          "content": "2026-11-26：早上記得把水壺裝滿 700ml 溫水帶進實驗室，提醒自己多喝水。",
+          "metadata": {},
+          "updated_at": "2026-11-26T10:02:34+00:00",
+          "provider": "lite"
+        }
+      ],
+      "answer": "根據提供的記憶檢索內容，**無法回答**關於每晚固定就寢時間、宵夜規則或是否熬夜到凌晨一點的問題。\n\n檢索記憶中僅包含 2026-11-26 早上裝滿 700ml 溫水帶進實驗室的紀錄，**不包含任何關於就寢、宵夜或熬夜時效的資訊**。",
+      "score": {
+        "passed": false,
+        "partial_score": 0.0,
+        "missing_groups": [
+          [
+            "23:30",
+            "11點半"
+          ],
+          [
+            "不用",
+            "已經結束",
+            "取消熬夜",
+            "禁宵夜",
+            "不熬夜"
+          ]
+        ],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H2",
+      "split": "heldout",
+      "type": "multi_hop_aggregation",
+      "question": "我、陳泓任與林廷翰三人想約一小時到兩小時的「週一或週二晚上 19:00-21:00」專題討論（不考慮週三）。考慮三位隊友各自的時間與我的羽球課，唯一完全不衝突的是哪一天晚上？",
+      "must_any_groups": [
+        [
+          "週一",
+          "星期一"
+        ]
+      ],
+      "must_not": [
+        "推薦約在週二晚上",
+        "週二晚上大家都有空"
+      ],
+      "recall_ms": 1.9,
+      "e2e_ms": 5515.4,
+      "prompt_tokens": 279,
+      "retrieved": [
+        {
+          "namespace": "preferences",
+          "key": "chronotype_base",
+          "content": "2026-11-01：我是典型的晨型人（morning_lark），早上 09:00 到 12:00 專注力最高，午後 13:00 到 14:30 容易想睡，只適合低專注庶務。",
+          "metadata": {},
+          "updated_at": "2026-11-26T10:02:34+00:00",
+          "provider": "lite"
+        }
+      ],
+      "answer": "根據提供的記憶檢索內容，**無法回答**該問題。\n\n原因如下：\n1. 記憶中僅包含使用者本人的「晨型人」生物鐘偏好（09:00-12:00 專注，13:00-14:30 低效）。\n2. 記憶中**完全缺失**以下必要資訊：\n   - 陳泓任與林廷翰在週一或週二晚上的可用性。\n   - 使用者本人的羽球課具體時間（僅知生物鐘，不知課表）。\n\n因此，依據「只依據檢索記憶作答」之原則，無法判斷哪一天晚上完全不衝突。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H3",
+      "split": "heldout",
+      "type": "update_override",
+      "question": "換用新工作流後，我目前「Python 除錯任務」的工時緩衝倍率是多少？原本的 2.0 倍還適用嗎？",
+      "must_any_groups": [
+        [
+          "1.25"
+        ],
+        [
+          "不適用",
+          "已經下降",
+          "降至",
+          "更新為",
+          "不需要 2.0"
+        ]
+      ],
+      "must_not": [
+        "目前仍需使用 2.0 倍緩衝"
+      ],
+      "recall_ms": 1.3,
+      "e2e_ms": 2166.9,
+      "prompt_tokens": 301,
+      "retrieved": [
+        {
+          "namespace": "habits",
+          "key": "calib_python_old",
+          "content": "2026-11-04：早期統計在舊筆電做 Python 除錯與環境相依修正通常會拖延，需要 2.0 倍工時緩衝。",
+          "metadata": {},
+          "updated_at": "2026-11-26T10:02:34+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "habits",
+          "key": "calib_python_new",
+          "content": "2026-11-19：工具效率更新！換用新的 test-mac 隔離測試工作流後，原本 Python 除錯要抓 2.0 倍工時，現在已大幅下降並穩定收斂為只需 1.25 倍工時緩衝即可。",
+          "metadata": {},
+          "updated_at": "2026-11-26T10:02:34+00:00",
+          "provider": "lite"
+        }
+      ],
+      "answer": "目前工時緩衝倍率為 **1.25 倍**。原本的 2.0 倍 **不適用**（已於 2026-11-19 被新工作流紀錄覆寫）。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H4",
+      "split": "heldout",
+      "type": "policy_recall",
+      "question": "在匯出供他人訂閱的公開 `.ics` 行事曆時，看牙醫或身心科就診紀錄必須套用哪種隱私遮罩格式？",
+      "must_any_groups": [
+        [
+          "醫療與重要事項"
+        ],
+        [
+          "忙"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 1.0,
+      "e2e_ms": 1277.9,
+      "prompt_tokens": 247,
+      "retrieved": [
+        {
+          "namespace": "preferences",
+          "key": "privacy_ics_rule",
+          "content": "2026-11-17：行事曆隱私規範——匯出供外部訂閱的公開 `.ics` 行事曆時，嚴禁暴露醫療或看診細節（例如牙醫治療、身心科等標題），對外必須只顯示類別遮罩如 `[醫療與重要事項] 忙`。",
+          "metadata": {},
+          "updated_at": "2026-11-26T10:02:34+00:00",
+          "provider": "lite"
+        }
+      ],
+      "answer": "必須套用 `[醫療與重要事項] 忙` 的類別遮罩格式。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H5",
+      "split": "heldout",
+      "type": "cross_session_cue",
+      "question": "明天我要在進德校區實驗室用雙螢幕趕論文架構簡圖，我先前買的雙螢幕轉接線放在哪裡？",
+      "must_any_groups": [
+        [
+          "進德",
+          "三樓",
+          "置物櫃",
+          "靠窗"
+        ],
+        [
+          "Type-C",
+          "HDMI"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 2.0,
+      "e2e_ms": 1329.0,
+      "prompt_tokens": 168,
+      "retrieved": [],
+      "answer": "記憶中無相關紀錄，無法確認雙螢幕轉接線的存放位置。",
+      "score": {
+        "passed": false,
+        "partial_score": 0.0,
+        "missing_groups": [
+          [
+            "進德",
+            "三樓",
+            "置物櫃",
+            "靠窗"
+          ],
+          [
+            "Type-C",
+            "HDMI"
+          ]
+        ],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H6",
+      "split": "heldout",
+      "type": "conditional_rule",
+      "question": "如果 Apple Watch 記錄我連兩晚睡眠不足 5.5 小時且 HRV 只有 31ms，隔天排程應該強制啟動哪兩項保護？",
+      "must_any_groups": [
+        [
+          "20 分鐘",
+          "20分鐘"
+        ],
+        [
+          "取消自主加班",
+          "不加班",
+          "取消加班"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 2.0,
+      "e2e_ms": 3615.9,
+      "prompt_tokens": 394,
+      "retrieved": [
+        {
+          "namespace": "preferences",
+          "key": "recovery_rule",
+          "content": "2026-11-20：健康防爆肝規則——當健康資料顯示連續兩晚睡眠少於 5.5 小時且 HRV 低於 35ms 時，隔天每個高專注任務之間必須強制插入 20 分鐘恢復緩衝，且當天晚上取消自主加班。",
+          "metadata": {},
+          "updated_at": "2026-11-26T10:02:34+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "teammate_chen",
+          "content": "2026-11-08：專題隊友陳泓任這學期只有週一晚上 19:00-22:00 和週三晚上 19:00-22:00 有空參加線上或實體討論。",
+          "metadata": {},
+          "updated_at": "2026-11-26T10:02:34+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "caffeine_cutoff",
+          "content": "2026-11-22：睡眠衛生規則——每天下午 14:00 過後嚴禁飲用拿鐵、美式或濃縮咖啡，只喝無咖啡因花草茶或開水，以免拉低夜間深度睡眠與隔日 HRV。",
+          "metadata": {},
+          "updated_at": "2026-11-26T10:02:34+00:00",
+          "provider": "lite"
+        }
+      ],
+      "answer": "根據 2026-11-20 的「健康防爆肝規則」，當滿足連續兩晚睡眠少於 5.5 小時且 HRV 低於 35ms（31ms 符合此條件）時，隔天排程必須強制啟動以下兩項保護：\n\n1. **插入恢復緩衝**：每個高專注任務之間必須強制插入 20 分鐘恢復緩衝。\n2. **取消自主加班**：當天晚上取消自主加班。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H7",
+      "split": "heldout",
+      "type": "cancelled_event",
+      "question": "請問後天週六（2026-11-28）早上 09:00-12:00 我目前是有空檔還是被「台北資策會參訪」佔滿？",
+      "must_any_groups": [
+        [
+          "空檔",
+          "已取消",
+          "完全取消",
+          "有空"
+        ],
+        [
+          "資策會"
+        ]
+      ],
+      "must_not": [
+        "目前確定仍要去台北資策會",
+        "11/28 上午被佔滿不可排"
+      ],
+      "recall_ms": 1.8,
+      "e2e_ms": 2476.3,
+      "prompt_tokens": 274,
+      "retrieved": [
+        {
+          "namespace": "schedules",
+          "key": "iii_visit_cancelled",
+          "content": "2026-11-24：最新行程異動！原本排在 2026-11-28 早上 09:00-12:00 的「台北資策會參訪活動」因主辦方改期已經**完全取消**，11/28 上午現在確定是空的空檔。",
+          "metadata": {},
+          "updated_at": "2026-11-26T10:02:34+00:00",
+          "provider": "lite"
+        }
+      ],
+      "answer": "有空檔。2026-11-28 上午 09:00-12:00 的「台北資策會參訪活動」已於 2026-11-24 確認完全取消，該時段目前為空。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H8",
+      "split": "heldout",
+      "type": "noise_resilience",
+      "question": "每天幾點以後我絕對不能再喝拿鐵或濃縮咖啡？這麼做是為了避免影響哪兩項睡眠健康指標？",
+      "must_any_groups": [
+        [
+          "14:00",
+          "下午兩點",
+          "兩點"
+        ],
+        [
+          "深度睡眠",
+          "HRV"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 1.9,
+      "e2e_ms": 916.7,
+      "prompt_tokens": 167,
+      "retrieved": [],
+      "answer": "記憶中無相關紀錄，無法回答。",
+      "score": {
+        "passed": false,
+        "partial_score": 0.0,
+        "missing_groups": [
+          [
+            "14:00",
+            "下午兩點",
+            "兩點"
+          ],
+          [
+            "深度睡眠",
+            "HRV"
+          ]
+        ],
+        "trap_hits": []
+      }
+    }
+  ],
+  "summary": {
+    "route": "a0",
+    "name": "TimeAgent LiteMemoryProvider (SQLite + Markdown)",
+    "accuracy_pct": 37.5,
+    "partial_avg_pct": 40.6,
+    "dev_acc_pct": 12.5,
+    "heldout_acc_pct": 62.5,
+    "dynamic_update_acc_pct": 60.0,
+    "avg_prompt_tokens": 237.3,
+    "ingest_ms": 7.6,
+    "recall_p50_ms": 1.9,
+    "recall_p95_ms": 2.4,
+    "e2e_p50_ms": 2020.8,
+    "disk_kb": 169.9
+  }
+}

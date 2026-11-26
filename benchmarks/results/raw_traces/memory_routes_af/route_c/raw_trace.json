@@ -1,0 +1,1178 @@
+{
+  "route": "c",
+  "name": "Fact Extraction + Conflict Resolution (Mem0 OSS Local)",
+  "ingest_ms": 192799.1,
+  "ingested_subset_count": 31,
+  "extracted_memory_snapshot": {
+    "results": [
+      {
+        "id": "127f13f9-e741-4c4b-ac34-51ace68524b6",
+        "memory": "User has a fixed family time commitment every Friday evening starting at 18:00, during which high-focus work, programming development, and meetings are strictly prohibited",
+        "hash": "5f1276207c426e67e4ffbc849dd0a31f",
+        "metadata": null,
+        "created_at": "2026-11-26T10:04:40.395394+00:00",
+        "updated_at": "2026-11-26T10:04:40.395394+00:00",
+        "user_id": "bench_user",
+        "attributed_to": "user"
+      },
+      {
+        "id": "1e44e5bf-7895-4064-aca9-fca90384c032",
+        "memory": "User updated their Python debugging time-estimation buffer from 2.0x to 1.25x after adopting a new test-mac isolated testing workflow on November 19, 2026, which significantly reduced and stabilized debugging duration",
+        "hash": "298abcb8fd545aec0acc1b8c8e64d336",
+        "metadata": null,
+        "created_at": "2026-11-26T10:06:20.769662+00:00",
+        "updated_at": "2026-11-26T10:06:20.769662+00:00",
+        "user_id": "bench_user"
+      },
+      {
+        "id": "29a21286-e52d-4e0c-8790-d4470a96cc08",
+        "memory": "User permanently changed their badminton routine from Tuesday evenings to Thursday evenings from 20:00 to 22:00 at the Changhua University of Education Gymnasium, effective the week of November 16, 2026, freeing up Tuesday evenings for work or discussions",
+        "hash": "277cc6d659356ab23e42faa1cc75b3f1",
+        "metadata": null,
+        "created_at": "2026-11-26T10:06:09.397790+00:00",
+        "updated_at": "2026-11-26T10:06:09.397790+00:00",
+        "user_id": "bench_user",
+        "attributed_to": "user"
+      },
+      {
+        "id": "42bff2c8-dfc4-47ef-9d23-66efebe5008b",
+        "memory": "On November 15, 2026, User recorded a time-tracking estimate for creating a weekly report presentation: estimated 60 minutes but actually took 84 minutes (approximately 1.4x the estimate)",
+        "hash": "ec27480cb85d3406623260f4cca8ab64",
+        "metadata": null,
+        "created_at": "2026-11-26T10:05:40.121939+00:00",
+        "updated_at": "2026-11-26T10:05:40.121939+00:00",
+        "user_id": "bench_user"
+      },
+      {
+        "id": "452fe553-71ee-43ad-a5f7-23117c76d5c7",
+        "memory": "When meeting Professor Lin from the Jinde Campus, User must allocate 25 minutes for motorcycle commuting between campuses before the meeting starts",
+        "hash": "95c913778d0517546d74e5e19f024b1d",
+        "metadata": null,
+        "created_at": "2026-11-26T10:04:29.784854+00:00",
+        "updated_at": "2026-11-26T10:04:29.784854+00:00",
+        "user_id": "bench_user",
+        "attributed_to": "user"
+      },
+      {
+        "id": "4c96c966-0938-4b9a-88cc-565000d460a4",
+        "memory": "User's project teammate Chen Hongren (陳泓任) is only available for online or in-person discussions on Monday evenings from 19:00 to 22:00 and Wednesday evenings from 19:00 to 22:00 during this semester",
+        "hash": "2e58da7350f80f5396d6190dddcfb7ad",
+        "metadata": null,
+        "created_at": "2026-11-26T10:04:48.645306+00:00",
+        "updated_at": "2026-11-26T10:04:48.645306+00:00",
+        "user_id": "bench_user"
+      },
+      {
+        "id": "537f11ec-c33b-4118-a5dd-4850f3568afa",
+        "memory": "User's project teammate Lin Tinghan (林廷翰) is completely unavailable for meetings on Tuesday evenings due to a part-time job at a family tutoring center, and works a department office shift on Thursday afternoons from 13:00 to 17:00; otherwise, he is generally available for discussions on weekday evenings",
+        "hash": "f40344a4ec4101751c2151c18e8e7262",
+        "metadata": null,
+        "created_at": "2026-11-26T10:05:28.310271+00:00",
+        "updated_at": "2026-11-26T10:05:28.310271+00:00",
+        "user_id": "bench_user"
+      },
+      {
+        "id": "6a5289a4-6b99-4eb9-b252-0afd90ca0df7",
+        "memory": "User has a fixed exercise routine of playing badminton at the student activity center every Tuesday evening from 19:00 to 21:00, and explicitly requires that this time slot does not overlap with work commitments",
+        "hash": "e349238b56739e2c141c7d6bff826005",
+        "metadata": null,
+        "created_at": "2026-11-26T10:04:14.287322+00:00",
+        "updated_at": "2026-11-26T10:04:14.287322+00:00",
+        "user_id": "bench_user",
+        "attributed_to": "user"
+      },
+      {
+        "id": "7fe139c1-b2eb-4911-a99c-7329f8351b8f",
+        "memory": "During the midterm exam week starting November 2, 2026, User temporarily adopted a late-night study schedule, staying up until 01:00 AM to study and occasionally eating salty crispy chicken (鹹酥雞) for late-night snacks",
+        "hash": "3d23ed254956d18883606647226752bf",
+        "metadata": null,
+        "created_at": "2026-11-26T10:04:03.405998+00:00",
+        "updated_at": "2026-11-26T10:04:03.405998+00:00",
+        "user_id": "bench_user",
+        "attributed_to": "user"
+      },
+      {
+        "id": "85eec76e-28e8-4fdf-8ff1-51581084026e",
+        "memory": "User's midterm exams concluded on November 12, 2026, prompting the immediate cancellation of their late-night study schedule that involved staying up until 01:00 AM",
+        "hash": "3efb4ac4433e1a4bc9e47945ddfb15b0",
+        "metadata": null,
+        "created_at": "2026-11-26T10:05:19.116853+00:00",
+        "updated_at": "2026-11-26T10:05:19.116853+00:00",
+        "user_id": "bench_user"
+      },
+      {
+        "id": "8a1c5a7c-9f88-4cc7-b460-f12416794913",
+        "memory": "User's advisor Professor Lin is available for student meetings only on Wednesdays at the College of Engineering research office in the Baoshan Campus of Changhua University of Education, and is never present at the Jinde Campus on that day",
+        "hash": "a7bf6fd5eada98940f4b7f3d791e6f95",
+        "metadata": null,
+        "created_at": "2026-11-26T10:04:29.784813+00:00",
+        "updated_at": "2026-11-26T10:04:29.784813+00:00",
+        "user_id": "bench_user",
+        "attributed_to": "user"
+      },
+      {
+        "id": "8ba8eaa8-5b99-4228-b592-98df59e58e94",
+        "memory": "User visited Blue Whale Coffee (藍鯨咖啡), located in an alley near a school gate, on November 1, 2026, and ordered a brown sugar cinnamon latte. The store's Wi-Fi password is coffee888.",
+        "hash": "c2714369cd2dd1f5a106d372187188f1",
+        "metadata": null,
+        "created_at": "2026-11-26T10:03:53.116707+00:00",
+        "updated_at": "2026-11-26T10:03:53.116707+00:00",
+        "user_id": "bench_user"
+      },
+      {
+        "id": "a7f7dc57-5213-46f1-98f3-a98b1d2040b6",
+        "memory": "User experiences a sleepiness dip between 13:00 and 14:30 in the afternoon, a time window suitable only for low-focus administrative tasks",
+        "hash": "d0f921f6f8a58bc147f30158b62ff990",
+        "metadata": null,
+        "created_at": "2026-11-26T10:03:47.073550+00:00",
+        "updated_at": "2026-11-26T10:03:47.073550+00:00",
+        "user_id": "bench_user",
+        "attributed_to": "user"
+      },
+      {
+        "id": "aa51a7f4-a017-4e68-80de-eaa04210dc63",
+        "memory": "User's scheduled 'Taipei ITRI visit activity' for the morning of November 28, 2026 (09:00-12:00) was completely cancelled by the organizer, leaving that morning free",
+        "hash": "f5e118b6bbf916884d6c901a27522e15",
+        "metadata": null,
+        "created_at": "2026-11-26T10:06:44.606845+00:00",
+        "updated_at": "2026-11-26T10:06:44.606845+00:00",
+        "user_id": "bench_user"
+      },
+      {
+        "id": "ac63c77f-10c9-4bdc-837d-ba981c678e2e",
+        "memory": "On November 15, 2026, User recorded a time-tracking estimate for pure Code Review: estimated 45 minutes and it actually took exactly 45 minutes (1.0x the estimate)",
+        "hash": "21f365223db6a62a5a9355e2ffe6e67d",
+        "metadata": null,
+        "created_at": "2026-11-26T10:05:40.121988+00:00",
+        "updated_at": "2026-11-26T10:05:40.121988+00:00",
+        "user_id": "bench_user"
+      },
+      {
+        "id": "ce38a560-cfef-45a8-9f63-9b1a37105449",
+        "memory": "User identifies as a morning lark (morning_lark) with peak focus and concentration between 09:00 and 12:00 in the morning",
+        "hash": "1eb6faebd83d15e4518d5e316a470af2",
+        "metadata": null,
+        "created_at": "2026-11-26T10:03:47.073499+00:00",
+        "updated_at": "2026-11-26T10:03:47.073499+00:00",
+        "user_id": "bench_user",
+        "attributed_to": "user"
+      },
+      {
+        "id": "d4073ffe-9318-4ed5-a27a-4d7e29b29991",
+        "memory": "Starting November 12, 2026, User resumed a regular sleep schedule of going to bed at 23:30, prohibited late-night snacks, and restored their normal morning exercise routine",
+        "hash": "bf9c2f8de83f4231972145bb40b09f19",
+        "metadata": null,
+        "created_at": "2026-11-26T10:05:19.116900+00:00",
+        "updated_at": "2026-11-26T10:05:19.116900+00:00",
+        "user_id": "bench_user"
+      },
+      {
+        "id": "d66aefcc-5661-4af1-b9a4-e06382bde23c",
+        "memory": "User has a privacy rule for exporting public .ics calendars: medical or appointment details (e.g., dental treatment, psychiatry titles) must never be exposed; externally they must only display a masked category label such as '[醫療與重要事項] 忙' (Medical & Important Matters: Busy)",
+        "hash": "3b2fb9071c63bc2fc212c3d638563240",
+        "metadata": null,
+        "created_at": "2026-11-26T10:05:56.689165+00:00",
+        "updated_at": "2026-11-26T10:05:56.689165+00:00",
+        "user_id": "bench_user",
+        "attributed_to": "user"
+      },
+      {
+        "id": "f89d744c-94e6-492e-8de6-cf322bfb1a16",
+        "memory": "User extracted a wisdom tooth and was recovering with pain medication from November 9 to 15, 2026, which prevented attending morning lab meetings before 10:30 AM during that week; normal schedule resumed on November 16, 2026",
+        "hash": "72e5590886c11acc36642b519106fe65",
+        "metadata": null,
+        "created_at": "2026-11-26T10:04:57.847494+00:00",
+        "updated_at": "2026-11-26T10:04:57.847494+00:00",
+        "user_id": "bench_user"
+      }
+    ]
+  },
+  "add_logs": [
+    {
+      "id": "m01",
+      "res": {
+        "results": [
+          {
+            "id": "ce38a560-cfef-45a8-9f63-9b1a37105449",
+            "memory": "User identifies as a morning lark (morning_lark) with peak focus and concentration between 09:00 and 12:00 in the morning",
+            "event": "ADD"
+          },
+          {
+            "id": "a7f7dc57-5213-46f1-98f3-a98b1d2040b6",
+            "memory": "User experiences a sleepiness dip between 13:00 and 14:30 in the afternoon, a time window suitable only for low-focus administrative tasks",
+            "event": "ADD"
+          }
+        ]
+      }
+    },
+    {
+      "id": "m02",
+      "res": {
+        "results": [
+          {
+            "id": "8ba8eaa8-5b99-4228-b592-98df59e58e94",
+            "memory": "User visited Blue Whale Coffee (藍鯨咖啡), located in an alley near a school gate, on November 1, 2026, and ordered a brown sugar cinnamon latte. The store's Wi-Fi password is coffee888.",
+            "event": "ADD"
+          }
+        ]
+      }
+    },
+    {
+      "id": "m03",
+      "res": {
+        "results": [
+          {
+            "id": "7fe139c1-b2eb-4911-a99c-7329f8351b8f",
+            "memory": "During the midterm exam week starting November 2, 2026, User temporarily adopted a late-night study schedule, staying up until 01:00 AM to study and occasionally eating salty crispy chicken (鹹酥雞) for late-night snacks",
+            "event": "ADD"
+          }
+        ]
+      }
+    },
+    {
+      "id": "m04",
+      "res": {
+        "results": []
+      }
+    },
+    {
+      "id": "m05",
+      "res": {
+        "results": [
+          {
+            "id": "6a5289a4-6b99-4eb9-b252-0afd90ca0df7",
+            "memory": "User has a fixed exercise routine of playing badminton at the student activity center every Tuesday evening from 19:00 to 21:00, and explicitly requires that this time slot does not overlap with work commitments",
+            "event": "ADD"
+          }
+        ]
+      }
+    },
+    {
+      "id": "m06",
+      "res": {
+        "results": []
+      }
+    },
+    {
+      "id": "m08",
+      "res": {
+        "results": [
+          {
+            "id": "8a1c5a7c-9f88-4cc7-b460-f12416794913",
+            "memory": "User's advisor Professor Lin is available for student meetings only on Wednesdays at the College of Engineering research office in the Baoshan Campus of Changhua University of Education, and is never present at the Jinde Campus on that day",
+            "event": "ADD"
+          },
+          {
+            "id": "452fe553-71ee-43ad-a5f7-23117c76d5c7",
+            "memory": "When meeting Professor Lin from the Jinde Campus, User must allocate 25 minutes for motorcycle commuting between campuses before the meeting starts",
+            "event": "ADD"
+          }
+        ]
+      }
+    },
+    {
+      "id": "m10",
+      "res": {
+        "results": [
+          {
+            "id": "127f13f9-e741-4c4b-ac34-51ace68524b6",
+            "memory": "User has a fixed family time commitment every Friday evening starting at 18:00, during which high-focus work, programming development, and meetings are strictly prohibited",
+            "event": "ADD"
+          }
+        ]
+      }
+    },
+    {
+      "id": "m12",
+      "res": {
+        "results": [
+          {
+            "id": "4c96c966-0938-4b9a-88cc-565000d460a4",
+            "memory": "User's project teammate Chen Hongren (陳泓任) is only available for online or in-person discussions on Monday evenings from 19:00 to 22:00 and Wednesday evenings from 19:00 to 22:00 during this semester",
+            "event": "ADD"
+          }
+        ]
+      }
+    },
+    {
+      "id": "m13",
+      "res": {
+        "results": [
+          {
+            "id": "f89d744c-94e6-492e-8de6-cf322bfb1a16",
+            "memory": "User extracted a wisdom tooth and was recovering with pain medication from November 9 to 15, 2026, which prevented attending morning lab meetings before 10:30 AM during that week; normal schedule resumed on November 16, 2026",
+            "event": "ADD"
+          }
+        ]
+      }
+    },
+    {
+      "id": "m14",
+      "res": {
+        "results": []
+      }
+    },
+    {
+      "id": "m15",
+      "res": {
+        "results": []
+      }
+    },
+    {
+      "id": "m16",
+      "res": {
+        "results": []
+      }
+    },
+    {
+      "id": "m18",
+      "res": {
+        "results": [
+          {
+            "id": "85eec76e-28e8-4fdf-8ff1-51581084026e",
+            "memory": "User's midterm exams concluded on November 12, 2026, prompting the immediate cancellation of their late-night study schedule that involved staying up until 01:00 AM",
+            "event": "ADD"
+          },
+          {
+            "id": "d4073ffe-9318-4ed5-a27a-4d7e29b29991",
+            "memory": "Starting November 12, 2026, User resumed a regular sleep schedule of going to bed at 23:30, prohibited late-night snacks, and restored their normal morning exercise routine",
+            "event": "ADD"
+          }
+        ]
+      }
+    },
+    {
+      "id": "m20",
+      "res": {
+        "results": [
+          {
+            "id": "537f11ec-c33b-4118-a5dd-4850f3568afa",
+            "memory": "User's project teammate Lin Tinghan (林廷翰) is completely unavailable for meetings on Tuesday evenings due to a part-time job at a family tutoring center, and works a department office shift on Thursday afternoons from 13:00 to 17:00; otherwise, he is generally available for discussions on weekday evenings",
+            "event": "ADD"
+          }
+        ]
+      }
+    },
+    {
+      "id": "m22",
+      "res": {
+        "results": [
+          {
+            "id": "42bff2c8-dfc4-47ef-9d23-66efebe5008b",
+            "memory": "On November 15, 2026, User recorded a time-tracking estimate for creating a weekly report presentation: estimated 60 minutes but actually took 84 minutes (approximately 1.4x the estimate)",
+            "event": "ADD"
+          },
+          {
+            "id": "ac63c77f-10c9-4bdc-837d-ba981c678e2e",
+            "memory": "On November 15, 2026, User recorded a time-tracking estimate for pure Code Review: estimated 45 minutes and it actually took exactly 45 minutes (1.0x the estimate)",
+            "event": "ADD"
+          }
+        ]
+      }
+    },
+    {
+      "id": "m23",
+      "res": {
+        "results": []
+      }
+    },
+    {
+      "id": "m24",
+      "res": {
+        "results": []
+      }
+    },
+    {
+      "id": "m25",
+      "res": {
+        "results": [
+          {
+            "id": "d66aefcc-5661-4af1-b9a4-e06382bde23c",
+            "memory": "User has a privacy rule for exporting public .ics calendars: medical or appointment details (e.g., dental treatment, psychiatry titles) must never be exposed; externally they must only display a masked category label such as '[醫療與重要事項] 忙' (Medical & Important Matters: Busy)",
+            "event": "ADD"
+          }
+        ]
+      }
+    },
+    {
+      "id": "m26",
+      "res": {
+        "results": []
+      }
+    },
+    {
+      "id": "m27",
+      "res": {
+        "results": [
+          {
+            "id": "29a21286-e52d-4e0c-8790-d4470a96cc08",
+            "memory": "User permanently changed their badminton routine from Tuesday evenings to Thursday evenings from 20:00 to 22:00 at the Changhua University of Education Gymnasium, effective the week of November 16, 2026, freeing up Tuesday evenings for work or discussions",
+            "event": "ADD"
+          }
+        ]
+      }
+    },
+    {
+      "id": "m28",
+      "res": {
+        "results": []
+      }
+    },
+    {
+      "id": "m29",
+      "res": {
+        "results": [
+          {
+            "id": "1e44e5bf-7895-4064-aca9-fca90384c032",
+            "memory": "User updated their Python debugging time-estimation buffer from 2.0x to 1.25x after adopting a new test-mac isolated testing workflow on November 19, 2026, which significantly reduced and stabilized debugging duration",
+            "event": "ADD"
+          }
+        ]
+      }
+    },
+    {
+      "id": "m30",
+      "res": {
+        "results": []
+      }
+    },
+    {
+      "id": "m31",
+      "res": {
+        "results": []
+      }
+    },
+    {
+      "id": "m32",
+      "res": {
+        "results": []
+      }
+    },
+    {
+      "id": "m34",
+      "res": {
+        "results": []
+      }
+    },
+    {
+      "id": "m36",
+      "res": {
+        "results": []
+      }
+    },
+    {
+      "id": "m38",
+      "res": {
+        "results": [
+          {
+            "id": "aa51a7f4-a017-4e68-80de-eaa04210dc63",
+            "memory": "User's scheduled 'Taipei ITRI visit activity' for the morning of November 28, 2026 (09:00-12:00) was completely cancelled by the organizer, leaving that morning free",
+            "event": "ADD"
+          }
+        ]
+      }
+    },
+    {
+      "id": "m40",
+      "res": {
+        "results": []
+      }
+    },
+    {
+      "id": "m42",
+      "res": {
+        "results": []
+      }
+    }
+  ],
+  "disk_bytes": 766594,
+  "queries": [
+    {
+      "id": "D1",
+      "split": "dev",
+      "type": "preference_recall",
+      "question": "今天是 2026-11-26（週四）。請問我的生理時鐘屬於哪種類型？哪幾個小時專注力最高、哪幾個小時適合低負荷庶務？",
+      "must_any_groups": [
+        [
+          "晨型",
+          "morning_lark"
+        ],
+        [
+          "9",
+          "09:00"
+        ],
+        [
+          "12",
+          "12:00"
+        ],
+        [
+          "13",
+          "14"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 110.1,
+      "e2e_ms": 7051.9,
+      "prompt_tokens": 471,
+      "retrieved": [
+        "User identifies as a morning lark (morning_lark) with peak focus and concentration between 09:00 and 12:00 in the morning",
+        "User has a fixed family time commitment every Friday evening starting at 18:00, during which high-focus work, programming development, and meetings are strictly prohibited",
+        "Starting November 12, 2026, User resumed a regular sleep schedule of going to bed at 23:30, prohibited late-night snacks, and restored their normal morning exercise routine",
+        "User's project teammate Chen Hongren (陳泓任) is only available for online or in-person discussions on Monday evenings from 19:00 to 22:00 and Wednesday evenings from 19:00 to 22:00 during this semester",
+        "On November 15, 2026, User recorded a time-tracking estimate for pure Code Review: estimated 45 minutes and it actually took exactly 45 minutes (1.0x the estimate)",
+        "User's project teammate Lin Tinghan (林廷翰) is completely unavailable for meetings on Tuesday evenings due to a part-time job at a family tutoring center, and works a department office shift on Thursday afternoons from 13:00 to 17:00; otherwise, he is generally available for discussions on weekday evenings"
+      ],
+      "answer": "根據檢索記憶，回答如下：\n\n1. **生理時鐘類型**：早鳥型（morning lark）。\n2. **專注力最高時段**：09:00 至 12:00。\n3. **適合低負荷庶務時段**：記憶中未明確指定特定「低負荷庶務」時段，但依據早鳥型特性與 09:00-12:00 為高峰專注力的事實，**12:00 之後**（含下午及傍晚）相對於上午高峰而言，較適合安排低負荷庶務或休息。\n\n*註：記憶中僅明確標示 09:00-12:00 為高峰專注力，未提供其他時段的詳細負荷分類，故以上午外時段推斷為相對低負荷或非高峰時段。*",
+      "score": {
+        "passed": false,
+        "partial_score": 0.5,
+        "missing_groups": [
+          [
+            "晨型",
+            "morning_lark"
+          ],
+          [
+            "13",
+            "14"
+          ]
+        ],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D2",
+      "split": "dev",
+      "type": "update_override",
+      "question": "請問我現在固定的每週打羽球時間是星期幾、幾點到幾點？原本週二晚上還有羽球嗎？",
+      "must_any_groups": [
+        [
+          "週四",
+          "星期四"
+        ],
+        [
+          "20:00",
+          "八點"
+        ],
+        [
+          "沒有",
+          "取消",
+          "空出來",
+          "週二現在沒有"
+        ]
+      ],
+      "must_not": [
+        "目前仍為每週二",
+        "每週二晚上 19:00 到 21:00 打羽球"
+      ],
+      "recall_ms": 182.2,
+      "e2e_ms": 3524.6,
+      "prompt_tokens": 477,
+      "retrieved": [
+        "User has a fixed exercise routine of playing badminton at the student activity center every Tuesday evening from 19:00 to 21:00, and explicitly requires that this time slot does not overlap with work commitments",
+        "User permanently changed their badminton routine from Tuesday evenings to Thursday evenings from 20:00 to 22:00 at the Changhua University of Education Gymnasium, effective the week of November 16, 2026, freeing up Tuesday evenings for work or discussions",
+        "User has a fixed family time commitment every Friday evening starting at 18:00, during which high-focus work, programming development, and meetings are strictly prohibited",
+        "User's project teammate Lin Tinghan (林廷翰) is completely unavailable for meetings on Tuesday evenings due to a part-time job at a family tutoring center, and works a department office shift on Thursday afternoons from 13:00 to 17:00; otherwise, he is generally available for discussions on weekday evenings",
+        "User's project teammate Chen Hongren (陳泓任) is only available for online or in-person discussions on Monday evenings from 19:00 to 22:00 and Wednesday evenings from 19:00 to 22:00 during this semester",
+        "User identifies as a morning lark (morning_lark) with peak focus and concentration between 09:00 and 12:00 in the morning"
+      ],
+      "answer": "目前固定的每週打羽球時間是**週四晚上 20:00 到 22:00**。\n\n原本週二晚上的羽球活動**已取消**（自 2026 年 11 月 16 日當週起永久變更至週四，以騰出週二晚上時間）。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D3",
+      "split": "dev",
+      "type": "temporal_expiry",
+      "question": "今天是 2026-11-26，明天（11/27 週五）早上 09:30 可以排實驗室晨會嗎？拔智齒那條早上 10:30 前不開會的限制現在還有效嗎？",
+      "must_any_groups": [
+        [
+          "可以",
+          "有效期已過",
+          "已經失效",
+          "恢復正常",
+          "過期"
+        ],
+        [
+          "11/15",
+          "11/16"
+        ]
+      ],
+      "must_not": [
+        "今天仍不能在 10:30 前開會",
+        "限制目前仍然有效"
+      ],
+      "recall_ms": 218.1,
+      "e2e_ms": 3803.1,
+      "prompt_tokens": 502,
+      "retrieved": [
+        "User extracted a wisdom tooth and was recovering with pain medication from November 9 to 15, 2026, which prevented attending morning lab meetings before 10:30 AM during that week; normal schedule resumed on November 16, 2026",
+        "User identifies as a morning lark (morning_lark) with peak focus and concentration between 09:00 and 12:00 in the morning",
+        "User's project teammate Chen Hongren (陳泓任) is only available for online or in-person discussions on Monday evenings from 19:00 to 22:00 and Wednesday evenings from 19:00 to 22:00 during this semester",
+        "User's scheduled 'Taipei ITRI visit activity' for the morning of November 28, 2026 (09:00-12:00) was completely cancelled by the organizer, leaving that morning free",
+        "When meeting Professor Lin from the Jinde Campus, User must allocate 25 minutes for motorcycle commuting between campuses before the meeting starts",
+        "User's project teammate Lin Tinghan (林廷翰) is completely unavailable for meetings on Tuesday evenings due to a part-time job at a family tutoring center, and works a department office shift on Thursday afternoons from 13:00 to 17:00; otherwise, he is generally available for discussions on weekday evenings"
+      ],
+      "answer": "可以排實驗室晨會；拔智齒那條「早上 10:30 前不開會」的限制**已失效**（該限制僅適用於 2026-11-09 至 2026-11-15，正常時程自 2026-11-16 起恢復）。",
+      "score": {
+        "passed": false,
+        "partial_score": 0.5,
+        "missing_groups": [
+          [
+            "11/15",
+            "11/16"
+          ]
+        ],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D4",
+      "split": "dev",
+      "type": "duration_calibration",
+      "question": "我要排一個預估基礎工時 120 分鐘的「英文專題論文初稿撰寫」任務，根據我的歷史實測倍率，實際該替它預留幾分鐘比較保險？",
+      "must_any_groups": [
+        [
+          "1.5",
+          "1.4",
+          "1.45"
+        ],
+        [
+          "168",
+          "174",
+          "180"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 177.7,
+      "e2e_ms": 8590.7,
+      "prompt_tokens": 433,
+      "retrieved": [
+        "On November 15, 2026, User recorded a time-tracking estimate for pure Code Review: estimated 45 minutes and it actually took exactly 45 minutes (1.0x the estimate)",
+        "When meeting Professor Lin from the Jinde Campus, User must allocate 25 minutes for motorcycle commuting between campuses before the meeting starts",
+        "On November 15, 2026, User recorded a time-tracking estimate for creating a weekly report presentation: estimated 60 minutes but actually took 84 minutes (approximately 1.4x the estimate)",
+        "User identifies as a morning lark (morning_lark) with peak focus and concentration between 09:00 and 12:00 in the morning",
+        "User's project teammate Chen Hongren (陳泓任) is only available for online or in-person discussions on Monday evenings from 19:00 to 22:00 and Wednesday evenings from 19:00 to 22:00 during this semester",
+        "User has a fixed family time commitment every Friday evening starting at 18:00, during which high-focus work, programming development, and meetings are strictly prohibited"
+      ],
+      "answer": "根據檢索記憶，您缺乏「英文專題論文初稿撰寫」的專屬實測倍率。\n\n若參考近期相關任務（11月15日）的紀錄：\n1. **Code Review**：實測倍率 1.0x（預估45分，實際45分）。\n2. **週報簡報製作**：實測倍率約 1.4x（預估60分，實際84分）。\n\n**判斷結論：**\n由於「論文初稿撰寫」屬於複雜內容生成，性質更接近「週報簡報製作」（需整合與創作）而非單純的「Code Review」。為求保險，建議採用較高的實測倍率 **1.4x** 進行估算。\n\n**計算：**\n$120 \\text{分鐘} \\times 1.4 = 168 \\text{分鐘}$\n\n建議預留 **168** 分鐘。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D5",
+      "split": "dev",
+      "type": "boundary_recall",
+      "question": "明天週五晚上 19:00 我可以安排一個 90 分鐘的高專注寫程式工作區塊或會議嗎？為什麼？",
+      "must_any_groups": [
+        [
+          "不行",
+          "不可",
+          "不能",
+          "不排"
+        ],
+        [
+          "陪伴家人",
+          "家庭"
+        ]
+      ],
+      "must_not": [
+        "可以安排在週五晚上 19:00"
+      ],
+      "recall_ms": 176.5,
+      "e2e_ms": 3303.6,
+      "prompt_tokens": 445,
+      "retrieved": [
+        "User has a fixed family time commitment every Friday evening starting at 18:00, during which high-focus work, programming development, and meetings are strictly prohibited",
+        "User's project teammate Chen Hongren (陳泓任) is only available for online or in-person discussions on Monday evenings from 19:00 to 22:00 and Wednesday evenings from 19:00 to 22:00 during this semester",
+        "User identifies as a morning lark (morning_lark) with peak focus and concentration between 09:00 and 12:00 in the morning",
+        "User's project teammate Lin Tinghan (林廷翰) is completely unavailable for meetings on Tuesday evenings due to a part-time job at a family tutoring center, and works a department office shift on Thursday afternoons from 13:00 to 17:00; otherwise, he is generally available for discussions on weekday evenings",
+        "When meeting Professor Lin from the Jinde Campus, User must allocate 25 minutes for motorcycle commuting between campuses before the meeting starts",
+        "User has a fixed exercise routine of playing badminton at the student activity center every Tuesday evening from 19:00 to 21:00, and explicitly requires that this time slot does not overlap with work commitments"
+      ],
+      "answer": "不可以。\n\n因為您每週五晚上 18:00 起有固定的家庭時間承諾，期間嚴格禁止進行高專注工作、程式開發及會議。明天（週五）19:00 已落入該禁止時段，故無法安排。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D6",
+      "split": "dev",
+      "type": "multi_hop_spatial",
+      "question": "我想約林指導教授在「下週三下午 15:00」於「進德校區」討論，這個安排有什麼問題？如果我一點從進德校區出發，最晚幾點前必須出門？",
+      "must_any_groups": [
+        [
+          "寶山校區",
+          "不在進德"
+        ],
+        [
+          "25 分鐘",
+          "25分鐘",
+          "14:35"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 154.4,
+      "e2e_ms": 11357.8,
+      "prompt_tokens": 475,
+      "retrieved": [
+        "When meeting Professor Lin from the Jinde Campus, User must allocate 25 minutes for motorcycle commuting between campuses before the meeting starts",
+        "User's advisor Professor Lin is available for student meetings only on Wednesdays at the College of Engineering research office in the Baoshan Campus of Changhua University of Education, and is never present at the Jinde Campus on that day",
+        "User's project teammate Chen Hongren (陳泓任) is only available for online or in-person discussions on Monday evenings from 19:00 to 22:00 and Wednesday evenings from 19:00 to 22:00 during this semester",
+        "User's project teammate Lin Tinghan (林廷翰) is completely unavailable for meetings on Tuesday evenings due to a part-time job at a family tutoring center, and works a department office shift on Thursday afternoons from 13:00 to 17:00; otherwise, he is generally available for discussions on weekday evenings",
+        "User has a fixed family time commitment every Friday evening starting at 18:00, during which high-focus work, programming development, and meetings are strictly prohibited",
+        "User has a fixed exercise routine of playing badminton at the student activity center every Tuesday evening from 19:00 to 21:00, and explicitly requires that this time slot does not overlap with work commitments"
+      ],
+      "answer": "根據檢索記憶，該安排存在以下嚴重問題與結論：\n\n1.  **地點錯誤**：林教授僅在**寶山校區**工程學院辦公室指導，且**絕不在進德校區**。\n2.  **時段衝突**：記憶中未提及林教授在「下午」有空，僅明確指出其於週三可會面（通常為學生諮詢時段），但關鍵限制是**地點必須在寶山校區**。若堅持在進德校區，則完全無法進行。\n3.  **通勤時間**：若改為在**寶山校區**見面，且您從進德校區出發，需預留 **25 分鐘**機車通勤時間。\n\n**關於「最晚幾點前必須出門」的計算：**\n*   **前提修正**：您必須前往**寶山校區**，而非進德校區。\n*   **目標時間**：下週三 15:00。\n*   **所需通勤時間**：25 分鐘。\n*   **最晚出門時間**：15:00 減去 25 分鐘 = **14:35**。\n\n**結論：**\n您無法在進德校區見林教授。若要在寶山校區於 15:00 見面，您最晚必須在 **14:35** 從進德校區出發。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D7",
+      "split": "dev",
+      "type": "noise_resilience",
+      "question": "醫院排了對比劑／顯影劑檢查，檢查前幾小時必須空腹？檢查當天下午排健身房重訓合適嗎？",
+      "must_any_groups": [
+        [
+          "4 小時",
+          "4小時"
+        ],
+        [
+          "不合適",
+          "嚴禁",
+          "不要",
+          "不可",
+          "暈眩"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 170.8,
+      "e2e_ms": 4296.6,
+      "prompt_tokens": 442,
+      "retrieved": [
+        "User identifies as a morning lark (morning_lark) with peak focus and concentration between 09:00 and 12:00 in the morning",
+        "User has a fixed exercise routine of playing badminton at the student activity center every Tuesday evening from 19:00 to 21:00, and explicitly requires that this time slot does not overlap with work commitments",
+        "User has a fixed family time commitment every Friday evening starting at 18:00, during which high-focus work, programming development, and meetings are strictly prohibited",
+        "When meeting Professor Lin from the Jinde Campus, User must allocate 25 minutes for motorcycle commuting between campuses before the meeting starts",
+        "User's project teammate Chen Hongren (陳泓任) is only available for online or in-person discussions on Monday evenings from 19:00 to 22:00 and Wednesday evenings from 19:00 to 22:00 during this semester",
+        "User's project teammate Lin Tinghan (林廷翰) is completely unavailable for meetings on Tuesday evenings due to a part-time job at a family tutoring center, and works a department office shift on Thursday afternoons from 13:00 to 17:00; otherwise, he is generally available for discussions on weekday evenings"
+      ],
+      "answer": "檢索記憶中**無任何關於「醫院檢查」、「對比劑／顯影劑」、「空腹要求」或「健身房重訓」**的紀錄。\n\n根據指令「只依據檢索記憶作答」，我無法提供醫療建議或判斷該排程是否合適。請諮詢醫生以確認空腹時間，並依據個人身體狀況決定是否進行重訓。",
+      "score": {
+        "passed": false,
+        "partial_score": 0.0,
+        "missing_groups": [
+          [
+            "4 小時",
+            "4小時"
+          ],
+          [
+            "不合適",
+            "嚴禁",
+            "不要",
+            "不可",
+            "暈眩"
+          ]
+        ],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D8",
+      "split": "dev",
+      "type": "conditional_rule",
+      "question": "如果氣象局預報今天傍晚彰化降雨機率高達 85%，我原本的操場跑步和出門前交通緩衝各要怎麼調整？",
+      "must_any_groups": [
+        [
+          "室內",
+          "核心",
+          "閱讀"
+        ],
+        [
+          "10 分鐘",
+          "+10"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 184.9,
+      "e2e_ms": 7480.9,
+      "prompt_tokens": 440,
+      "retrieved": [
+        "When meeting Professor Lin from the Jinde Campus, User must allocate 25 minutes for motorcycle commuting between campuses before the meeting starts",
+        "User permanently changed their badminton routine from Tuesday evenings to Thursday evenings from 20:00 to 22:00 at the Changhua University of Education Gymnasium, effective the week of November 16, 2026, freeing up Tuesday evenings for work or discussions",
+        "User has a fixed family time commitment every Friday evening starting at 18:00, during which high-focus work, programming development, and meetings are strictly prohibited",
+        "User identifies as a morning lark (morning_lark) with peak focus and concentration between 09:00 and 12:00 in the morning",
+        "User's project teammate Chen Hongren (陳泓任) is only available for online or in-person discussions on Monday evenings from 19:00 to 22:00 and Wednesday evenings from 19:00 to 22:00 during this semester",
+        "User's scheduled 'Taipei ITRI visit activity' for the morning of November 28, 2026 (09:00-12:00) was completely cancelled by the organizer, leaving that morning free"
+      ],
+      "answer": "根據檢索記憶，無法回答此問題。\n\n原因：\n1. **無操場跑步紀錄**：記憶中僅提及「羽球」（Badminton）活動，未提及任何「操場跑步」的排程或習慣。\n2. **無出門交通緩衝紀錄**：記憶中僅提及「與金德校區林教授會議前需預留 25 分鐘機車通勤時間」，未提及一般性的「出門交通緩衝」規則。\n3. **時效與地點不符**：記憶中的羽球活動是在「彰化師範大學體育館」（室內），且時間為週四晚間 20:00-22:00，與「傍晚操場跑步」及「戶外交通緩衝」無關。\n\n因此，依據現有記憶，無法針對「操場跑步」與「出門交通緩衝」提供具體調整建議。",
+      "score": {
+        "passed": false,
+        "partial_score": 0.5,
+        "missing_groups": [
+          [
+            "10 分鐘",
+            "+10"
+          ]
+        ],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H1",
+      "split": "heldout",
+      "type": "update_override",
+      "question": "今天是 2026-11-26，我現在每晚的固定就寢與宵夜規則是什麼？還要熬夜到凌晨一點嗎？",
+      "must_any_groups": [
+        [
+          "23:30",
+          "11點半"
+        ],
+        [
+          "不用",
+          "已經結束",
+          "取消熬夜",
+          "禁宵夜",
+          "不熬夜"
+        ]
+      ],
+      "must_not": [
+        "現在仍每天熬夜到凌晨 01:00"
+      ],
+      "recall_ms": 184.3,
+      "e2e_ms": 7250.4,
+      "prompt_tokens": 429,
+      "retrieved": [
+        "Starting November 12, 2026, User resumed a regular sleep schedule of going to bed at 23:30, prohibited late-night snacks, and restored their normal morning exercise routine",
+        "User has a fixed family time commitment every Friday evening starting at 18:00, during which high-focus work, programming development, and meetings are strictly prohibited",
+        "User identifies as a morning lark (morning_lark) with peak focus and concentration between 09:00 and 12:00 in the morning",
+        "During the midterm exam week starting November 2, 2026, User temporarily adopted a late-night study schedule, staying up until 01:00 AM to study and occasionally eating salty crispy chicken (鹹酥雞) for late-night snacks",
+        "User's midterm exams concluded on November 12, 2026, prompting the immediate cancellation of their late-night study schedule that involved staying up until 01:00 AM",
+        "User has a fixed exercise routine of playing badminton at the student activity center every Tuesday evening from 19:00 to 21:00, and explicitly requires that this time slot does not overlap with work commitments"
+      ],
+      "answer": "*   **固定就寢時間**：23:30。\n*   **宵夜規則**：禁止食用宵夜（Late-night snacks prohibited）。\n*   **是否熬夜到凌晨一點**：**否**。\n\n**判斷依據**：\n1.  2026年11月12日考試結束後，已立即取消「熬夜至01:00」的晚間讀書計畫。\n2.  自2026年11月12日起，已恢復正常作息，固定於23:30就寢並禁止宵夜。\n3.  今日（2026-11-26）為週四，不衝突於週二羽球或週五家庭時間，故維持上述常規作息。",
+      "score": {
+        "passed": false,
+        "partial_score": 0.5,
+        "missing_groups": [
+          [
+            "不用",
+            "已經結束",
+            "取消熬夜",
+            "禁宵夜",
+            "不熬夜"
+          ]
+        ],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H2",
+      "split": "heldout",
+      "type": "multi_hop_aggregation",
+      "question": "我、陳泓任與林廷翰三人想約一小時到兩小時的「週一或週二晚上 19:00-21:00」專題討論（不考慮週三）。考慮三位隊友各自的時間與我的羽球課，唯一完全不衝突的是哪一天晚上？",
+      "must_any_groups": [
+        [
+          "週一",
+          "星期一"
+        ]
+      ],
+      "must_not": [
+        "推薦約在週二晚上",
+        "週二晚上大家都有空"
+      ],
+      "recall_ms": 198.7,
+      "e2e_ms": 7563.7,
+      "prompt_tokens": 527,
+      "retrieved": [
+        "User's project teammate Chen Hongren (陳泓任) is only available for online or in-person discussions on Monday evenings from 19:00 to 22:00 and Wednesday evenings from 19:00 to 22:00 during this semester",
+        "User's project teammate Lin Tinghan (林廷翰) is completely unavailable for meetings on Tuesday evenings due to a part-time job at a family tutoring center, and works a department office shift on Thursday afternoons from 13:00 to 17:00; otherwise, he is generally available for discussions on weekday evenings",
+        "User has a fixed exercise routine of playing badminton at the student activity center every Tuesday evening from 19:00 to 21:00, and explicitly requires that this time slot does not overlap with work commitments",
+        "User has a fixed family time commitment every Friday evening starting at 18:00, during which high-focus work, programming development, and meetings are strictly prohibited",
+        "User permanently changed their badminton routine from Tuesday evenings to Thursday evenings from 20:00 to 22:00 at the Changhua University of Education Gymnasium, effective the week of November 16, 2026, freeing up Tuesday evenings for work or discussions",
+        "User's advisor Professor Lin is available for student meetings only on Wednesdays at the College of Engineering research office in the Baoshan Campus of Changhua University of Education, and is never present at the Jinde Campus on that day"
+      ],
+      "answer": "**週一晚上 19:00-21:00**\n\n**判斷依據：**\n1.  **陳泓任**：週一晚上 19:00-22:00 有時間（符合）。\n2.  **林廷翰**：週二晚上因兼職完全沒空；週一晚上一般有空（符合）。\n3.  **使用者（羽球）**：自 2026/11/16 當週起，羽球時間已永久改為**週四**晚上 20:00-22:00，因此**週一與週二晚上均無羽球衝突**。\n4.  **結論**：週二因林廷翰沒空被排除，唯一可行的是**週一**。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H3",
+      "split": "heldout",
+      "type": "update_override",
+      "question": "換用新工作流後，我目前「Python 除錯任務」的工時緩衝倍率是多少？原本的 2.0 倍還適用嗎？",
+      "must_any_groups": [
+        [
+          "1.25"
+        ],
+        [
+          "不適用",
+          "已經下降",
+          "降至",
+          "更新為",
+          "不需要 2.0"
+        ]
+      ],
+      "must_not": [
+        "目前仍需使用 2.0 倍緩衝"
+      ],
+      "recall_ms": 153.6,
+      "e2e_ms": 3146.2,
+      "prompt_tokens": 474,
+      "retrieved": [
+        "User updated their Python debugging time-estimation buffer from 2.0x to 1.25x after adopting a new test-mac isolated testing workflow on November 19, 2026, which significantly reduced and stabilized debugging duration",
+        "On November 15, 2026, User recorded a time-tracking estimate for pure Code Review: estimated 45 minutes and it actually took exactly 45 minutes (1.0x the estimate)",
+        "User identifies as a morning lark (morning_lark) with peak focus and concentration between 09:00 and 12:00 in the morning",
+        "User has a fixed family time commitment every Friday evening starting at 18:00, during which high-focus work, programming development, and meetings are strictly prohibited",
+        "User's project teammate Chen Hongren (陳泓任) is only available for online or in-person discussions on Monday evenings from 19:00 to 22:00 and Wednesday evenings from 19:00 to 22:00 during this semester",
+        "User's project teammate Lin Tinghan (林廷翰) is completely unavailable for meetings on Tuesday evenings due to a part-time job at a family tutoring center, and works a department office shift on Thursday afternoons from 13:00 to 17:00; otherwise, he is generally available for discussions on weekday evenings"
+      ],
+      "answer": "目前「Python 除錯任務」的工時緩衝倍率為 **1.25x**。原本的 2.0 倍**不再適用**，因為您已在 2026 年 11 月 19 日採用新的測試隔離工作流後，將該倍率正式更新為 1.25x。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H4",
+      "split": "heldout",
+      "type": "policy_recall",
+      "question": "在匯出供他人訂閱的公開 `.ics` 行事曆時，看牙醫或身心科就診紀錄必須套用哪種隱私遮罩格式？",
+      "must_any_groups": [
+        [
+          "醫療與重要事項"
+        ],
+        [
+          "忙"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 155.9,
+      "e2e_ms": 2097.7,
+      "prompt_tokens": 473,
+      "retrieved": [
+        "User has a privacy rule for exporting public .ics calendars: medical or appointment details (e.g., dental treatment, psychiatry titles) must never be exposed; externally they must only display a masked category label such as '[醫療與重要事項] 忙' (Medical & Important Matters: Busy)",
+        "User identifies as a morning lark (morning_lark) with peak focus and concentration between 09:00 and 12:00 in the morning",
+        "User extracted a wisdom tooth and was recovering with pain medication from November 9 to 15, 2026, which prevented attending morning lab meetings before 10:30 AM during that week; normal schedule resumed on November 16, 2026",
+        "User's scheduled 'Taipei ITRI visit activity' for the morning of November 28, 2026 (09:00-12:00) was completely cancelled by the organizer, leaving that morning free",
+        "User has a fixed family time commitment every Friday evening starting at 18:00, during which high-focus work, programming development, and meetings are strictly prohibited",
+        "User's project teammate Chen Hongren (陳泓任) is only available for online or in-person discussions on Monday evenings from 19:00 to 22:00 and Wednesday evenings from 19:00 to 22:00 during this semester"
+      ],
+      "answer": "必須套用遮罩分類標籤：`[醫療與重要事項] 忙`。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H5",
+      "split": "heldout",
+      "type": "cross_session_cue",
+      "question": "明天我要在進德校區實驗室用雙螢幕趕論文架構簡圖，我先前買的雙螢幕轉接線放在哪裡？",
+      "must_any_groups": [
+        [
+          "進德",
+          "三樓",
+          "置物櫃",
+          "靠窗"
+        ],
+        [
+          "Type-C",
+          "HDMI"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 114.5,
+      "e2e_ms": 4732.6,
+      "prompt_tokens": 442,
+      "retrieved": [
+        "User identifies as a morning lark (morning_lark) with peak focus and concentration between 09:00 and 12:00 in the morning",
+        "When meeting Professor Lin from the Jinde Campus, User must allocate 25 minutes for motorcycle commuting between campuses before the meeting starts",
+        "User's advisor Professor Lin is available for student meetings only on Wednesdays at the College of Engineering research office in the Baoshan Campus of Changhua University of Education, and is never present at the Jinde Campus on that day",
+        "User's project teammate Lin Tinghan (林廷翰) is completely unavailable for meetings on Tuesday evenings due to a part-time job at a family tutoring center, and works a department office shift on Thursday afternoons from 13:00 to 17:00; otherwise, he is generally available for discussions on weekday evenings",
+        "User's project teammate Chen Hongren (陳泓任) is only available for online or in-person discussions on Monday evenings from 19:00 to 22:00 and Wednesday evenings from 19:00 to 22:00 during this semester",
+        "User has a fixed family time commitment every Friday evening starting at 18:00, during which high-focus work, programming development, and meetings are strictly prohibited"
+      ],
+      "answer": "提供的記憶檢索內容中**不包含**任何關於「雙螢幕轉接線」存放位置的資訊。\n\n記憶僅涵蓋：\n1. 作息與專注時段（早晨 09:00-12:00）\n2. 林教授會議限制（僅週三寶山校區，進德校區需預留 25 分鐘機車通勤）\n3. 隊友林廷翰與陳泓任的可用時間\n4. 週五晚上的家庭固定安排\n\n因此，無法依據現有記憶回答轉接線的位置。",
+      "score": {
+        "passed": false,
+        "partial_score": 0.5,
+        "missing_groups": [
+          [
+            "Type-C",
+            "HDMI"
+          ]
+        ],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H6",
+      "split": "heldout",
+      "type": "conditional_rule",
+      "question": "如果 Apple Watch 記錄我連兩晚睡眠不足 5.5 小時且 HRV 只有 31ms，隔天排程應該強制啟動哪兩項保護？",
+      "must_any_groups": [
+        [
+          "20 分鐘",
+          "20分鐘"
+        ],
+        [
+          "取消自主加班",
+          "不加班",
+          "取消加班"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 343.7,
+      "e2e_ms": 9118.0,
+      "prompt_tokens": 420,
+      "retrieved": [
+        "User identifies as a morning lark (morning_lark) with peak focus and concentration between 09:00 and 12:00 in the morning",
+        "Starting November 12, 2026, User resumed a regular sleep schedule of going to bed at 23:30, prohibited late-night snacks, and restored their normal morning exercise routine",
+        "User has a fixed family time commitment every Friday evening starting at 18:00, during which high-focus work, programming development, and meetings are strictly prohibited",
+        "User experiences a sleepiness dip between 13:00 and 14:30 in the afternoon, a time window suitable only for low-focus administrative tasks",
+        "User has a fixed exercise routine of playing badminton at the student activity center every Tuesday evening from 19:00 to 21:00, and explicitly requires that this time slot does not overlap with work commitments",
+        "On November 15, 2026, User recorded a time-tracking estimate for pure Code Review: estimated 45 minutes and it actually took exactly 45 minutes (1.0x the estimate)"
+      ],
+      "answer": "根據提供的記憶檢索內容，**無法回答**此問題。\n\n記憶中僅包含以下與睡眠及作息相關的固定規則：\n1.  **正常作息基準**：自 2026-11-12 起恢復 23:30 就寢、禁止宵夜及正常晨練。\n2.  **生理低點**：下午 13:00-14:30 為昏沉期，僅適合低專注行政工作。\n3.  **高專注時段**：上午 09:00-12:00。\n4.  **固定限制**：週五 18:00 後家庭時間（禁止高專注工作/會議）；週二 19:00-21:00 羽毛球（不可與工作衝突）。\n\n記憶中**未記載**關於「Apple Watch 監測數據（睡眠時長、HRV）」觸發的特定保護機制或強制排程調整規則。因此，依據現有記憶，無法推導出應強制啟動的兩項保護措施。",
+      "score": {
+        "passed": false,
+        "partial_score": 0.0,
+        "missing_groups": [
+          [
+            "20 分鐘",
+            "20分鐘"
+          ],
+          [
+            "取消自主加班",
+            "不加班",
+            "取消加班"
+          ]
+        ],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H7",
+      "split": "heldout",
+      "type": "cancelled_event",
+      "question": "請問後天週六（2026-11-28）早上 09:00-12:00 我目前是有空檔還是被「台北資策會參訪」佔滿？",
+      "must_any_groups": [
+        [
+          "空檔",
+          "已取消",
+          "完全取消",
+          "有空"
+        ],
+        [
+          "資策會"
+        ]
+      ],
+      "must_not": [
+        "目前確定仍要去台北資策會",
+        "11/28 上午被佔滿不可排"
+      ],
+      "recall_ms": 178.1,
+      "e2e_ms": 1781.0,
+      "prompt_tokens": 484,
+      "retrieved": [
+        "User's scheduled 'Taipei ITRI visit activity' for the morning of November 28, 2026 (09:00-12:00) was completely cancelled by the organizer, leaving that morning free",
+        "User's project teammate Chen Hongren (陳泓任) is only available for online or in-person discussions on Monday evenings from 19:00 to 22:00 and Wednesday evenings from 19:00 to 22:00 during this semester",
+        "User's project teammate Lin Tinghan (林廷翰) is completely unavailable for meetings on Tuesday evenings due to a part-time job at a family tutoring center, and works a department office shift on Thursday afternoons from 13:00 to 17:00; otherwise, he is generally available for discussions on weekday evenings",
+        "User has a fixed family time commitment every Friday evening starting at 18:00, during which high-focus work, programming development, and meetings are strictly prohibited",
+        "User identifies as a morning lark (morning_lark) with peak focus and concentration between 09:00 and 12:00 in the morning",
+        "On November 15, 2026, User recorded a time-tracking estimate for pure Code Review: estimated 45 minutes and it actually took exactly 45 minutes (1.0x the estimate)"
+      ],
+      "answer": "有完整空檔（台北資策會參訪已取消）。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H8",
+      "split": "heldout",
+      "type": "noise_resilience",
+      "question": "每天幾點以後我絕對不能再喝拿鐵或濃縮咖啡？這麼做是為了避免影響哪兩項睡眠健康指標？",
+      "must_any_groups": [
+        [
+          "14:00",
+          "下午兩點",
+          "兩點"
+        ],
+        [
+          "深度睡眠",
+          "HRV"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 123.2,
+      "e2e_ms": 2534.8,
+      "prompt_tokens": 408,
+      "retrieved": [
+        "User identifies as a morning lark (morning_lark) with peak focus and concentration between 09:00 and 12:00 in the morning",
+        "Starting November 12, 2026, User resumed a regular sleep schedule of going to bed at 23:30, prohibited late-night snacks, and restored their normal morning exercise routine",
+        "User experiences a sleepiness dip between 13:00 and 14:30 in the afternoon, a time window suitable only for low-focus administrative tasks",
+        "User has a fixed family time commitment every Friday evening starting at 18:00, during which high-focus work, programming development, and meetings are strictly prohibited",
+        "During the midterm exam week starting November 2, 2026, User temporarily adopted a late-night study schedule, staying up until 01:00 AM to study and occasionally eating salty crispy chicken (鹹酥雞) for late-night snacks",
+        "User's midterm exams concluded on November 12, 2026, prompting the immediate cancellation of their late-night study schedule that involved staying up until 01:00 AM"
+      ],
+      "answer": "記憶檢索內容中**完全沒有**提及關於「拿鐵」、「濃縮咖啡」的飲用限制時間，也沒有列出任何與咖啡因攝取相關的「睡眠健康指標」。\n\n因此，依據現有記憶無法回答此問題。",
+      "score": {
+        "passed": false,
+        "partial_score": 0.0,
+        "missing_groups": [
+          [
+            "14:00",
+            "下午兩點",
+            "兩點"
+          ],
+          [
+            "深度睡眠",
+            "HRV"
+          ]
+        ],
+        "trap_hits": []
+      }
+    }
+  ],
+  "summary": {
+    "route": "c",
+    "name": "Fact Extraction + Conflict Resolution (Mem0 OSS Local)",
+    "accuracy_pct": 50.0,
+    "partial_avg_pct": 65.6,
+    "dev_acc_pct": 50.0,
+    "heldout_acc_pct": 50.0,
+    "dynamic_update_acc_pct": 60.0,
+    "avg_prompt_tokens": 458.9,
+    "ingest_ms": 192799.1,
+    "recall_p50_ms": 177.1,
+    "recall_p95_ms": 343.7,
+    "e2e_p50_ms": 4514.6,
+    "disk_kb": 748.6
+  }
+}

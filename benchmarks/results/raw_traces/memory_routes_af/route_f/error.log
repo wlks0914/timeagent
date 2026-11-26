@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/Users/wlk0615/timeagent/backend/../benchmarks/run_memory_routes_af.py", line 992, in main
+    out = _run_route_f(data_dir, client, args.omlx_v1, args.model_id, args.ov_url)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/wlk0615/timeagent/backend/../benchmarks/run_memory_routes_af.py", line 862, in _run_route_f
+    wres = provider.save(namespace=m["ns"], key=m["key"], content=m["text"], auto_created=False)
+           ^^^^^^^^^^^^^
+AttributeError: 'OpenVikingMemoryProvider' object has no attribute 'save'

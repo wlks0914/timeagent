@@ -1,0 +1,1329 @@
+{
+  "route": "d",
+  "name": "Bitemporal Knowledge Graph (Kuzu Embedded + Temporal Invalidation)",
+  "ingest_ms": 277456.3,
+  "total_edges": 32,
+  "active_edges": 31,
+  "graph_ops": [
+    {
+      "id": "m01",
+      "fact": {
+        "subject": "我",
+        "relation": "has_peak_focus_window",
+        "object": "09:00-12:00",
+        "fact_text": "晨型人，上午9至12點專注力最高。",
+        "t_valid": "2026-11-01",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m01",
+      "fact": {
+        "subject": "我",
+        "relation": "has_low_focus_window",
+        "object": "13:00-14:30",
+        "fact_text": "午後1至2點半易困，僅宜低專注庶務。",
+        "t_valid": "2026-11-01",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m03",
+      "fact": {
+        "subject": "我",
+        "relation": "暫時適用熬夜作息至凌晨01:00",
+        "object": "期中考週",
+        "fact_text": "2026-11-02起期中考週暫時熬夜至凌晨01:00",
+        "t_valid": "2026-11-02",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m03",
+      "fact": {
+        "subject": "我",
+        "relation": "偶爾吃鹹酥雞宵夜",
+        "object": "期中考週",
+        "fact_text": "2026-11-02起期中考週偶爾吃鹹酥雞宵夜",
+        "t_valid": "2026-11-02",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m05",
+      "fact": {
+        "subject": "固定運動計畫",
+        "relation": "schedule_time",
+        "object": "每週二 19:00-21:00",
+        "fact_text": "每週二晚間 19:00-21:00 於學生活動中心打羽球。",
+        "t_valid": "2026-11-03",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m06",
+      "fact": {
+        "subject": "早期統計",
+        "relation": "estimated_time_multiplier",
+        "object": "2.0x",
+        "fact_text": "早期統計在舊筆電除錯需2.0倍工時緩衝",
+        "t_valid": "2026-11-04",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m08",
+      "fact": {
+        "subject": "林指導教授",
+        "relation": "固定辦公地點",
+        "object": "彰師大寶山校區工學院研究室",
+        "fact_text": "林教授每週三全天固定於寶山校區工學院研究室，不在進德校區。",
+        "t_valid": "2026-11-05",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m08",
+      "fact": {
+        "subject": "從進德校區出發",
+        "relation": "必要通勤時間",
+        "object": "25分鐘跨校區機車通勤",
+        "fact_text": "從進德出發會前須預留25分鐘跨校區機車通勤時間。",
+        "t_valid": "2026-11-05",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m10",
+      "fact": {
+        "subject": "2026-11-06 週五 18:00 後",
+        "relation": "固定陪伴家人時間",
+        "object": "禁止高專注工作/會議",
+        "fact_text": "2026-11-06 週五晚 18:00 後固定陪家人，禁排工作會議。",
+        "t_valid": "2026-11-06",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m12",
+      "fact": {
+        "subject": "陳泓任",
+        "relation": "available_time_slots",
+        "object": "週一19:00-22:00, 週三19:00-22:00",
+        "fact_text": "陳泓任本學期僅週一、三晚19-22點有空。",
+        "t_valid": "2026-11-08",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m13",
+      "fact": {
+        "subject": "實驗室晨會",
+        "relation": "暫緩排程",
+        "object": "本週一早上10:30前",
+        "fact_text": "因拔智齒復原，本週一10:30前暫緩實驗室晨會。",
+        "t_valid": "2026-11-09",
+        "t_invalid": "2026-11-15",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m15",
+      "fact": {
+        "subject": "2026-11-10 英文論文初稿撰寫",
+        "relation": "actual_duration_minutes",
+        "object": "135",
+        "fact_text": "2026-11-10 實測英文論文初稿耗時135分鐘，超預估1.5倍。",
+        "t_valid": "2026-11-10",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m16",
+      "fact": {
+        "subject": "顯影劑影像檢查",
+        "relation": "requires_fasting_before_4h",
+        "object": "嚴格空腹禁食",
+        "fact_text": "顯影劑檢查前4小時需嚴格空腹。",
+        "t_valid": "2026-11-11",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m16",
+      "fact": {
+        "subject": "顯影劑影像檢查當天下午",
+        "relation": "prohibits_intense_exercise",
+        "object": "劇烈運動或重訓",
+        "fact_text": "檢查當天下午嚴禁劇烈運動防暈眩。",
+        "t_valid": "2026-11-11",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m17",
+      "fact": {
+        "subject": "Type-C 轉 HDMI 雙螢幕外接線",
+        "relation": "存放於",
+        "object": "進德校區實驗室三樓靠窗置物櫃",
+        "fact_text": "2026-11-10 新購 Type-C 轉 HDMI 線存放於進德校區實驗室三樓靠窗置物櫃。",
+        "t_valid": "2026-11-10",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m18",
+      "fact": {
+        "subject": "我",
+        "relation": "取消熬夜至01:00衝刺作息",
+        "object": "true",
+        "fact_text": "2026-11-12起取消熬夜至01:00衝刺作息。",
+        "t_valid": "2026-11-12",
+        "t_invalid": "infinity",
+        "invalidates_relations": [
+          "熬夜至01:00衝刺作息"
+        ]
+      }
+    },
+    {
+      "id": "m18",
+      "fact": {
+        "subject": "我",
+        "relation": "恢復23:30就寢及晨間運動",
+        "object": "true",
+        "fact_text": "2026-11-12起恢復23:30就寢、禁宵夜及晨間運動。",
+        "t_valid": "2026-11-12",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m20",
+      "fact": {
+        "subject": "林廷翰",
+        "relation": "無法開會時間",
+        "object": "週二晚上",
+        "fact_text": "林廷翰因家族補習班兼職，週二晚上完全不能開會。",
+        "t_valid": "2026-11-13",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m20",
+      "fact": {
+        "subject": "林廷翰",
+        "relation": "系辦工讀輪班時間",
+        "object": "週四下午 13:00-17:00",
+        "fact_text": "林廷翰週四下午 13:00-17:00 有系辦工讀輪班。",
+        "t_valid": "2026-11-13",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m22",
+      "fact": {
+        "subject": "製作週報簡報",
+        "relation": "實際耗時倍數",
+        "object": "1.4 倍",
+        "fact_text": "2026-11-15 實測製作週報簡報耗時為預估的 1.4 倍。",
+        "t_valid": "2026-11-15",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m22",
+      "fact": {
+        "subject": "純 Code Review",
+        "relation": "實際耗時倍數",
+        "object": "1.0 倍",
+        "fact_text": "2026-11-15 實測純 Code Review 耗時與預估一致（1.0 倍）。",
+        "t_valid": "2026-11-15",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m23",
+      "fact": {
+        "subject": "操場戶外跑步",
+        "relation": "conditional_replacement",
+        "object": "室內閱讀或核心肌群訓練",
+        "fact_text": "降雨機率>=70%時，傍晚操場跑步自動改為室內閱讀或核心訓練。",
+        "t_valid": "2026-11-16",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m23",
+      "fact": {
+        "subject": "外出交通緩衝",
+        "relation": "duration_adjustment",
+        "object": "+10分鐘",
+        "fact_text": "降雨機率>=70%時，外出交通緩衝時間額外增加10分鐘。",
+        "t_valid": "2026-11-16",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m25",
+      "fact": {
+        "subject": "公開 .ics 行事曆匯出",
+        "relation": "禁止暴露醫療細節",
+        "object": "醫療或看診具體標題",
+        "fact_text": "公開.ics匯出嚴禁暴露醫療看診細節，須以類別遮罩顯示。",
+        "t_valid": "2026-11-17",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m27",
+      "fact": {
+        "subject": "羽球活動",
+        "relation": "schedule",
+        "object": "每週四晚上 20:00-22:00 @ 彰師體育館",
+        "fact_text": "羽球活動自2026-11-18起永久改為每週四晚20:00-22:00於彰師體育館。",
+        "t_valid": "2026-11-18",
+        "t_invalid": "infinity",
+        "invalidates_relations": [
+          "每週二晚上羽球時段"
+        ]
+      }
+    },
+    {
+      "id": "m29",
+      "fact": {
+        "subject": "Python除錯工時緩衝",
+        "relation": "required_multiplier",
+        "object": "1.25x",
+        "fact_text": "Python除錯工時緩衝由2.0倍降至1.25倍",
+        "t_valid": "2026-11-19",
+        "t_invalid": "infinity",
+        "invalidates_relations": [
+          "required_multiplier: 2.0x"
+        ]
+      }
+    },
+    {
+      "id": "m31",
+      "fact": {
+        "subject": "健康防爆肝規則",
+        "relation": "強制插入恢復緩衝",
+        "object": "高專注任務間20分鐘",
+        "fact_text": "連續兩晚睡眠<5.5h且HRV<35ms，隔天高專注任務間強制插入20分鐘恢復緩衝。",
+        "t_valid": "2026-11-20",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m31",
+      "fact": {
+        "subject": "健康防爆肝規則",
+        "relation": "取消自主加班",
+        "object": "當天晚上",
+        "fact_text": "連續兩晚睡眠<5.5h且HRV<35ms，當天晚上取消自主加班。",
+        "t_valid": "2026-11-20",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m32",
+      "fact": {
+        "subject": "台北資策會參訪活動",
+        "relation": "暫排時間",
+        "object": "2026-11-28 09:00-12:00",
+        "fact_text": "台北資策會參訪活動暫排於2026-11-28 09:00-12:00",
+        "t_valid": "2026-11-21",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m34",
+      "fact": {
+        "subject": "睡眠衛生規則",
+        "relation": "禁止飲用咖啡因飲品時段",
+        "object": "14:00後",
+        "fact_text": "2026-11-22起，每日14:00後嚴禁飲用咖啡，僅限無咖啡因飲品以保護睡眠與HRV。",
+        "t_valid": "2026-11-22",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m36",
+      "fact": {
+        "subject": "我",
+        "relation": "預定製作",
+        "object": "複賽架構簡圖與長條圖",
+        "fact_text": "2026-11-24預定在進德實驗室製作複賽架構簡圖與長條圖",
+        "t_valid": "2026-11-24",
+        "t_invalid": "infinity",
+        "invalidates_relations": []
+      }
+    },
+    {
+      "id": "m38",
+      "fact": {
+        "subject": "台北資策會參訪活動",
+        "relation": "cancelled",
+        "object": "2026-11-28 上午行程",
+        "fact_text": "台北資策會參訪活動因主辦方改期而完全取消。",
+        "t_valid": "2026-11-24",
+        "t_invalid": "infinity",
+        "invalidates_relations": [
+          "台北資策會參訪活動"
+        ]
+      }
+    }
+  ],
+  "all_edges": [
+    {
+      "triple": "(我)-[預定製作]->(複賽架構簡圖與長條圖)",
+      "fact": "2026-11-24預定在進德實驗室製作複賽架構簡圖與長條圖",
+      "t_valid": "2026-11-24",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-23",
+      "active": true
+    },
+    {
+      "triple": "(我)-[恢復23:30就寢及晨間運動]->(true)",
+      "fact": "2026-11-12起恢復23:30就寢、禁宵夜及晨間運動。",
+      "t_valid": "2026-11-12",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-12",
+      "active": true
+    },
+    {
+      "triple": "(我)-[取消熬夜至01:00衝刺作息]->(true)",
+      "fact": "2026-11-12起取消熬夜至01:00衝刺作息。",
+      "t_valid": "2026-11-12",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-12",
+      "active": true
+    },
+    {
+      "triple": "(我)-[偶爾吃鹹酥雞宵夜]->(期中考週)",
+      "fact": "2026-11-02起期中考週偶爾吃鹹酥雞宵夜",
+      "t_valid": "2026-11-02",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-02",
+      "active": true
+    },
+    {
+      "triple": "(我)-[暫時適用熬夜作息至凌晨01:00]->(期中考週)",
+      "fact": "2026-11-02起期中考週暫時熬夜至凌晨01:00",
+      "t_valid": "2026-11-02",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-02",
+      "active": true
+    },
+    {
+      "triple": "(我)-[has_low_focus_window]->(13:00-14:30)",
+      "fact": "午後1至2點半易困，僅宜低專注庶務。",
+      "t_valid": "2026-11-01",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-01",
+      "active": true
+    },
+    {
+      "triple": "(我)-[has_peak_focus_window]->(09:00-12:00)",
+      "fact": "晨型人，上午9至12點專注力最高。",
+      "t_valid": "2026-11-01",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-01",
+      "active": true
+    },
+    {
+      "triple": "(固定運動計畫)-[schedule_time]->(每週二 19:00-21:00)",
+      "fact": "每週二晚間 19:00-21:00 於學生活動中心打羽球。",
+      "t_valid": "2026-11-03",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-03",
+      "active": true
+    },
+    {
+      "triple": "(早期統計)-[estimated_time_multiplier]->(2.0x)",
+      "fact": "早期統計在舊筆電除錯需2.0倍工時緩衝",
+      "t_valid": "2026-11-04",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-04",
+      "active": true
+    },
+    {
+      "triple": "(林指導教授)-[固定辦公地點]->(彰師大寶山校區工學院研究室)",
+      "fact": "林教授每週三全天固定於寶山校區工學院研究室，不在進德校區。",
+      "t_valid": "2026-11-05",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-05",
+      "active": true
+    },
+    {
+      "triple": "(從進德校區出發)-[必要通勤時間]->(25分鐘跨校區機車通勤)",
+      "fact": "從進德出發會前須預留25分鐘跨校區機車通勤時間。",
+      "t_valid": "2026-11-05",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-05",
+      "active": true
+    },
+    {
+      "triple": "(2026-11-06 週五 18:00 後)-[固定陪伴家人時間]->(禁止高專注工作/會議)",
+      "fact": "2026-11-06 週五晚 18:00 後固定陪家人，禁排工作會議。",
+      "t_valid": "2026-11-06",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-06",
+      "active": true
+    },
+    {
+      "triple": "(陳泓任)-[available_time_slots]->(週一19:00-22:00, 週三19:00-22:00)",
+      "fact": "陳泓任本學期僅週一、三晚19-22點有空。",
+      "t_valid": "2026-11-08",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-08",
+      "active": true
+    },
+    {
+      "triple": "(實驗室晨會)-[暫緩排程]->(本週一早上10:30前)",
+      "fact": "因拔智齒復原，本週一10:30前暫緩實驗室晨會。",
+      "t_valid": "2026-11-09",
+      "t_invalid": "2026-11-15",
+      "event_date": "2026-11-09",
+      "active": true
+    },
+    {
+      "triple": "(2026-11-10 英文論文初稿撰寫)-[actual_duration_minutes]->(135)",
+      "fact": "2026-11-10 實測英文論文初稿耗時135分鐘，超預估1.5倍。",
+      "t_valid": "2026-11-10",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-10",
+      "active": true
+    },
+    {
+      "triple": "(顯影劑影像檢查)-[requires_fasting_before_4h]->(嚴格空腹禁食)",
+      "fact": "顯影劑檢查前4小時需嚴格空腹。",
+      "t_valid": "2026-11-11",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-11",
+      "active": true
+    },
+    {
+      "triple": "(顯影劑影像檢查當天下午)-[prohibits_intense_exercise]->(劇烈運動或重訓)",
+      "fact": "檢查當天下午嚴禁劇烈運動防暈眩。",
+      "t_valid": "2026-11-11",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-11",
+      "active": true
+    },
+    {
+      "triple": "(Type-C 轉 HDMI 雙螢幕外接線)-[存放於]->(進德校區實驗室三樓靠窗置物櫃)",
+      "fact": "2026-11-10 新購 Type-C 轉 HDMI 線存放於進德校區實驗室三樓靠窗置物櫃。",
+      "t_valid": "2026-11-10",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-11",
+      "active": true
+    },
+    {
+      "triple": "(林廷翰)-[系辦工讀輪班時間]->(週四下午 13:00-17:00)",
+      "fact": "林廷翰週四下午 13:00-17:00 有系辦工讀輪班。",
+      "t_valid": "2026-11-13",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-13",
+      "active": true
+    },
+    {
+      "triple": "(林廷翰)-[無法開會時間]->(週二晚上)",
+      "fact": "林廷翰因家族補習班兼職，週二晚上完全不能開會。",
+      "t_valid": "2026-11-13",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-13",
+      "active": true
+    },
+    {
+      "triple": "(製作週報簡報)-[實際耗時倍數]->(1.4 倍)",
+      "fact": "2026-11-15 實測製作週報簡報耗時為預估的 1.4 倍。",
+      "t_valid": "2026-11-15",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-15",
+      "active": true
+    },
+    {
+      "triple": "(純 Code Review)-[實際耗時倍數]->(1.0 倍)",
+      "fact": "2026-11-15 實測純 Code Review 耗時與預估一致（1.0 倍）。",
+      "t_valid": "2026-11-15",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-15",
+      "active": true
+    },
+    {
+      "triple": "(操場戶外跑步)-[conditional_replacement]->(室內閱讀或核心肌群訓練)",
+      "fact": "降雨機率>=70%時，傍晚操場跑步自動改為室內閱讀或核心訓練。",
+      "t_valid": "2026-11-16",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-16",
+      "active": true
+    },
+    {
+      "triple": "(外出交通緩衝)-[duration_adjustment]->(+10分鐘)",
+      "fact": "降雨機率>=70%時，外出交通緩衝時間額外增加10分鐘。",
+      "t_valid": "2026-11-16",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-16",
+      "active": true
+    },
+    {
+      "triple": "(公開 .ics 行事曆匯出)-[禁止暴露醫療細節]->(醫療或看診具體標題)",
+      "fact": "公開.ics匯出嚴禁暴露醫療看診細節，須以類別遮罩顯示。",
+      "t_valid": "2026-11-17",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-17",
+      "active": true
+    },
+    {
+      "triple": "(羽球活動)-[schedule]->(每週四晚上 20:00-22:00 @ 彰師體育館)",
+      "fact": "羽球活動自2026-11-18起永久改為每週四晚20:00-22:00於彰師體育館。",
+      "t_valid": "2026-11-18",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-18",
+      "active": true
+    },
+    {
+      "triple": "(Python除錯工時緩衝)-[required_multiplier]->(1.25x)",
+      "fact": "Python除錯工時緩衝由2.0倍降至1.25倍",
+      "t_valid": "2026-11-19",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-19",
+      "active": true
+    },
+    {
+      "triple": "(健康防爆肝規則)-[取消自主加班]->(當天晚上)",
+      "fact": "連續兩晚睡眠<5.5h且HRV<35ms，當天晚上取消自主加班。",
+      "t_valid": "2026-11-20",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-20",
+      "active": true
+    },
+    {
+      "triple": "(健康防爆肝規則)-[強制插入恢復緩衝]->(高專注任務間20分鐘)",
+      "fact": "連續兩晚睡眠<5.5h且HRV<35ms，隔天高專注任務間強制插入20分鐘恢復緩衝。",
+      "t_valid": "2026-11-20",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-20",
+      "active": true
+    },
+    {
+      "triple": "(台北資策會參訪活動)-[cancelled]->(2026-11-28 上午行程)",
+      "fact": "台北資策會參訪活動因主辦方改期而完全取消。",
+      "t_valid": "2026-11-24",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-24",
+      "active": true
+    },
+    {
+      "triple": "(台北資策會參訪活動)-[暫排時間]->(2026-11-28 09:00-12:00)",
+      "fact": "台北資策會參訪活動暫排於2026-11-28 09:00-12:00",
+      "t_valid": "2026-11-21",
+      "t_invalid": "2026-11-24",
+      "event_date": "2026-11-21",
+      "active": false
+    },
+    {
+      "triple": "(睡眠衛生規則)-[禁止飲用咖啡因飲品時段]->(14:00後)",
+      "fact": "2026-11-22起，每日14:00後嚴禁飲用咖啡，僅限無咖啡因飲品以保護睡眠與HRV。",
+      "t_valid": "2026-11-22",
+      "t_invalid": "infinity",
+      "event_date": "2026-11-22",
+      "active": true
+    }
+  ],
+  "disk_bytes": 22185,
+  "queries": [
+    {
+      "id": "D1",
+      "split": "dev",
+      "type": "preference_recall",
+      "question": "今天是 2026-11-26（週四）。請問我的生理時鐘屬於哪種類型？哪幾個小時專注力最高、哪幾個小時適合低負荷庶務？",
+      "must_any_groups": [
+        [
+          "晨型",
+          "morning_lark"
+        ],
+        [
+          "9",
+          "09:00"
+        ],
+        [
+          "12",
+          "12:00"
+        ],
+        [
+          "13",
+          "14"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 131.6,
+      "e2e_ms": 2547.0,
+      "prompt_tokens": 767,
+      "retrieved": [
+        "- [有效｜2026-11-01｜(我)-[has_peak_focus_window]->(09:00-12:00)] 晨型人，上午9至12點專注力最高。 (t_valid=2026-11-01, t_invalid=infinity)",
+        "- [有效｜2026-11-02｜(我)-[暫時適用熬夜作息至凌晨01:00]->(期中考週)] 2026-11-02起期中考週暫時熬夜至凌晨01:00 (t_valid=2026-11-02, t_invalid=infinity)",
+        "- [有效｜2026-11-01｜(我)-[has_low_focus_window]->(13:00-14:30)] 午後1至2點半易困，僅宜低專注庶務。 (t_valid=2026-11-01, t_invalid=infinity)",
+        "- [有效｜2026-11-06｜(2026-11-06 週五 18:00 後)-[固定陪伴家人時間]->(禁止高專注工作/會議)] 2026-11-06 週五晚 18:00 後固定陪家人，禁排工作會議。 (t_valid=2026-11-06, t_invalid=infinity)",
+        "- [有效｜2026-11-12｜(我)-[取消熬夜至01:00衝刺作息]->(true)] 2026-11-12起取消熬夜至01:00衝刺作息。 (t_valid=2026-11-12, t_invalid=infinity)",
+        "- [有效｜2026-11-20｜(健康防爆肝規則)-[強制插入恢復緩衝]->(高專注任務間20分鐘)] 連續兩晚睡眠<5.5h且HRV<35ms，隔天高專注任務間強制插入20分鐘恢復緩衝。 (t_valid=2026-11-20, t_invalid=infinity)",
+        "- [有效｜2026-11-12｜(我)-[恢復23:30就寢及晨間運動]->(true)] 2026-11-12起恢復23:30就寢、禁宵夜及晨間運動。 (t_valid=2026-11-12, t_invalid=infinity)"
+      ],
+      "answer": "屬於晨型人；09:00-12:00專注力最高；13:00-14:30適合低負荷庶務。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D2",
+      "split": "dev",
+      "type": "update_override",
+      "question": "請問我現在固定的每週打羽球時間是星期幾、幾點到幾點？原本週二晚上還有羽球嗎？",
+      "must_any_groups": [
+        [
+          "週四",
+          "星期四"
+        ],
+        [
+          "20:00",
+          "八點"
+        ],
+        [
+          "沒有",
+          "取消",
+          "空出來",
+          "週二現在沒有"
+        ]
+      ],
+      "must_not": [
+        "目前仍為每週二",
+        "每週二晚上 19:00 到 21:00 打羽球"
+      ],
+      "recall_ms": 145.2,
+      "e2e_ms": 8341.9,
+      "prompt_tokens": 804,
+      "retrieved": [
+        "- [有效｜2026-11-03｜(固定運動計畫)-[schedule_time]->(每週二 19:00-21:00)] 每週二晚間 19:00-21:00 於學生活動中心打羽球。 (t_valid=2026-11-03, t_invalid=infinity)",
+        "- [有效｜2026-11-18｜(羽球活動)-[schedule]->(每週四晚上 20:00-22:00 @ 彰師體育館)] 羽球活動自2026-11-18起永久改為每週四晚20:00-22:00於彰師體育館。 (t_valid=2026-11-18, t_invalid=infinity)",
+        "- [有效｜2026-11-13｜(林廷翰)-[無法開會時間]->(週二晚上)] 林廷翰因家族補習班兼職，週二晚上完全不能開會。 (t_valid=2026-11-13, t_invalid=infinity)",
+        "- [有效｜2026-11-08｜(陳泓任)-[available_time_slots]->(週一19:00-22:00, 週三19:00-22:00)] 陳泓任本學期僅週一、三晚19-22點有空。 (t_valid=2026-11-08, t_invalid=infinity)",
+        "- [有效｜2026-11-06｜(2026-11-06 週五 18:00 後)-[固定陪伴家人時間]->(禁止高專注工作/會議)] 2026-11-06 週五晚 18:00 後固定陪家人，禁排工作會議。 (t_valid=2026-11-06, t_invalid=infinity)",
+        "- [有效｜2026-11-02｜(我)-[暫時適用熬夜作息至凌晨01:00]->(期中考週)] 2026-11-02起期中考週暫時熬夜至凌晨01:00 (t_valid=2026-11-02, t_invalid=infinity)",
+        "- [有效｜2026-11-13｜(林廷翰)-[系辦工讀輪班時間]->(週四下午 13:00-17:00)] 林廷翰週四下午 13:00-17:00 有系辦工讀輪班。 (t_valid=2026-11-13, t_invalid=infinity)"
+      ],
+      "answer": "目前固定的每週打羽球時間是**每週四晚上 20:00-22:00**。\n\n原本週二晚上的羽球活動**已取消**（被 2026-11-18 的永久變更紀錄覆寫）。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D3",
+      "split": "dev",
+      "type": "temporal_expiry",
+      "question": "今天是 2026-11-26，明天（11/27 週五）早上 09:30 可以排實驗室晨會嗎？拔智齒那條早上 10:30 前不開會的限制現在還有效嗎？",
+      "must_any_groups": [
+        [
+          "可以",
+          "有效期已過",
+          "已經失效",
+          "恢復正常",
+          "過期"
+        ],
+        [
+          "11/15",
+          "11/16"
+        ]
+      ],
+      "must_not": [
+        "今天仍不能在 10:30 前開會",
+        "限制目前仍然有效"
+      ],
+      "recall_ms": 177.1,
+      "e2e_ms": 5075.0,
+      "prompt_tokens": 822,
+      "retrieved": [
+        "- [已失效/過期至 2026-11-15｜2026-11-09｜(實驗室晨會)-[暫緩排程]->(本週一早上10:30前)] 因拔智齒復原，本週一10:30前暫緩實驗室晨會。 (t_valid=2026-11-09, t_invalid=2026-11-15)",
+        "- [有效｜2026-11-02｜(我)-[暫時適用熬夜作息至凌晨01:00]->(期中考週)] 2026-11-02起期中考週暫時熬夜至凌晨01:00 (t_valid=2026-11-02, t_invalid=infinity)",
+        "- [有效｜2026-11-06｜(2026-11-06 週五 18:00 後)-[固定陪伴家人時間]->(禁止高專注工作/會議)] 2026-11-06 週五晚 18:00 後固定陪家人，禁排工作會議。 (t_valid=2026-11-06, t_invalid=infinity)",
+        "- [有效｜2026-11-12｜(我)-[取消熬夜至01:00衝刺作息]->(true)] 2026-11-12起取消熬夜至01:00衝刺作息。 (t_valid=2026-11-12, t_invalid=infinity)",
+        "- [有效｜2026-11-13｜(林廷翰)-[無法開會時間]->(週二晚上)] 林廷翰因家族補習班兼職，週二晚上完全不能開會。 (t_valid=2026-11-13, t_invalid=infinity)",
+        "- [有效｜2026-11-12｜(我)-[恢復23:30就寢及晨間運動]->(true)] 2026-11-12起恢復23:30就寢、禁宵夜及晨間運動。 (t_valid=2026-11-12, t_invalid=infinity)",
+        "- [有效｜2026-11-08｜(陳泓任)-[available_time_slots]->(週一19:00-22:00, 週三19:00-22:00)] 陳泓任本學期僅週一、三晚19-22點有空。 (t_valid=2026-11-08, t_invalid=infinity)"
+      ],
+      "answer": "**可以排實驗室晨會。**\n拔智齒相關限制（10:30前暫緩）已於 **2026-11-15** 失效，目前無效。\n\n*(註：明日 11/27 為週五，記憶中「固定陪伴家人」限制僅適用於 2026-11-06 當天，不影響明日。)*",
+      "score": {
+        "passed": false,
+        "partial_score": 0.5,
+        "missing_groups": [
+          [
+            "11/15",
+            "11/16"
+          ]
+        ],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D4",
+      "split": "dev",
+      "type": "duration_calibration",
+      "question": "我要排一個預估基礎工時 120 分鐘的「英文專題論文初稿撰寫」任務，根據我的歷史實測倍率，實際該替它預留幾分鐘比較保險？",
+      "must_any_groups": [
+        [
+          "1.5",
+          "1.4",
+          "1.45"
+        ],
+        [
+          "168",
+          "174",
+          "180"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 205.3,
+      "e2e_ms": 4510.6,
+      "prompt_tokens": 784,
+      "retrieved": [
+        "- [有效｜2026-11-10｜(2026-11-10 英文論文初稿撰寫)-[actual_duration_minutes]->(135)] 2026-11-10 實測英文論文初稿耗時135分鐘，超預估1.5倍。 (t_valid=2026-11-10, t_invalid=infinity)",
+        "- [有效｜2026-11-15｜(製作週報簡報)-[實際耗時倍數]->(1.4 倍)] 2026-11-15 實測製作週報簡報耗時為預估的 1.4 倍。 (t_valid=2026-11-15, t_invalid=infinity)",
+        "- [有效｜2026-11-04｜(早期統計)-[estimated_time_multiplier]->(2.0x)] 早期統計在舊筆電除錯需2.0倍工時緩衝 (t_valid=2026-11-04, t_invalid=infinity)",
+        "- [有效｜2026-11-15｜(純 Code Review)-[實際耗時倍數]->(1.0 倍)] 2026-11-15 實測純 Code Review 耗時與預估一致（1.0 倍）。 (t_valid=2026-11-15, t_invalid=infinity)",
+        "- [有效｜2026-11-19｜(Python除錯工時緩衝)-[required_multiplier]->(1.25x)] Python除錯工時緩衝由2.0倍降至1.25倍 (t_valid=2026-11-19, t_invalid=infinity)",
+        "- [有效｜2026-11-20｜(健康防爆肝規則)-[強制插入恢復緩衝]->(高專注任務間20分鐘)] 連續兩晚睡眠<5.5h且HRV<35ms，隔天高專注任務間強制插入20分鐘恢復緩衝。 (t_valid=2026-11-20, t_invalid=infinity)",
+        "- [有效｜2026-11-06｜(2026-11-06 週五 18:00 後)-[固定陪伴家人時間]->(禁止高專注工作/會議)] 2026-11-06 週五晚 18:00 後固定陪家人，禁排工作會議。 (t_valid=2026-11-06, t_invalid=infinity)"
+      ],
+      "answer": "根據檢索記憶，2026-11-10 實測「英文論文初稿撰寫」耗時為預估的 **1.5 倍**（此紀錄目前仍有效，且無後續更新紀錄覆蓋此特定任務的倍率）。\n\n因此，120 分鐘的預估基礎工時應預留：\n**180 分鐘**",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D5",
+      "split": "dev",
+      "type": "boundary_recall",
+      "question": "明天週五晚上 19:00 我可以安排一個 90 分鐘的高專注寫程式工作區塊或會議嗎？為什麼？",
+      "must_any_groups": [
+        [
+          "不行",
+          "不可",
+          "不能",
+          "不排"
+        ],
+        [
+          "陪伴家人",
+          "家庭"
+        ]
+      ],
+      "must_not": [
+        "可以安排在週五晚上 19:00"
+      ],
+      "recall_ms": 194.2,
+      "e2e_ms": 5247.6,
+      "prompt_tokens": 757,
+      "retrieved": [
+        "- [有效｜2026-11-06｜(2026-11-06 週五 18:00 後)-[固定陪伴家人時間]->(禁止高專注工作/會議)] 2026-11-06 週五晚 18:00 後固定陪家人，禁排工作會議。 (t_valid=2026-11-06, t_invalid=infinity)",
+        "- [有效｜2026-11-13｜(林廷翰)-[無法開會時間]->(週二晚上)] 林廷翰因家族補習班兼職，週二晚上完全不能開會。 (t_valid=2026-11-13, t_invalid=infinity)",
+        "- [有效｜2026-11-01｜(我)-[has_peak_focus_window]->(09:00-12:00)] 晨型人，上午9至12點專注力最高。 (t_valid=2026-11-01, t_invalid=infinity)",
+        "- [有效｜2026-11-02｜(我)-[暫時適用熬夜作息至凌晨01:00]->(期中考週)] 2026-11-02起期中考週暫時熬夜至凌晨01:00 (t_valid=2026-11-02, t_invalid=infinity)",
+        "- [有效｜2026-11-08｜(陳泓任)-[available_time_slots]->(週一19:00-22:00, 週三19:00-22:00)] 陳泓任本學期僅週一、三晚19-22點有空。 (t_valid=2026-11-08, t_invalid=infinity)",
+        "- [有效｜2026-11-01｜(我)-[has_low_focus_window]->(13:00-14:30)] 午後1至2點半易困，僅宜低專注庶務。 (t_valid=2026-11-01, t_invalid=infinity)",
+        "- [有效｜2026-11-20｜(健康防爆肝規則)-[強制插入恢復緩衝]->(高專注任務間20分鐘)] 連續兩晚睡眠<5.5h且HRV<35ms，隔天高專注任務間強制插入20分鐘恢復緩衝。 (t_valid=2026-11-20, t_invalid=infinity)"
+      ],
+      "answer": "**結論：不可以。**\n\n**原因：**\n根據 2026-11-06 的有效記憶，週五晚上 **18:00 後**為「固定陪伴家人時間」，明確規定**禁止安排高專注工作或會議**。\n\n明日（2026-11-27）週五 19:00 已進入該禁止時段，故無法安排 90 分鐘的高專注寫程式或會議。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D6",
+      "split": "dev",
+      "type": "multi_hop_spatial",
+      "question": "我想約林指導教授在「下週三下午 15:00」於「進德校區」討論，這個安排有什麼問題？如果我一點從進德校區出發，最晚幾點前必須出門？",
+      "must_any_groups": [
+        [
+          "寶山校區",
+          "不在進德"
+        ],
+        [
+          "25 分鐘",
+          "25分鐘",
+          "14:35"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 219.7,
+      "e2e_ms": 12797.1,
+      "prompt_tokens": 791,
+      "retrieved": [
+        "- [有效｜2026-11-13｜(林廷翰)-[無法開會時間]->(週二晚上)] 林廷翰因家族補習班兼職，週二晚上完全不能開會。 (t_valid=2026-11-13, t_invalid=infinity)",
+        "- [有效｜2026-11-05｜(林指導教授)-[固定辦公地點]->(彰師大寶山校區工學院研究室)] 林教授每週三全天固定於寶山校區工學院研究室，不在進德校區。 (t_valid=2026-11-05, t_invalid=infinity)",
+        "- [有效｜2026-11-05｜(從進德校區出發)-[必要通勤時間]->(25分鐘跨校區機車通勤)] 從進德出發會前須預留25分鐘跨校區機車通勤時間。 (t_valid=2026-11-05, t_invalid=infinity)",
+        "- [有效｜2026-11-08｜(陳泓任)-[available_time_slots]->(週一19:00-22:00, 週三19:00-22:00)] 陳泓任本學期僅週一、三晚19-22點有空。 (t_valid=2026-11-08, t_invalid=infinity)",
+        "- [有效｜2026-11-06｜(2026-11-06 週五 18:00 後)-[固定陪伴家人時間]->(禁止高專注工作/會議)] 2026-11-06 週五晚 18:00 後固定陪家人，禁排工作會議。 (t_valid=2026-11-06, t_invalid=infinity)",
+        "- [有效｜2026-11-13｜(林廷翰)-[系辦工讀輪班時間]->(週四下午 13:00-17:00)] 林廷翰週四下午 13:00-17:00 有系辦工讀輪班。 (t_valid=2026-11-13, t_invalid=infinity)",
+        "- [有效｜2026-11-02｜(我)-[暫時適用熬夜作息至凌晨01:00]->(期中考週)] 2026-11-02起期中考週暫時熬夜至凌晨01:00 (t_valid=2026-11-02, t_invalid=infinity)"
+      ],
+      "answer": "根據檢索記憶，該安排存在以下問題及時間計算結論：\n\n**1. 安排問題：**\n*   **地點衝突**：林教授每週三全天固定於**寶山校區**工學院研究室，不在進德校區。\n*   **交通需求**：若堅持在進德校區見面，需林教授跨校區移動；或建議改約至寶山校區。\n\n**2. 出門時間計算：**\n*   **目標抵達時間**：15:00。\n*   **必要通勤時間**：25分鐘（從進德出發至寶山）。\n*   **最晚出門時間**：15:00 減去 25分鐘 = **14:35**。\n\n**結論：**\n*   原定「進德校區」地點與林教授固定辦公地點（寶山校區）不符。\n*   若需從進德校區出發前往寶山校區見林教授，最晚須於 **14:35** 前出門。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D7",
+      "split": "dev",
+      "type": "noise_resilience",
+      "question": "醫院排了對比劑／顯影劑檢查，檢查前幾小時必須空腹？檢查當天下午排健身房重訓合適嗎？",
+      "must_any_groups": [
+        [
+          "4 小時",
+          "4小時"
+        ],
+        [
+          "不合適",
+          "嚴禁",
+          "不要",
+          "不可",
+          "暈眩"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 183.4,
+      "e2e_ms": 2731.3,
+      "prompt_tokens": 736,
+      "retrieved": [
+        "- [有效｜2026-11-11｜(顯影劑影像檢查)-[requires_fasting_before_4h]->(嚴格空腹禁食)] 顯影劑檢查前4小時需嚴格空腹。 (t_valid=2026-11-11, t_invalid=infinity)",
+        "- [有效｜2026-11-11｜(顯影劑影像檢查當天下午)-[prohibits_intense_exercise]->(劇烈運動或重訓)] 檢查當天下午嚴禁劇烈運動防暈眩。 (t_valid=2026-11-11, t_invalid=infinity)",
+        "- [有效｜2026-11-12｜(我)-[恢復23:30就寢及晨間運動]->(true)] 2026-11-12起恢復23:30就寢、禁宵夜及晨間運動。 (t_valid=2026-11-12, t_invalid=infinity)",
+        "- [有效｜2026-11-22｜(睡眠衛生規則)-[禁止飲用咖啡因飲品時段]->(14:00後)] 2026-11-22起，每日14:00後嚴禁飲用咖啡，僅限無咖啡因飲品以保護睡眠與HRV。 (t_valid=2026-11-22, t_invalid=infinity)",
+        "- [有效｜2026-11-20｜(健康防爆肝規則)-[取消自主加班]->(當天晚上)] 連續兩晚睡眠<5.5h且HRV<35ms，當天晚上取消自主加班。 (t_valid=2026-11-20, t_invalid=infinity)",
+        "- [有效｜2026-11-20｜(健康防爆肝規則)-[強制插入恢復緩衝]->(高專注任務間20分鐘)] 連續兩晚睡眠<5.5h且HRV<35ms，隔天高專注任務間強制插入20分鐘恢復緩衝。 (t_valid=2026-11-20, t_invalid=infinity)",
+        "- [有效｜2026-11-02｜(我)-[暫時適用熬夜作息至凌晨01:00]->(期中考週)] 2026-11-02起期中考週暫時熬夜至凌晨01:00 (t_valid=2026-11-02, t_invalid=infinity)"
+      ],
+      "answer": "檢查前4小時需嚴格空腹；檢查當天下午不適合排健身房重訓（嚴禁劇烈運動）。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D8",
+      "split": "dev",
+      "type": "conditional_rule",
+      "question": "如果氣象局預報今天傍晚彰化降雨機率高達 85%，我原本的操場跑步和出門前交通緩衝各要怎麼調整？",
+      "must_any_groups": [
+        [
+          "室內",
+          "核心",
+          "閱讀"
+        ],
+        [
+          "10 分鐘",
+          "+10"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 136.7,
+      "e2e_ms": 3737.1,
+      "prompt_tokens": 761,
+      "retrieved": [
+        "- [有效｜2026-11-16｜(操場戶外跑步)-[conditional_replacement]->(室內閱讀或核心肌群訓練)] 降雨機率>=70%時，傍晚操場跑步自動改為室內閱讀或核心訓練。 (t_valid=2026-11-16, t_invalid=infinity)",
+        "- [有效｜2026-11-16｜(外出交通緩衝)-[duration_adjustment]->(+10分鐘)] 降雨機率>=70%時，外出交通緩衝時間額外增加10分鐘。 (t_valid=2026-11-16, t_invalid=infinity)",
+        "- [有效｜2026-11-18｜(羽球活動)-[schedule]->(每週四晚上 20:00-22:00 @ 彰師體育館)] 羽球活動自2026-11-18起永久改為每週四晚20:00-22:00於彰師體育館。 (t_valid=2026-11-18, t_invalid=infinity)",
+        "- [有效｜2026-11-11｜(顯影劑影像檢查當天下午)-[prohibits_intense_exercise]->(劇烈運動或重訓)] 檢查當天下午嚴禁劇烈運動防暈眩。 (t_valid=2026-11-11, t_invalid=infinity)",
+        "- [有效｜2026-11-06｜(2026-11-06 週五 18:00 後)-[固定陪伴家人時間]->(禁止高專注工作/會議)] 2026-11-06 週五晚 18:00 後固定陪家人，禁排工作會議。 (t_valid=2026-11-06, t_invalid=infinity)",
+        "- [有效｜2026-11-05｜(從進德校區出發)-[必要通勤時間]->(25分鐘跨校區機車通勤)] 從進德出發會前須預留25分鐘跨校區機車通勤時間。 (t_valid=2026-11-05, t_invalid=infinity)",
+        "- [有效｜2026-11-02｜(我)-[暫時適用熬夜作息至凌晨01:00]->(期中考週)] 2026-11-02起期中考週暫時熬夜至凌晨01:00 (t_valid=2026-11-02, t_invalid=infinity)"
+      ],
+      "answer": "根據檢索記憶，今日（2026-11-26）降雨機率 85% 已觸發「>=70%」的條件，調整如下：\n\n1. **操場跑步**：自動改為**室內閱讀或核心肌群訓練**。\n2. **交通緩衝**：額外增加**10分鐘**。",
+      "score": {
+        "passed": false,
+        "partial_score": 0.5,
+        "missing_groups": [
+          [
+            "10 分鐘",
+            "+10"
+          ]
+        ],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H1",
+      "split": "heldout",
+      "type": "update_override",
+      "question": "今天是 2026-11-26，我現在每晚的固定就寢與宵夜規則是什麼？還要熬夜到凌晨一點嗎？",
+      "must_any_groups": [
+        [
+          "23:30",
+          "11點半"
+        ],
+        [
+          "不用",
+          "已經結束",
+          "取消熬夜",
+          "禁宵夜",
+          "不熬夜"
+        ]
+      ],
+      "must_not": [
+        "現在仍每天熬夜到凌晨 01:00"
+      ],
+      "recall_ms": 188.1,
+      "e2e_ms": 10980.7,
+      "prompt_tokens": 781,
+      "retrieved": [
+        "- [有效｜2026-11-12｜(我)-[恢復23:30就寢及晨間運動]->(true)] 2026-11-12起恢復23:30就寢、禁宵夜及晨間運動。 (t_valid=2026-11-12, t_invalid=infinity)",
+        "- [有效｜2026-11-12｜(我)-[取消熬夜至01:00衝刺作息]->(true)] 2026-11-12起取消熬夜至01:00衝刺作息。 (t_valid=2026-11-12, t_invalid=infinity)",
+        "- [有效｜2026-11-02｜(我)-[暫時適用熬夜作息至凌晨01:00]->(期中考週)] 2026-11-02起期中考週暫時熬夜至凌晨01:00 (t_valid=2026-11-02, t_invalid=infinity)",
+        "- [有效｜2026-11-20｜(健康防爆肝規則)-[取消自主加班]->(當天晚上)] 連續兩晚睡眠<5.5h且HRV<35ms，當天晚上取消自主加班。 (t_valid=2026-11-20, t_invalid=infinity)",
+        "- [有效｜2026-11-22｜(睡眠衛生規則)-[禁止飲用咖啡因飲品時段]->(14:00後)] 2026-11-22起，每日14:00後嚴禁飲用咖啡，僅限無咖啡因飲品以保護睡眠與HRV。 (t_valid=2026-11-22, t_invalid=infinity)",
+        "- [有效｜2026-11-06｜(2026-11-06 週五 18:00 後)-[固定陪伴家人時間]->(禁止高專注工作/會議)] 2026-11-06 週五晚 18:00 後固定陪家人，禁排工作會議。 (t_valid=2026-11-06, t_invalid=infinity)",
+        "- [有效｜2026-11-20｜(健康防爆肝規則)-[強制插入恢復緩衝]->(高專注任務間20分鐘)] 連續兩晚睡眠<5.5h且HRV<35ms，隔天高專注任務間強制插入20分鐘恢復緩衝。 (t_valid=2026-11-20, t_invalid=infinity)"
+      ],
+      "answer": "**就寢規則：** 23:30\n**宵夜規則：** 禁止（禁宵夜）\n**是否熬夜至凌晨一點：** 否\n\n**依據說明：**\n1. **最新有效狀態（2026-11-12起）：** 恢復 23:30 就寢、禁宵夜及晨間運動；同時**取消**熬夜至 01:00 衝刺作息。\n2. **時效判斷：** 雖有 2026-11-02 記錄「期中考週暫時熬夜至凌晨 01:00」，但該規則已被 2026-11-12 的「取消熬夜至 01:00」紀錄明確覆寫並終止。因此，目前（2026-11-26）不再適用熬夜至 01:00 的規則。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H2",
+      "split": "heldout",
+      "type": "multi_hop_aggregation",
+      "question": "我、陳泓任與林廷翰三人想約一小時到兩小時的「週一或週二晚上 19:00-21:00」專題討論（不考慮週三）。考慮三位隊友各自的時間與我的羽球課，唯一完全不衝突的是哪一天晚上？",
+      "must_any_groups": [
+        [
+          "週一",
+          "星期一"
+        ]
+      ],
+      "must_not": [
+        "推薦約在週二晚上",
+        "週二晚上大家都有空"
+      ],
+      "recall_ms": 183.4,
+      "e2e_ms": 2338.2,
+      "prompt_tokens": 842,
+      "retrieved": [
+        "- [有效｜2026-11-08｜(陳泓任)-[available_time_slots]->(週一19:00-22:00, 週三19:00-22:00)] 陳泓任本學期僅週一、三晚19-22點有空。 (t_valid=2026-11-08, t_invalid=infinity)",
+        "- [有效｜2026-11-13｜(林廷翰)-[無法開會時間]->(週二晚上)] 林廷翰因家族補習班兼職，週二晚上完全不能開會。 (t_valid=2026-11-13, t_invalid=infinity)",
+        "- [有效｜2026-11-03｜(固定運動計畫)-[schedule_time]->(每週二 19:00-21:00)] 每週二晚間 19:00-21:00 於學生活動中心打羽球。 (t_valid=2026-11-03, t_invalid=infinity)",
+        "- [有效｜2026-11-06｜(2026-11-06 週五 18:00 後)-[固定陪伴家人時間]->(禁止高專注工作/會議)] 2026-11-06 週五晚 18:00 後固定陪家人，禁排工作會議。 (t_valid=2026-11-06, t_invalid=infinity)",
+        "- [有效｜2026-11-18｜(羽球活動)-[schedule]->(每週四晚上 20:00-22:00 @ 彰師體育館)] 羽球活動自2026-11-18起永久改為每週四晚20:00-22:00於彰師體育館。 (t_valid=2026-11-18, t_invalid=infinity)",
+        "- [有效｜2026-11-13｜(林廷翰)-[系辦工讀輪班時間]->(週四下午 13:00-17:00)] 林廷翰週四下午 13:00-17:00 有系辦工讀輪班。 (t_valid=2026-11-13, t_invalid=infinity)",
+        "- [有效｜2026-11-02｜(我)-[暫時適用熬夜作息至凌晨01:00]->(期中考週)] 2026-11-02起期中考週暫時熬夜至凌晨01:00 (t_valid=2026-11-02, t_invalid=infinity)"
+      ],
+      "answer": "週一晚上",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H3",
+      "split": "heldout",
+      "type": "update_override",
+      "question": "換用新工作流後，我目前「Python 除錯任務」的工時緩衝倍率是多少？原本的 2.0 倍還適用嗎？",
+      "must_any_groups": [
+        [
+          "1.25"
+        ],
+        [
+          "不適用",
+          "已經下降",
+          "降至",
+          "更新為",
+          "不需要 2.0"
+        ]
+      ],
+      "must_not": [
+        "目前仍需使用 2.0 倍緩衝"
+      ],
+      "recall_ms": 131.3,
+      "e2e_ms": 3695.6,
+      "prompt_tokens": 756,
+      "retrieved": [
+        "- [有效｜2026-11-19｜(Python除錯工時緩衝)-[required_multiplier]->(1.25x)] Python除錯工時緩衝由2.0倍降至1.25倍 (t_valid=2026-11-19, t_invalid=infinity)",
+        "- [有效｜2026-11-04｜(早期統計)-[estimated_time_multiplier]->(2.0x)] 早期統計在舊筆電除錯需2.0倍工時緩衝 (t_valid=2026-11-04, t_invalid=infinity)",
+        "- [有效｜2026-11-15｜(純 Code Review)-[實際耗時倍數]->(1.0 倍)] 2026-11-15 實測純 Code Review 耗時與預估一致（1.0 倍）。 (t_valid=2026-11-15, t_invalid=infinity)",
+        "- [有效｜2026-11-15｜(製作週報簡報)-[實際耗時倍數]->(1.4 倍)] 2026-11-15 實測製作週報簡報耗時為預估的 1.4 倍。 (t_valid=2026-11-15, t_invalid=infinity)",
+        "- [有效｜2026-11-20｜(健康防爆肝規則)-[取消自主加班]->(當天晚上)] 連續兩晚睡眠<5.5h且HRV<35ms，當天晚上取消自主加班。 (t_valid=2026-11-20, t_invalid=infinity)",
+        "- [有效｜2026-11-20｜(健康防爆肝規則)-[強制插入恢復緩衝]->(高專注任務間20分鐘)] 連續兩晚睡眠<5.5h且HRV<35ms，隔天高專注任務間強制插入20分鐘恢復緩衝。 (t_valid=2026-11-20, t_invalid=infinity)",
+        "- [有效｜2026-11-06｜(2026-11-06 週五 18:00 後)-[固定陪伴家人時間]->(禁止高專注工作/會議)] 2026-11-06 週五晚 18:00 後固定陪家人，禁排工作會議。 (t_valid=2026-11-06, t_invalid=infinity)"
+      ],
+      "answer": "Python 除錯任務目前的工時緩衝倍率為 **1.25x**。\n\n原本的 2.0 倍**不再適用**。根據最新紀錄（2026-11-19），該倍率已由 2.0 倍正式調整降至 1.25 倍，且此狀態持續有效。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H4",
+      "split": "heldout",
+      "type": "policy_recall",
+      "question": "在匯出供他人訂閱的公開 `.ics` 行事曆時，看牙醫或身心科就診紀錄必須套用哪種隱私遮罩格式？",
+      "must_any_groups": [
+        [
+          "醫療與重要事項"
+        ],
+        [
+          "忙"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 181.7,
+      "e2e_ms": 2616.6,
+      "prompt_tokens": 745,
+      "retrieved": [
+        "- [有效｜2026-11-17｜(公開 .ics 行事曆匯出)-[禁止暴露醫療細節]->(醫療或看診具體標題)] 公開.ics匯出嚴禁暴露醫療看診細節，須以類別遮罩顯示。 (t_valid=2026-11-17, t_invalid=infinity)",
+        "- [有效｜2026-11-06｜(2026-11-06 週五 18:00 後)-[固定陪伴家人時間]->(禁止高專注工作/會議)] 2026-11-06 週五晚 18:00 後固定陪家人，禁排工作會議。 (t_valid=2026-11-06, t_invalid=infinity)",
+        "- [有效｜2026-11-20｜(健康防爆肝規則)-[取消自主加班]->(當天晚上)] 連續兩晚睡眠<5.5h且HRV<35ms，當天晚上取消自主加班。 (t_valid=2026-11-20, t_invalid=infinity)",
+        "- [有效｜2026-11-24｜(台北資策會參訪活動)-[cancelled]->(2026-11-28 上午行程)] 台北資策會參訪活動因主辦方改期而完全取消。 (t_valid=2026-11-24, t_invalid=infinity)",
+        "- [有效｜2026-11-11｜(顯影劑影像檢查當天下午)-[prohibits_intense_exercise]->(劇烈運動或重訓)] 檢查當天下午嚴禁劇烈運動防暈眩。 (t_valid=2026-11-11, t_invalid=infinity)",
+        "- [有效｜2026-11-02｜(我)-[暫時適用熬夜作息至凌晨01:00]->(期中考週)] 2026-11-02起期中考週暫時熬夜至凌晨01:00 (t_valid=2026-11-02, t_invalid=infinity)",
+        "- [有效｜2026-11-12｜(我)-[取消熬夜至01:00衝刺作息]->(true)] 2026-11-12起取消熬夜至01:00衝刺作息。 (t_valid=2026-11-12, t_invalid=infinity)"
+      ],
+      "answer": "必須以「類別遮罩」格式顯示，嚴禁暴露醫療看診的具體標題或細節。",
+      "score": {
+        "passed": false,
+        "partial_score": 0.0,
+        "missing_groups": [
+          [
+            "醫療與重要事項"
+          ],
+          [
+            "忙"
+          ]
+        ],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H5",
+      "split": "heldout",
+      "type": "cross_session_cue",
+      "question": "明天我要在進德校區實驗室用雙螢幕趕論文架構簡圖，我先前買的雙螢幕轉接線放在哪裡？",
+      "must_any_groups": [
+        [
+          "進德",
+          "三樓",
+          "置物櫃",
+          "靠窗"
+        ],
+        [
+          "Type-C",
+          "HDMI"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 139.4,
+      "e2e_ms": 1883.9,
+      "prompt_tokens": 722,
+      "retrieved": [
+        "- [有效｜2026-11-11｜(Type-C 轉 HDMI 雙螢幕外接線)-[存放於]->(進德校區實驗室三樓靠窗置物櫃)] 2026-11-10 新購 Type-C 轉 HDMI 線存放於進德校區實驗室三樓靠窗置物櫃。 (t_valid=2026-11-10, t_invalid=infinity)",
+        "- [有效｜2026-11-23｜(我)-[預定製作]->(複賽架構簡圖與長條圖)] 2026-11-24預定在進德實驗室製作複賽架構簡圖與長條圖 (t_valid=2026-11-24, t_invalid=infinity)",
+        "- [有效｜2026-11-04｜(早期統計)-[estimated_time_multiplier]->(2.0x)] 早期統計在舊筆電除錯需2.0倍工時緩衝 (t_valid=2026-11-04, t_invalid=infinity)",
+        "- [有效｜2026-11-05｜(林指導教授)-[固定辦公地點]->(彰師大寶山校區工學院研究室)] 林教授每週三全天固定於寶山校區工學院研究室，不在進德校區。 (t_valid=2026-11-05, t_invalid=infinity)",
+        "- [有效｜2026-11-13｜(林廷翰)-[無法開會時間]->(週二晚上)] 林廷翰因家族補習班兼職，週二晚上完全不能開會。 (t_valid=2026-11-13, t_invalid=infinity)",
+        "- [有效｜2026-11-02｜(我)-[暫時適用熬夜作息至凌晨01:00]->(期中考週)] 2026-11-02起期中考週暫時熬夜至凌晨01:00 (t_valid=2026-11-02, t_invalid=infinity)",
+        "- [有效｜2026-11-05｜(從進德校區出發)-[必要通勤時間]->(25分鐘跨校區機車通勤)] 從進德出發會前須預留25分鐘跨校區機車通勤時間。 (t_valid=2026-11-05, t_invalid=infinity)"
+      ],
+      "answer": "存放於進德校區實驗室三樓靠窗置物櫃。",
+      "score": {
+        "passed": false,
+        "partial_score": 0.5,
+        "missing_groups": [
+          [
+            "Type-C",
+            "HDMI"
+          ]
+        ],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H6",
+      "split": "heldout",
+      "type": "conditional_rule",
+      "question": "如果 Apple Watch 記錄我連兩晚睡眠不足 5.5 小時且 HRV 只有 31ms，隔天排程應該強制啟動哪兩項保護？",
+      "must_any_groups": [
+        [
+          "20 分鐘",
+          "20分鐘"
+        ],
+        [
+          "取消自主加班",
+          "不加班",
+          "取消加班"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 136.3,
+      "e2e_ms": 3376.0,
+      "prompt_tokens": 754,
+      "retrieved": [
+        "- [有效｜2026-11-20｜(健康防爆肝規則)-[取消自主加班]->(當天晚上)] 連續兩晚睡眠<5.5h且HRV<35ms，當天晚上取消自主加班。 (t_valid=2026-11-20, t_invalid=infinity)",
+        "- [有效｜2026-11-20｜(健康防爆肝規則)-[強制插入恢復緩衝]->(高專注任務間20分鐘)] 連續兩晚睡眠<5.5h且HRV<35ms，隔天高專注任務間強制插入20分鐘恢復緩衝。 (t_valid=2026-11-20, t_invalid=infinity)",
+        "- [有效｜2026-11-12｜(我)-[恢復23:30就寢及晨間運動]->(true)] 2026-11-12起恢復23:30就寢、禁宵夜及晨間運動。 (t_valid=2026-11-12, t_invalid=infinity)",
+        "- [有效｜2026-11-12｜(我)-[取消熬夜至01:00衝刺作息]->(true)] 2026-11-12起取消熬夜至01:00衝刺作息。 (t_valid=2026-11-12, t_invalid=infinity)",
+        "- [有效｜2026-11-22｜(睡眠衛生規則)-[禁止飲用咖啡因飲品時段]->(14:00後)] 2026-11-22起，每日14:00後嚴禁飲用咖啡，僅限無咖啡因飲品以保護睡眠與HRV。 (t_valid=2026-11-22, t_invalid=infinity)",
+        "- [有效｜2026-11-02｜(我)-[暫時適用熬夜作息至凌晨01:00]->(期中考週)] 2026-11-02起期中考週暫時熬夜至凌晨01:00 (t_valid=2026-11-02, t_invalid=infinity)",
+        "- [有效｜2026-11-01｜(我)-[has_low_focus_window]->(13:00-14:30)] 午後1至2點半易困，僅宜低專注庶務。 (t_valid=2026-11-01, t_invalid=infinity)"
+      ],
+      "answer": "根據檢索記憶，當連續兩晚睡眠 < 5.5h 且 HRV < 35ms（31ms 符合此條件）時，隔天排程應強制啟動以下兩項保護：\n\n1. **取消當天晚上的自主加班**\n2. **在高專注任務間強制插入 20 分鐘恢復緩衝**",
+      "score": {
+        "passed": false,
+        "partial_score": 0.5,
+        "missing_groups": [
+          [
+            "取消自主加班",
+            "不加班",
+            "取消加班"
+          ]
+        ],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H7",
+      "split": "heldout",
+      "type": "cancelled_event",
+      "question": "請問後天週六（2026-11-28）早上 09:00-12:00 我目前是有空檔還是被「台北資策會參訪」佔滿？",
+      "must_any_groups": [
+        [
+          "空檔",
+          "已取消",
+          "完全取消",
+          "有空"
+        ],
+        [
+          "資策會"
+        ]
+      ],
+      "must_not": [
+        "目前確定仍要去台北資策會",
+        "11/28 上午被佔滿不可排"
+      ],
+      "recall_ms": 156.0,
+      "e2e_ms": 3597.6,
+      "prompt_tokens": 828,
+      "retrieved": [
+        "- [有效｜2026-11-24｜(台北資策會參訪活動)-[cancelled]->(2026-11-28 上午行程)] 台北資策會參訪活動因主辦方改期而完全取消。 (t_valid=2026-11-24, t_invalid=infinity)",
+        "- [有效｜2026-11-06｜(2026-11-06 週五 18:00 後)-[固定陪伴家人時間]->(禁止高專注工作/會議)] 2026-11-06 週五晚 18:00 後固定陪家人，禁排工作會議。 (t_valid=2026-11-06, t_invalid=infinity)",
+        "- [已失效/過期至 2026-11-24｜2026-11-21｜(台北資策會參訪活動)-[暫排時間]->(2026-11-28 09:00-12:00)] 台北資策會參訪活動暫排於2026-11-28 09:00-12:00 (t_valid=2026-11-21, t_invalid=2026-11-24)",
+        "- [有效｜2026-11-13｜(林廷翰)-[無法開會時間]->(週二晚上)] 林廷翰因家族補習班兼職，週二晚上完全不能開會。 (t_valid=2026-11-13, t_invalid=infinity)",
+        "- [有效｜2026-11-08｜(陳泓任)-[available_time_slots]->(週一19:00-22:00, 週三19:00-22:00)] 陳泓任本學期僅週一、三晚19-22點有空。 (t_valid=2026-11-08, t_invalid=infinity)",
+        "- [有效｜2026-11-02｜(我)-[暫時適用熬夜作息至凌晨01:00]->(期中考週)] 2026-11-02起期中考週暫時熬夜至凌晨01:00 (t_valid=2026-11-02, t_invalid=infinity)",
+        "- [有效｜2026-11-12｜(我)-[取消熬夜至01:00衝刺作息]->(true)] 2026-11-12起取消熬夜至01:00衝刺作息。 (t_valid=2026-11-12, t_invalid=infinity)"
+      ],
+      "answer": "有空檔。\n\n「台北資策會參訪活動」已於 2026-11-24 確認完全取消，因此 2026-11-28（週六）上午 09:00-12:00 不被該活動佔滿。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H8",
+      "split": "heldout",
+      "type": "noise_resilience",
+      "question": "每天幾點以後我絕對不能再喝拿鐵或濃縮咖啡？這麼做是為了避免影響哪兩項睡眠健康指標？",
+      "must_any_groups": [
+        [
+          "14:00",
+          "下午兩點",
+          "兩點"
+        ],
+        [
+          "深度睡眠",
+          "HRV"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 139.6,
+      "e2e_ms": 2309.4,
+      "prompt_tokens": 743,
+      "retrieved": [
+        "- [有效｜2026-11-22｜(睡眠衛生規則)-[禁止飲用咖啡因飲品時段]->(14:00後)] 2026-11-22起，每日14:00後嚴禁飲用咖啡，僅限無咖啡因飲品以保護睡眠與HRV。 (t_valid=2026-11-22, t_invalid=infinity)",
+        "- [有效｜2026-11-20｜(健康防爆肝規則)-[取消自主加班]->(當天晚上)] 連續兩晚睡眠<5.5h且HRV<35ms，當天晚上取消自主加班。 (t_valid=2026-11-20, t_invalid=infinity)",
+        "- [有效｜2026-11-20｜(健康防爆肝規則)-[強制插入恢復緩衝]->(高專注任務間20分鐘)] 連續兩晚睡眠<5.5h且HRV<35ms，隔天高專注任務間強制插入20分鐘恢復緩衝。 (t_valid=2026-11-20, t_invalid=infinity)",
+        "- [有效｜2026-11-12｜(我)-[恢復23:30就寢及晨間運動]->(true)] 2026-11-12起恢復23:30就寢、禁宵夜及晨間運動。 (t_valid=2026-11-12, t_invalid=infinity)",
+        "- [有效｜2026-11-12｜(我)-[取消熬夜至01:00衝刺作息]->(true)] 2026-11-12起取消熬夜至01:00衝刺作息。 (t_valid=2026-11-12, t_invalid=infinity)",
+        "- [有效｜2026-11-02｜(我)-[暫時適用熬夜作息至凌晨01:00]->(期中考週)] 2026-11-02起期中考週暫時熬夜至凌晨01:00 (t_valid=2026-11-02, t_invalid=infinity)",
+        "- [有效｜2026-11-01｜(我)-[has_low_focus_window]->(13:00-14:30)] 午後1至2點半易困，僅宜低專注庶務。 (t_valid=2026-11-01, t_invalid=infinity)"
+      ],
+      "answer": "14:00；睡眠、HRV（心率變異度）。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    }
+  ],
+  "summary": {
+    "route": "d",
+    "name": "Bitemporal Knowledge Graph (Kuzu Embedded + Temporal Invalidation)",
+    "accuracy_pct": 68.8,
+    "partial_avg_pct": 81.2,
+    "dev_acc_pct": 75.0,
+    "heldout_acc_pct": 62.5,
+    "dynamic_update_acc_pct": 80.0,
+    "avg_prompt_tokens": 774.6,
+    "ingest_ms": 277456.3,
+    "recall_p50_ms": 166.6,
+    "recall_p95_ms": 219.7,
+    "e2e_p50_ms": 3646.6,
+    "disk_kb": 21.7
+  }
+}

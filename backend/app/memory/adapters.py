@@ -53,7 +53,7 @@ class OpenVikingMemoryProvider:
             resp = httpx.post(
                 f"{self.endpoint}/api/v1/content/write",
                 json={"uri": uri, "content": content, "mode": "replace", "wait": True},
-                timeout=8.0,
+                timeout=25.0,
             )
             if resp.status_code >= 400:
                 log.debug("OpenViking 寫入回應異常 %s：%s", resp.status_code, resp.text[:200])
@@ -73,8 +73,8 @@ class OpenVikingMemoryProvider:
         try:
             resp = httpx.post(
                 f"{self.endpoint}/api/v1/search/find",
-                json={"query": query, "target_uri": target_uri, "limit": limit},
-                timeout=6.0,
+                json={"query": query, "target_uri": target_uri, "limit": limit, "read_content": True},
+                timeout=15.0,
             )
             if resp.status_code == 200:
                 body = resp.json()

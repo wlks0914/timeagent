@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/Users/wlk0615/timeagent/backend/../benchmarks/run_memory_routes_af.py", line 980, in main
+    out = _run_route_a0(data_dir, client, args.omlx_v1, args.model_id)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/wlk0615/timeagent/backend/../benchmarks/run_memory_routes_af.py", line 360, in _run_route_a0
+    provider.save(namespace=m["ns"], key=m["key"], content=m["text"], auto_created=False)
+    ^^^^^^^^^^^^^
+AttributeError: 'LiteMemoryProvider' object has no attribute 'save'
