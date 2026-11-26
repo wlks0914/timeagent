@@ -8,6 +8,7 @@
 """
 from __future__ import annotations
 
+import heapq
 import json
 import sqlite3
 import time
@@ -67,7 +68,7 @@ def add_project_task(
     now_str = repo.to_db(repo.now_utc())
     dl_str = repo.to_db(deadline_at) if deadline_at else None
     with conn:
-        return int(
+        tid = int(
             conn.execute(
                 """INSERT INTO project_task
                    (project_id, title, estimated_minutes, energy_level, priority, depends_on_task_id, deadline_at, status, created_at)
@@ -75,6 +76,60 @@ def add_project_task(
                 (project_id, title.strip(), estimated_minutes, energy_level, priority, depends_on_task_id, dl_str, now_str),
             ).lastrowid
         )
+        if depends_on_task_id is not None:
+            conn.execute(
+                "INSERT OR IGNORE INTO project_task_dep (task_id, depends_on_task_id) VALUES (?, ?)",
+                (tid, int(depends_on_task_id)),
+            )
+        return tid
+
+
+def _load_task_deps(
+    conn: sqlite3.Connection,
+    tasks_by_id: dict[int, dict[str, Any]],
+) -> dict[int, list[int]]:
+    """合併 project_task.depends_on_task_id（主要前置）與 project_task_dep（多前置）為完整前置清單。
+
+    回傳 task_id -> 前置 task_id 清單（主要前置在前，其餘遞增排序；僅保留存在於 tasks_by_id 且非自身者）。
+    """
+    extra: dict[int, set[int]] = defaultdict(set)
+    if tasks_by_id:
+        placeholders = ",".join("?" for _ in tasks_by_id)
+        rows = conn.execute(
+            f"SELECT task_id, depends_on_task_id FROM project_task_dep WHERE task_id IN ({placeholders})",
+            tuple(tasks_by_id),
+        ).fetchall()
+        for r in rows:
+            extra[int(r[0])].add(int(r[1]))
+    result: dict[int, list[int]] = {}
+    for tid in sorted(tasks_by_id):
+        primary = tasks_by_id[tid].get("depends_on_task_id")
+        ordered: list[int] = []
+        if primary is not None and int(primary) in tasks_by_id and int(primary) != tid:
+            ordered.append(int(primary))
+        for dep in sorted(extra.get(tid, ())):
+            if dep in tasks_by_id and dep != tid and dep not in ordered:
+                ordered.append(dep)
+        result[tid] = ordered
+    return result
+
+
+def _dep_ids_of(task: dict[str, Any], tasks_by_id: dict[int, dict[str, Any]]) -> list[int]:
+    """取得單一任務之完整前置清單（合併 depends_on_task_id 與 depends_on_task_ids）。"""
+    tid = int(task["id"]) if task.get("id") is not None else None
+    raw_ids: list[Any] = []
+    if task.get("depends_on_task_id") is not None:
+        raw_ids.append(task["depends_on_task_id"])
+    if task.get("depends_on_task_ids"):
+        raw_ids.extend(task["depends_on_task_ids"])
+    out: list[int] = []
+    for d in raw_ids:
+        if d is None:
+            continue
+        di = int(d)
+        if di in tasks_by_id and di != tid and di not in out:
+            out.append(di)
+    return out
 
 
 def list_projects_with_tasks(conn: sqlite3.Connection) -> list[dict[str, Any]]:
@@ -85,9 +140,13 @@ def list_projects_with_tasks(conn: sqlite3.Connection) -> list[dict[str, Any]]:
            LEFT JOIN event e ON t.scheduled_event_id = e.id
            ORDER BY t.id"""
     ).fetchall()
+    task_rows = [dict(t) for t in tasks]
+    all_tasks = {int(t["id"]): t for t in task_rows}
+    deps_map = _load_task_deps(conn, all_tasks)
     by_proj: dict[int, list[dict[str, Any]]] = defaultdict(list)
-    for t in tasks:
-        by_proj[int(t["project_id"])].append(dict(t))
+    for t in task_rows:
+        t["depends_on_task_ids"] = list(deps_map.get(int(t["id"]), []))
+        by_proj[int(t["project_id"])].append(t)
     return [dict(p) | {"tasks": by_proj[int(p["id"])]} for p in projects]
 
 
@@ -186,16 +245,30 @@ def create_structured_wbs(
                 raise ValueError(f"任務「{title}」的 priority 無效：{prio_raw}") from exc
             priority = max(1, min(5, prio_val))
 
+        dep_list: list[int] = []
         dep_idx = raw.get("depends_on_index")
         if dep_idx is not None:
             if isinstance(dep_idx, bool) or not isinstance(dep_idx, int):
                 raise ValueError(f"任務「{title}」的 depends_on_index 必須為 0-based 整數索引。")
-            if dep_idx < 0 or dep_idx >= n:
+            dep_list.append(dep_idx)
+        dep_indices = raw.get("depends_on_indices")
+        if dep_indices is not None:
+            if not isinstance(dep_indices, (list, tuple)):
+                raise ValueError(f"任務「{title}」的 depends_on_indices 必須為 0-based 整數索引清單。")
+            for di in dep_indices:
+                if isinstance(di, bool) or not isinstance(di, int):
+                    raise ValueError(f"任務「{title}」的 depends_on_indices 必須為 0-based 整數索引清單。")
+                dep_list.append(di)
+        merged_deps: list[int] = []
+        for di in dep_list:
+            if di < 0 or di >= n:
                 raise ValueError(
-                    f"任務「{title}」的 depends_on_index={dep_idx} 超出範圍（有效索引為 0..{n - 1}）。"
+                    f"任務「{title}」的 depends_on_index={di} 超出範圍（有效索引為 0..{n - 1}）。"
                 )
-            if dep_idx == idx:
-                raise ValueError(f"任務「{title}」不可將自己設為前置相依任務（depends_on_index={dep_idx}）。")
+            if di == idx:
+                raise ValueError(f"任務「{title}」不可將自己設為前置相依任務（depends_on_index={di}）。")
+            if di not in merged_deps:
+                merged_deps.append(di)
 
         dl_raw = raw.get("deadline_iso")
         dl_dt: datetime | None = None
@@ -213,7 +286,7 @@ def create_structured_wbs(
                 "estimated_minutes": estimated_minutes,
                 "energy_level": energy_level,
                 "priority": priority,
-                "depends_on_index": dep_idx,
+                "depends_on_indices": merged_deps,
                 "deadline_dt": dl_dt,
             }
         )
@@ -222,8 +295,7 @@ def create_structured_wbs(
     children: dict[int, list[int]] = defaultdict(list)
     indegree = [0] * n
     for idx, spec in enumerate(normalized):
-        dep = spec["depends_on_index"]
-        if dep is not None:
+        for dep in spec["depends_on_indices"]:
             children[dep].append(idx)
             indegree[idx] += 1
 
@@ -238,7 +310,7 @@ def create_structured_wbs(
                 queue.append(v)
 
     if len(topo_order) != n:
-        raise ValueError("專案任務相依關係存在循環依賴（Cycle），請修正 depends_on_index 後重試。")
+        raise ValueError("專案任務相依關係存在循環依賴（Cycle），請修正 depends_on_index／depends_on_indices 後重試。")
 
     habit_profile = habits.compute_habit_profile(conn)
     duration_mult = float(habit_profile["duration_multiplier"])
@@ -250,8 +322,8 @@ def create_structured_wbs(
     with conn:
         for idx in topo_order:
             spec = normalized[idx]
-            dep_idx = spec["depends_on_index"]
-            dep_task_id = index_to_task_id[dep_idx] if dep_idx is not None else None
+            dep_task_ids = [index_to_task_id[di] for di in spec["depends_on_indices"]]
+            dep_task_id = dep_task_ids[0] if dep_task_ids else None
             dl_str = repo.to_db(spec["deadline_dt"]) if spec["deadline_dt"] else None
             tid = int(
                 conn.execute(
@@ -272,6 +344,11 @@ def create_structured_wbs(
                 ).lastrowid
             )
             index_to_task_id[idx] = tid
+            for dep_tid in dep_task_ids:
+                conn.execute(
+                    "INSERT OR IGNORE INTO project_task_dep (task_id, depends_on_task_id) VALUES (?, ?)",
+                    (tid, dep_tid),
+                )
             results_by_idx[idx] = {
                 "task_id": tid,
                 "title": spec["title"],
@@ -280,6 +357,7 @@ def create_structured_wbs(
                 "energy_level": spec["energy_level"],
                 "priority": spec["priority"],
                 "depends_on_task_id": dep_task_id,
+                "depends_on_task_ids": dep_task_ids,
                 "deadline_at": dl_str,
             }
 
@@ -305,18 +383,15 @@ def compute_cpm_metrics(
         return {}
     fixed_spans_map = fixed_task_spans or {}
     children: dict[int, list[int]] = defaultdict(list)
-    parent_of: dict[int, int | None] = {}
+    parents_of: dict[int, list[int]] = {}
     indegree: dict[int, int] = {tid: 0 for tid in tasks_by_id}
 
     for tid in sorted(tasks_by_id):
-        dep = tasks_by_id[tid].get("depends_on_task_id")
-        if dep is not None and int(dep) in tasks_by_id and int(dep) != tid:
-            pid = int(dep)
-            parent_of[tid] = pid
+        pids = _dep_ids_of(tasks_by_id[tid], tasks_by_id)
+        parents_of[tid] = pids
+        for pid in pids:
             children[pid].append(tid)
             indegree[tid] += 1
-        else:
-            parent_of[tid] = None
 
     queue: deque[int] = deque(tid for tid in sorted(tasks_by_id) if indegree[tid] == 0)
     topo_order: list[int] = []
@@ -340,8 +415,8 @@ def compute_cpm_metrics(
             ef_map[tid] = fe
             continue
         dur = int(tasks_by_id[tid]["calibrated_minutes"])
-        pid = parent_of[tid]
-        if pid is not None:
+        es_val = now_min
+        for pid in parents_of[tid]:
             p_extra = (
                 rec_break_high
                 if (
@@ -351,9 +426,9 @@ def compute_cpm_metrics(
                 )
                 else 0
             )
-            es_val = max(now_min, ef_map[pid] + p_extra)
-        else:
-            es_val = now_min
+            cand_es = ef_map[pid] + p_extra
+            if cand_es > es_val:
+                es_val = cand_es
         es_map[tid] = es_val
         ef_map[tid] = es_val + dur
 
@@ -460,10 +535,9 @@ def _collect_cascade_alerts(
     to_min: Callable[[datetime], int] | None = None,
 ) -> list[dict[str, Any]]:
     children: dict[int, list[int]] = defaultdict(list)
-    for tid, t in tasks_by_id.items():
-        dep = t.get("depends_on_task_id")
-        if dep is not None and int(dep) in tasks_by_id:
-            children[int(dep)].append(tid)
+    for tid in sorted(tasks_by_id):
+        for pid in _dep_ids_of(tasks_by_id[tid], tasks_by_id):
+            children[pid].append(tid)
 
     def _downstream(root_id: int) -> list[str]:
         seen, queue, names = {root_id}, list(children[root_id]), []
@@ -602,6 +676,10 @@ def solve_unified_schedule(
         if d["scheduled_event_id"] is not None:
             linked_event_ids.add(int(d["scheduled_event_id"]))
 
+    deps_by_tid = _load_task_deps(conn, tasks_by_id)
+    for tid, d in tasks_by_id.items():
+        d["depends_on_task_ids"] = deps_by_tid.get(tid, [])
+
     events_by_id = {e.id: e for e in events}
     started_ids = {e.id for e in events if e.start_at <= now}
 
@@ -640,10 +718,11 @@ def solve_unified_schedule(
     horizon_end_min = horizon_days * 1440
     obj_scale = 15  # 縮放係數使線性早排懲罰 -2*eff_s 與原 15 分鐘刻度一致，徹底移除 s//15 整數除法
     ev_vars: dict[int, tuple[cp_model.IntVar, cp_model.BoolVar, int]] = {}
+    ev_hint_specs: list[tuple[cp_model.IntVar, cp_model.BoolVar, cp_model.IntVar, int, int, int, list[int]]] = []
     obj_terms: list[Any] = []
 
     # 1) 個人可移動行程
-    for ev in movable_personal:
+    for ev_idx, ev in enumerate(movable_personal):
         dur = to_min(ev.end_at) - to_min(ev.start_at)
         buf = buffers.get(ev.id, 0)
         day = ev.start_at.astimezone(tz).replace(hour=0, minute=0, second=0, microsecond=0)
@@ -654,14 +733,16 @@ def solve_unified_schedule(
         values = sorted({v for v in grid if v >= 0} | ({orig} if 0 <= lo <= orig <= hi else set()))
         if not values:
             continue
-        s = model.new_int_var_from_domain(cp_model.Domain.FromValues(values), f"ev_s_{ev.id}")
-        p = model.new_bool_var(f"ev_p_{ev.id}")
-        intervals.append(model.new_optional_interval_var(s - buf, dur + buf, s + dur, p, f"ev_iv_{ev.id}"))
-        dev = model.new_int_var(0, horizon_days * 24 * 60, f"ev_dev_{ev.id}")
+        s = model.new_int_var_from_domain(cp_model.Domain.FromValues(values), f"ev_s_{ev_idx}")
+        p = model.new_bool_var(f"ev_p_{ev_idx}")
+        model.add(s == values[0]).only_enforce_if(~p)
+        intervals.append(model.new_optional_interval_var(s - buf, dur + buf, s + dur, p, f"ev_iv_{ev_idx}"))
+        dev = model.new_int_var(0, horizon_days * 24 * 60, f"ev_dev_{ev_idx}")
         model.add(dev >= s - orig).only_enforce_if(p)
         model.add(dev >= orig - s).only_enforce_if(p)
         model.add(dev == 0).only_enforce_if(~p)
         ev_vars[ev.id] = (s, p, orig)
+        ev_hint_specs.append((s, p, dev, orig, dur, buf, values))
         obj_terms.append(100_000 * obj_scale * p)
         obj_terms.append(-20 * obj_scale * dev)
 
@@ -697,22 +778,82 @@ def solve_unified_schedule(
             int(t["calibrated_minutes"]),
             t.get("deadline_at") or t.get("project_deadline") or "",
             t["title"],
+            t.get("project_name") or "",
         )
     )
 
-    task_vars: dict[int, tuple[cp_model.IntVar, cp_model.BoolVar, int]] = {}
+    canon_rank: dict[int, int] = {int(t["id"]): idx for idx, t in enumerate(schedulable_tasks)}
+    sched_by_id: dict[int, dict[str, Any]] = {int(t["id"]): t for t in schedulable_tasks}
+    span_dur_by_tid: dict[int, int] = {}
+    for tid, t in sched_by_id.items():
+        dur = int(t["calibrated_minutes"])
+        extra_rec = rec_break_high if (t["energy_level"] == "high" and rec_break_high > 0) else 0
+        span_dur_by_tid[tid] = dur + extra_rec
+
+    # 2a) 拓撲順序計算數學健全之前向早起點下界剪枝（p_child=1 蘊含所有祖先皆已排入且互不重疊）
+    sched_children: dict[int, list[int]] = defaultdict(list)
+    sched_indeg: dict[int, int] = {tid: 0 for tid in sched_by_id}
+    for tid, t in sched_by_id.items():
+        for dep_id in _dep_ids_of(t, tasks_by_id):
+            if dep_id in sched_by_id:
+                sched_children[dep_id].append(tid)
+                sched_indeg[tid] += 1
+
+    topo_heap: list[tuple[int, int]] = [(canon_rank[tid], tid) for tid, deg in sched_indeg.items() if deg == 0]
+    heapq.heapify(topo_heap)
+    sched_topo: list[int] = []
+    indeg_work = dict(sched_indeg)
+    while topo_heap:
+        _, u = heapq.heappop(topo_heap)
+        sched_topo.append(u)
+        for v in sched_children[u]:
+            indeg_work[v] -= 1
+            if indeg_work[v] == 0:
+                heapq.heappush(topo_heap, (canon_rank[v], v))
+    if len(sched_topo) < len(sched_by_id):
+        seen_s = set(sched_topo)
+        sched_topo.extend(tid for tid in canon_rank if tid not in seen_s)
+
     max_hr = len(curve_arr) - 1
     is_large_horizon = horizon_days > 4 or len(schedulable_tasks) > 10
 
-    for t in schedulable_tasks:
-        tid = int(t["id"])
+    candidate_vals_by_tid: dict[int, list[int]] = {}
+    anc_sched_by_tid: dict[int, set[int]] = {}
+    for tid in sched_topo:
+        t = sched_by_id[tid]
         dur = int(t["calibrated_minutes"])
-        extra_rec = rec_break_high if (t["energy_level"] == "high" and rec_break_high > 0) else 0
-        span_dur = dur + extra_rec
+        span_dur = span_dur_by_tid[tid]
+        deps = _dep_ids_of(t, tasks_by_id)
+
+        impossible = False
+        lb_min = now_min
+        anc_set: set[int] = set()
+        for dep_id in deps:
+            if dep_id in fixed_task_spans:
+                lb_min = max(lb_min, fixed_task_spans[dep_id][1])
+            elif dep_id in candidate_vals_by_tid and candidate_vals_by_tid[dep_id]:
+                lb_min = max(lb_min, candidate_vals_by_tid[dep_id][0] + span_dur_by_tid[dep_id])
+                anc_set.add(dep_id)
+                anc_set.update(anc_sched_by_tid.get(dep_id, ()))
+            else:
+                impossible = True
+                break
+
+        anc_sched_by_tid[tid] = anc_set
+        if impossible:
+            candidate_vals_by_tid[tid] = []
+            continue
+
+        if len(anc_set) > 1:
+            # Jackson 單機釋放時間下界：所有必須先完成的祖先在單一行事曆上互不重疊
+            t_jackson = now_min
+            for a_id in sorted(anc_set, key=lambda x: candidate_vals_by_tid[x][0]):
+                t_jackson = max(t_jackson, candidate_vals_by_tid[a_id][0]) + span_dur_by_tid[a_id]
+            lb_min = max(lb_min, t_jackson)
+
         eff_dl = t.get("deadline_at") or t.get("project_deadline")
         dl_min = to_min(repo.from_db(eff_dl)) if eff_dl else None
         prev_start_min = prev_task_starts.get(tid)
-        cpm_m = cpm_metrics[tid]
 
         # 結合 15 分鐘標準網格與固定／可動行程邊界起點（支援奇數分鐘 .ics 空檔，大尺度下僅納入緊迫／無法被 15 分格涵蓋之縫隙邊界）
         boundary_pts: set[int] = set()
@@ -741,14 +882,23 @@ def solve_unified_schedule(
         for d_idx in range(horizon_days):
             d_lo = d_idx * 24 * 60 + day_start_hour * 60
             d_hi = d_idx * 24 * 60 + day_end_hour * 60 - span_dur
+            if d_hi < lb_min:
+                continue
             lo = max(d_lo, now_min)
             if lo <= d_hi:
-                start_tick = -(-lo // 15) * 15
+                eff_lo = max(lo, lb_min)
+                start_tick = -(-eff_lo // 15) * 15
                 cand_set.update(range(start_tick, d_hi + 1, 15))
-                cand_set.add(lo)
+                if lo >= lb_min:
+                    cand_set.add(lo)
                 lo_5m = -(-lo // 5) * 5
-                if lo_5m <= d_hi:
+                if lb_min <= lo_5m <= d_hi:
                     cand_set.add(lo_5m)
+                if lb_min > lo:
+                    cand_set.add(lb_min)
+                    lb_5m = -(-lb_min // 5) * 5
+                    if lb_5m <= d_hi:
+                        cand_set.add(lb_5m)
                 if is_large_horizon:
                     day_end = d_hi + span_dur
                     cur = lo
@@ -775,120 +925,273 @@ def solve_unified_schedule(
                     if lo <= bp <= d_hi:
                         cand_set.add(bp)
 
-        candidate_vals = sorted(
+        candidate_vals_by_tid[tid] = sorted(
             v
             for v in cand_set
-            if not any(fs < v + span_dur and fe > v for fs, fe in fixed_spans)
+            if v >= lb_min and not any(fs < v + span_dur and fe > v for fs, fe in fixed_spans)
         )
+
+    # 2b) 依正規排序建立 CP-SAT 變數與預先查表精力約束（零整數除法）
+    task_vars: dict[int, tuple[cp_model.IntVar, cp_model.BoolVar, int]] = {}
+    task_hint_meta: dict[int, dict[str, Any]] = {}
+
+    for c_idx, t in enumerate(schedulable_tasks):
+        tid = int(t["id"])
+        candidate_vals = candidate_vals_by_tid.get(tid, [])
         if not candidate_vals:
             continue
 
-        s = model.new_int_var_from_domain(cp_model.Domain.FromValues(candidate_vals), f"t_s_{tid}")
-        p = model.new_bool_var(f"t_p_{tid}")
-        intervals.append(model.new_optional_interval_var(s, span_dur, s + span_dur, p, f"t_iv_{tid}"))
+        dur = int(t["calibrated_minutes"])
+        span_dur = span_dur_by_tid[tid]
+        eff_dl = t.get("deadline_at") or t.get("project_deadline")
+        dl_min = to_min(repo.from_db(eff_dl)) if eff_dl else None
+        prev_start_min = prev_task_starts.get(tid)
+        cpm_m = cpm_metrics[tid]
+
+        v0 = candidate_vals[0]
+        s = model.new_int_var_from_domain(cp_model.Domain.FromValues(candidate_vals), f"t_s_{c_idx}")
+        p = model.new_bool_var(f"t_p_{c_idx}")
+        model.add(s == v0).only_enforce_if(~p)
+        intervals.append(model.new_optional_interval_var(s, span_dur, s + span_dur, p, f"t_iv_{c_idx}"))
         task_vars[tid] = (s, p, dur)
 
-        # 全區間 4 切片精力曲線對齊（嚴格門控於 p；大尺度採用單次 30 分鐘索引查表保持低延遲）
+        # 全區間 4 切片預先查表精力對齊：以 add_allowed_assignments 取代整數除法與 element 約束
         offsets = [0, dur // 3, (2 * dur) // 3, max(0, dur - 1)]
         target_curve = curve_arr_low if t["energy_level"] == "low" else curve_arr
-        if is_large_horizon:
-            r30 = model.new_int_var(0, horizon_days * 48 + 1, f"t_r30_{tid}")
-            model.add_division_equality(r30, s, 30)
-            t30 = [
-                sum(target_curve[min(max_hr, (q * 30 + 15 + o) // 60)] for o in offsets)
-                for q in range(horizon_days * 48 + 2)
-            ]
-            raw_e = model.new_int_var(4, 12, f"t_re_{tid}")
-            model.add_element(r30, t30, raw_e)
-            eff_e_sum = model.new_int_var(0, 12, f"t_es_{tid}")
-            model.add(eff_e_sum == raw_e).only_enforce_if(p)
-            model.add(eff_e_sum == 0).only_enforce_if(~p)
-        else:
-            e_vars: list[cp_model.IntVar] = []
-            for k, offset in enumerate(offsets):
-                abs_hr_k = model.new_int_var(0, max_hr, f"t_ah_{tid}_{k}")
-                model.add_division_equality(abs_hr_k, s + offset, 60)
-                e_k = model.new_int_var(1, 3, f"t_ek_{tid}_{k}")
-                model.add_element(abs_hr_k, target_curve, e_k)
-                e_vars.append(e_k)
-            eff_e_sum = model.new_int_var(0, 12, f"t_es_{tid}")
-            model.add(eff_e_sum == sum(e_vars)).only_enforce_if(p)
-            model.add(eff_e_sum == 0).only_enforce_if(~p)
+        e_by_val = {
+            v: sum(target_curve[min(max_hr, (v + o) // 60)] for o in offsets)
+            for v in candidate_vals
+        }
+        e0 = e_by_val[v0]
+        e_vals_domain = sorted(set(e_by_val.values()))
+        raw_e = model.new_int_var_from_domain(cp_model.Domain.FromValues(e_vals_domain), f"t_re_{c_idx}")
+        model.add_allowed_assignments([s, raw_e], [(v, e_by_val[v]) for v in candidate_vals])
 
         priority = int(t["priority"])
         wpos_bonus = min(4_000, cpm_m["positional_weight_min"] * 10)
         tf_urgency = max(0, min(2_000, (horizon_end_min - max(0, cpm_m["total_float_min"])) // 4))
-        obj_terms.append((40_000 * priority + wpos_bonus + tf_urgency) * obj_scale * p)
+        p_weight = (40_000 * priority + wpos_bonus + tf_urgency) * obj_scale
 
         if t["energy_level"] == "high":
-            obj_terms.append(300 * obj_scale * eff_e_sum)
+            e_weight = 300 * obj_scale
         elif t["energy_level"] == "medium":
-            obj_terms.append(100 * obj_scale * eff_e_sum)
+            e_weight = 100 * obj_scale
         else:
-            obj_terms.append(200 * obj_scale * eff_e_sum)
+            e_weight = 200 * obj_scale
 
-        # 準時達標加權 + 連續遲交懲罰（搭配 CPM 關鍵鏈準時權重）
+        ds_extra = 1 if cpm_m["downstream_count"] > 0 else 0
+        lin_coeff = 2 + ds_extra
+
+        # 利用 ~p => (s == v0 且 raw_e == e0) 恆等式直接線性化目標，省去大值域半具體化輔助變數：
+        #   p=0 時 e_weight*(raw_e - e0) + e_weight*e0*p = 0，且 -lin_coeff*(s - v0) - lin_coeff*v0*p = 0
+        #   p=1 時精確還原 e_weight*raw_e - lin_coeff*s
+        obj_terms.append((p_weight + e_weight * e0 - lin_coeff * v0) * p)
+        obj_terms.append(e_weight * (raw_e - e0))
+        obj_terms.append(-lin_coeff * (s - v0))
+
+        # 準時達標加權 + 連續遲交懲罰（雙向傳播強化 LP 鬆弛與邊界收斂）
+        on_time_var: cp_model.BoolVar | None = None
+        late_min_var: cp_model.IntVar | None = None
+        ot_w = 0
         if dl_min is not None:
-            on_time = model.new_bool_var(f"t_ot_{tid}")
-            model.add(s + dur <= dl_min).only_enforce_if(on_time)
-            model.add(on_time <= p)
             ot_w = (15_000 * priority + min(2_000, cpm_m["positional_weight_min"] * 5)) * obj_scale
-            obj_terms.append(ot_w * on_time)
+            if candidate_vals[-1] + dur <= dl_min:
+                obj_terms.append(ot_w * p)
+            elif v0 + dur > dl_min:
+                late_ub = max(horizon_end_min, candidate_vals[-1] + dur - dl_min)
+                late_min_var = model.new_int_var(0, late_ub, f"t_late_{c_idx}")
+                model.add(late_min_var == s + dur - dl_min).only_enforce_if(p)
+                model.add(late_min_var == 0).only_enforce_if(~p)
+                obj_terms.append(-25 * obj_scale * late_min_var)
+            else:
+                on_time_var = model.new_bool_var(f"t_ot_{c_idx}")
+                model.add(s + dur <= dl_min).only_enforce_if(on_time_var)
+                model.add(s + dur > dl_min).only_enforce_if([p, ~on_time_var])
+                model.add(on_time_var <= p)
+                obj_terms.append(ot_w * on_time_var)
 
-            late_ub = max(horizon_end_min, candidate_vals[-1] + dur - dl_min)
-            late_min = model.new_int_var(0, late_ub, f"t_late_{tid}")
-            model.add(late_min >= s + dur - dl_min).only_enforce_if(p)
-            model.add(late_min == 0).only_enforce_if(~p)
-            obj_terms.append(-25 * obj_scale * late_min)
+                late_ub = max(horizon_end_min, candidate_vals[-1] + dur - dl_min)
+                late_min_var = model.new_int_var(0, late_ub, f"t_late_{c_idx}")
+                model.add(late_min_var >= s + dur - dl_min).only_enforce_if(p)
+                model.add(late_min_var == 0).only_enforce_if(on_time_var)
+                model.add(late_min_var == 0).only_enforce_if(~p)
+                obj_terms.append(-25 * obj_scale * late_min_var)
 
         # 二階段局部干擾重排穩定錨定（未受干擾之既定任務優先維持前次排定時間）
+        task_dev_var: cp_model.IntVar | None = None
+        stayed_var: cp_model.BoolVar | None = None
         if prev_start_min is not None:
-            dev_ub = max(horizon_end_min, abs(candidate_vals[-1] - prev_start_min), abs(candidate_vals[0] - prev_start_min))
-            task_dev = model.new_int_var(0, dev_ub, f"t_dev_{tid}")
-            model.add(task_dev >= s - prev_start_min).only_enforce_if(p)
-            model.add(task_dev >= prev_start_min - s).only_enforce_if(p)
-            model.add(task_dev == 0).only_enforce_if(~p)
-            obj_terms.append(-15 * obj_scale * task_dev)
+            dev_ub = max(
+                horizon_end_min,
+                abs(candidate_vals[-1] - prev_start_min),
+                abs(v0 - prev_start_min),
+            )
+            task_dev_var = model.new_int_var(0, dev_ub, f"t_dev_{c_idx}")
+            model.add(task_dev_var >= s - prev_start_min).only_enforce_if(p)
+            model.add(task_dev_var >= prev_start_min - s).only_enforce_if(p)
+            model.add(task_dev_var == 0).only_enforce_if(~p)
+            obj_terms.append(-15 * obj_scale * task_dev_var)
             if prev_start_min in candidate_vals:
-                stayed = model.new_bool_var(f"t_stay_{tid}")
-                model.add(s == prev_start_min).only_enforce_if(stayed)
-                model.add(stayed <= p)
-                obj_terms.append(300 * obj_scale * stayed)
+                stayed_var = model.new_bool_var(f"t_stay_{c_idx}")
+                model.add(s == prev_start_min).only_enforce_if(stayed_var)
+                model.add(s != prev_start_min).only_enforce_if([p, ~stayed_var])
+                model.add(stayed_var <= p)
+                obj_terms.append(300 * obj_scale * stayed_var)
 
-        # 線性早排平手決策項（嚴格門控於 p，避免 s//15 整數除法拖慢大尺度求解）
-        eff_s = model.new_int_var(0, candidate_vals[-1], f"t_es_lin_{tid}")
-        model.add(eff_s == s).only_enforce_if(p)
-        model.add(eff_s == 0).only_enforce_if(~p)
-        ds_extra = 1 if cpm_m["downstream_count"] > 0 else 0
-        obj_terms.append(-(2 + ds_extra) * eff_s)
+        task_hint_meta[tid] = {
+            "s": s,
+            "p": p,
+            "raw_e": raw_e,
+            "on_time": on_time_var,
+            "late_min": late_min_var,
+            "task_dev": task_dev_var,
+            "stayed": stayed_var,
+            "dur": dur,
+            "span_dur": span_dur,
+            "dl_min": dl_min,
+            "ot_w": ot_w,
+            "prev_start_min": prev_start_min,
+            "e_by_val": e_by_val,
+            "e_weight": e_weight,
+            "lin_coeff": lin_coeff,
+            "candidate_vals": candidate_vals,
+        }
 
-    # 3) PM DAG 前置相依硬性約束
+    # 3) PM 多前置 DAG 硬性約束（涵蓋所有前置任務與固定任務區間）
     for t in schedulable_tasks:
         tid = int(t["id"])
-        dep = t.get("depends_on_task_id")
-        if tid not in task_vars or dep is None:
+        if tid not in task_vars:
             continue
-        dep_id = int(dep)
         s_child, p_child, _ = task_vars[tid]
-        if dep_id in fixed_task_spans:
-            _, dep_end = fixed_task_spans[dep_id]
-            model.add(s_child >= dep_end).only_enforce_if(p_child)
-        elif dep_id in task_vars:
-            s_dep, p_dep, dur_dep = task_vars[dep_id]
-            model.add(p_child <= p_dep)
-            model.add(s_child >= s_dep + dur_dep).only_enforce_if([p_child, p_dep])
-        elif dep_id in tasks_by_id:
-            # 上游任務根本沒有任何可用空檔 → 下游也不可假裝排入
-            model.add(p_child == 0)
+        deps = sorted(_dep_ids_of(t, tasks_by_id), key=lambda d: canon_rank.get(d, 10**9))
+        for dep_id in deps:
+            if dep_id in fixed_task_spans:
+                _, dep_end = fixed_task_spans[dep_id]
+                model.add(s_child >= dep_end).only_enforce_if(p_child)
+            elif dep_id in task_vars:
+                s_dep, p_dep, dur_dep = task_vars[dep_id]
+                span_dep = span_dur_by_tid[dep_id]
+                model.add(p_child <= p_dep)
+                model.add(s_child >= s_dep + dur_dep).only_enforce_if([p_child, p_dep])
+                if span_dep > dur_dep:
+                    model.add(s_child >= s_dep + span_dep).only_enforce_if([p_child, p_dep])
+            elif dep_id in tasks_by_id:
+                # 上游任務根本沒有任何可用空檔 → 下游也不可假裝排入
+                model.add(p_child == 0)
+
+    # 4) 拓撲貪婪熱啟動（Warm Start Hints，為單執行緒確定性求解提供高品質初始可行解）
+    occ_spans: list[tuple[int, int]] = list(fixed_spans)
+
+    def _slot_free(lo_m: int, hi_m: int) -> bool:
+        return not any(fs < hi_m and fe > lo_m for fs, fe in occ_spans)
+
+    for s_var, p_var, dev_var, orig, dur, buf, values in ev_hint_specs:
+        chosen_ev: int | None = None
+        for v in sorted(values, key=lambda x: (abs(x - orig), x)):
+            if _slot_free(v - buf, v + dur):
+                chosen_ev = v
+                break
+        if chosen_ev is not None:
+            occ_spans.append((chosen_ev - buf, chosen_ev + dur))
+            model.add_hint(p_var, 1)
+            model.add_hint(s_var, chosen_ev)
+            model.add_hint(dev_var, abs(chosen_ev - orig))
+        else:
+            model.add_hint(p_var, 0)
+            model.add_hint(s_var, values[0])
+            model.add_hint(dev_var, 0)
+
+    greedy_span_end: dict[int, int] = {tid: en for tid, (_, en) in fixed_task_spans.items()}
+    ready_heap: list[tuple[int, int]] = [(canon_rank[tid], tid) for tid, deg in sched_indeg.items() if deg == 0]
+    heapq.heapify(ready_heap)
+    rem_indeg = dict(sched_indeg)
+
+    while ready_heap:
+        _, tid = heapq.heappop(ready_heap)
+        for cid in sched_children[tid]:
+            rem_indeg[cid] -= 1
+            if rem_indeg[cid] == 0:
+                heapq.heappush(ready_heap, (canon_rank[cid], cid))
+
+        meta = task_hint_meta.get(tid)
+        if meta is None:
+            continue
+
+        deps = _dep_ids_of(sched_by_id[tid], tasks_by_id)
+        preds_ok = all(d in greedy_span_end for d in deps)
+        best_v: int | None = None
+        if preds_ok:
+            min_s = max([now_min, *(greedy_span_end[d] for d in deps)])
+            dur = meta["dur"]
+            span_dur = meta["span_dur"]
+            dl_min = meta["dl_min"]
+            ot_w = meta["ot_w"]
+            prev_s = meta["prev_start_min"]
+            e_by_val = meta["e_by_val"]
+            e_w = meta["e_weight"]
+            lin_c = meta["lin_coeff"]
+            best_score: int | None = None
+            for v in meta["candidate_vals"]:
+                if v < min_s or not _slot_free(v, v + span_dur):
+                    continue
+                sc = e_w * e_by_val[v] - lin_c * v
+                if dl_min is not None:
+                    if v + dur <= dl_min:
+                        sc += ot_w
+                    else:
+                        sc -= 25 * obj_scale * (v + dur - dl_min)
+                if prev_s is not None:
+                    sc -= 15 * obj_scale * abs(v - prev_s)
+                    if v == prev_s:
+                        sc += 300 * obj_scale
+                if best_score is None or sc > best_score:
+                    best_score = sc
+                    best_v = v
+
+        cvals = meta["candidate_vals"]
+        if best_v is not None:
+            occ_spans.append((best_v, best_v + meta["span_dur"]))
+            greedy_span_end[tid] = best_v + meta["span_dur"]
+            ev_score = meta["e_by_val"][best_v]
+            model.add_hint(meta["p"], 1)
+            model.add_hint(meta["s"], best_v)
+            model.add_hint(meta["raw_e"], ev_score)
+            if meta["on_time"] is not None:
+                model.add_hint(meta["on_time"], 1 if best_v + meta["dur"] <= meta["dl_min"] else 0)
+            if meta["late_min"] is not None:
+                model.add_hint(meta["late_min"], max(0, best_v + meta["dur"] - meta["dl_min"]))
+            if meta["task_dev"] is not None:
+                model.add_hint(meta["task_dev"], abs(best_v - meta["prev_start_min"]))
+            if meta["stayed"] is not None:
+                model.add_hint(meta["stayed"], 1 if best_v == meta["prev_start_min"] else 0)
+        else:
+            v0 = cvals[0]
+            model.add_hint(meta["p"], 0)
+            model.add_hint(meta["s"], v0)
+            model.add_hint(meta["raw_e"], meta["e_by_val"][v0])
+            if meta["on_time"] is not None:
+                model.add_hint(meta["on_time"], 0)
+            if meta["late_min"] is not None:
+                model.add_hint(meta["late_min"], 0)
+            if meta["task_dev"] is not None:
+                model.add_hint(meta["task_dev"], 0)
+            if meta["stayed"] is not None:
+                model.add_hint(meta["stayed"], 0)
 
     model.add_no_overlap(intervals)
     if obj_terms:
         model.maximize(sum(obj_terms))
 
     solver = cp_model.CpSolver()
+    solver.parameters.random_seed = 42
     solver.parameters.max_time_in_seconds = min(time_limit_s, 2.0)
-    solver.parameters.num_search_workers = 4 if is_large_horizon else 1
-    solver.parameters.relative_gap_limit = 0.002 if is_large_horizon else 0.0
+    solver.parameters.num_search_workers = 1
+    solver.parameters.cp_model_probing_level = 0
+    if is_large_horizon:
+        solver.parameters.max_presolve_iterations = 1
+        solver.parameters.relative_gap_limit = 0.002
+    else:
+        solver.parameters.relative_gap_limit = 0.0
     solve_status = solver.solve(model)
     solved = solve_status in (cp_model.OPTIMAL, cp_model.FEASIBLE)
 
