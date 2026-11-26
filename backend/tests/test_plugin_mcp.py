@@ -551,3 +551,94 @@ def test_mcp_stdio_roundtrip(tmp_path):
                 assert (tmp_path / "calendar.ics").exists()
 
     asyncio.run(_run())
+
+
+def test_mcp_harness_generalization_null_strings_aliases_and_local_fields(isolated_mcp):
+    cfg, _ = isolated_mcp
+    now = datetime.now(cfg.tz)
+    tomorrow = (now + timedelta(days=1)).strftime("%Y-%m-%d")
+
+    # 1) "None" / "null" / "undefined" / "" 正規化觸發鑽石反問閘門且不寫入 event
+    for bad_end in ("None", "null", "N/A", "nil", "undefined", "  "):
+        res = mcp_server.stage_event_draft(
+            title="牙醫門診",
+            date=tomorrow,
+            start_time="14:00",
+            end_time=bad_end,
+            location="None",
+            category="醫療",
+        )
+        assert res["status"] == "needs_info"
+        assert res["ready"] is False
+        assert "幾點結束" in res["question"]
+        assert res["candidate"]["end_time"] is None
+        assert res["candidate"]["location"] is None
+        assert res["candidate"]["category"] == "醫療與重要事項"
+
+    bad_date = mcp_server.stage_event_draft(title="看診", date="null", start_time="10:00", end_time="11:00")
+    assert bad_date["status"] == "needs_info" and "哪一天" in bad_date["question"]
+    assert mcp_server.list_events(days=30)["count"] == 0
+
+    # 2) 分類常見別名正規化 + 未知分類仍維持 ValueError
+    alias_checks = [
+        ("醫療", "醫療與重要事項"),
+        ("上課", "固定課表與會議"),
+        ("meeting", "固定課表與會議"),
+        ("project", "學習與專案"),
+        ("life", "個人與生活"),
+        ("work", "工作"),
+    ]
+    for alias, expected_cat in alias_checks:
+        st = mcp_server.stage_event_draft(
+            title=f"測試-{alias}",
+            date=tomorrow,
+            start_time="09:00",
+            end_time="10:00",
+            category=alias,
+        )
+        assert st["status"] == "draft"
+        assert st["candidate"]["category"] == expected_cat
+
+    with pytest.raises(ValueError):
+        mcp_server.stage_event_draft(
+            title="未知測試",
+            date=tomorrow,
+            start_time="09:00",
+            end_time="10:00",
+            category="火星探險",
+        )
+
+    # 3) list_events window 含 today / now_local，update_event & create_project_wbs 容忍 "None"
+    draft = mcp_server.stage_event_draft(
+        title="專案對齊",
+        date=tomorrow,
+        start_time="15:00",
+        end_time="16:00",
+        location="會議室 B",
+        category="meeting",
+    )
+    conf = mcp_server.confirm_event_draft(draft["job_id"])
+    eid = conf["event_id"]
+    upd = mcp_server.update_event(eid, title="None", location="null", start_iso="None", end_iso="None", category="上課")
+    assert upd["title"] == "專案對齊"
+    assert upd["location"] == "會議室 B"
+    assert upd["category"] == "固定課表與會議"
+
+    ev_list = mcp_server.list_events(days=7, category="null")
+    assert ev_list["count"] == 1
+    assert ev_list["window"]["today"] == now.strftime("%Y-%m-%d")
+    assert "(週" in ev_list["window"]["now_local"]
+
+    wbs = mcp_server.create_project_wbs(
+        project_name="無截止日測試",
+        deadline_iso="None",
+        tasks=[{"title": "子任務一", "estimated_minutes": 30}],
+    )
+    assert len(wbs["task_ids"]) == 1
+
+    # 4) list_snapshots 含 created_local 與 created_iso
+    solved = mcp_server.solve_schedule_cpsat(horizon_days=2, apply=True)
+    snaps = mcp_server.list_snapshots(limit=5)
+    assert len(snaps) >= 1 and snaps[0]["id"] == solved["snapshot_id"]
+    assert "(週" in snaps[0]["created_local"]
+    assert snaps[0]["created_iso"] is not None

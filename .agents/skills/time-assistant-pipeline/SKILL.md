@@ -20,7 +20,7 @@ metadata:
 
 ## Step 2｜草稿擷取與鑽石確認閘門（Diamond Gate）
 - 宿主 Agent 先從使用者自然語言解析結構化欄位：`title`、`date`（`YYYY-MM-DD`）、`start_time`（`HH:MM`）、`end_time`（`HH:MM`）、`category`、`location`、`pinned`（`固定課表與會議`／`醫療與重要事項`或重要行程設為 `True`）、`energy_level`（`high` | `medium` | `low`），並呼叫 `stage_event_draft(...)`。
-- **鑽石閘門（嚴禁猜測缺漏時間）**：若使用者未說日期、開始時間或結束時間，對應參數必須傳 `None`，**絕對不可自行腦補「+1 小時」**。若回傳 `status == "needs_info"`，立即用親切清晰的中文向使用者提出 `question`（例如「「看牙醫」幾點結束？」）並等待回覆。
+- **鑽石閘門（嚴禁猜測缺漏時間）**：若使用者未說日期、開始時間或結束時間，對應參數必須省略或傳 `null`（JSON 空值），**絕對不可自行腦補「+1 小時」**。若回傳 `status == "needs_info"`，立即用親切清晰的中文向使用者提出 `question`（例如「「看牙醫」幾點結束？」）並等待回覆。
 - 當 `status == "draft"`（`ready == True`）時，向使用者呈現清楚的 **Markdown 確認卡片**（標題、日期與時間、類別、地點、是否釘選、精力等級），**必須獲得使用者明確同意後**，才可呼叫 `confirm_event_draft(job_id)` 正式寫入並同步 `.ics`。
 
 ## Step 3｜對外分享的隱私空忙查詢
