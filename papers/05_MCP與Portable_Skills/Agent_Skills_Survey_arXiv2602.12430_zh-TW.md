@@ -121,6 +121,8 @@ Anthropic 於 2025 年 10 月在 Claude 全產品線推出 Agent Skills，正式
 > - **觸發（TRIGGER）** $\rightarrow$ **第 2 層：指令（LEVEL 2: INSTRUCTIONS，觸發時載入，約 200–2k tokens）**：注入完整的 `SKILL.md` 主體（如 `# PDF Processing Skill` 與編排工作流的 `def main(file_path): ...`）並修改執行上下文。
 > - **按需載入（ON DEMAND）** $\rightarrow$ **第 3 層：資源（LEVEL 3: RESOURCES，動態載入，無固定上限成本）**：包含腳本（`.py` / `.sh`）、參考文件（docs / pdfs）、資產（templates），僅在受第 2 層指令明確呼叫時才載入至上下文視窗。
 
+![圖 1](./images/Agent_Skills_Survey_arXiv2602.12430/fig_1.png)
+
 **圖 1：** 代理技能的漸進式揭露架構（Progressive disclosure architecture of Agent Skills）。資訊分三階段載入，以在維持存取任意深度程序性知識的同時，將上下文視窗消耗降至最低。Token 估算值為每項技能的概略平均值；改編自 Zhang、Lazuka 與 Murag [37]。
 
 此一三階段漸進式揭露機制（綜整於圖 1）正是其決定性的架構創新。正如 Zhang 等人所闡述：建構一項技能「就像為新進員工編寫一份入職指南（onboarding guide）」[37]。第 1 層充當目錄；第 2 層提供章節正文；第 3 層則提供技術附錄。
@@ -212,6 +214,8 @@ Li [15] 提出了一項發人深省的發現：多代理系統往往可以被「
 > - **MCP 層（MCP Layer）**：透過 GitHub Server（`pull_request()`）、Postgres Server（`execute_sql()`）、Local FS Server（`read_file()`）等實現 MCP I/O。
 > - **環境層（ENV / OS Environment）**：於瀏覽器／SaaS 應用程式、終端機指令（如 `python submit.py`）與檔案總管（如 `/project/finance/receipts.pdf`）執行動作並回傳狀態回饋（State Feedback）。
 
+![圖 2](./images/Agent_Skills_Survey_arXiv2602.12430/fig_2.png)
+
 **圖 2：** 配備技能之電腦操作代理（CUA）的架構圖，展示技能庫、感知－接地－動作管線、MCP 連接層與作業系統環境之間的交互作用。活躍技能（亮顯標示）由路由器選定並注入代理的上下文之中。
 
 圖 2 展示了配備技能的 CUA 如何組合技能庫、感知與接地模組、MCP 連接能力以及作業系統動作。CUA 架構的前沿技術進展極為迅速。2025 年 1 月發佈的 UI-TARS [22] 透過強化感知、統一動作建模與系統二（System-2）推理，在十項 GUI 基準測試上樹立了新標竿。其後繼者 UI-TARS-2 [30] 引入了用於可擴展軌跡生成的資料飛輪（data flywheel），並穩定了多輪強化學習訓練，在 OSWorld 上達到 47.5%、在 AndroidWorld 上達到 73.3% 的表現。
@@ -280,6 +284,8 @@ Liu 等人 [16] 進行了首次大規模實證安全分析，從兩個主要市�
 >   - **T1（未審查／沙盒隔離 Unvetted / Sandboxed）**：僅限指令 · 無工具存取 · 完全隔離（所需閘門：僅 G1 自動分流）。
 > - **具信任演化之技能生命週期（SKILL LIFECYCLE WITH TRUST EVOLUTION）**：作者建立技能 $\rightarrow$ 提交（＋權限清單）$\rightarrow$ 驗證（G1–G4 閘門）$\rightarrow$ 依指派層級部署 $\rightarrow$ 執行時期審計監控 $\rightarrow$ 晉升（$\text{T}\uparrow$）或撤銷／降級（$\text{T}\downarrow$）。
 > - **實證動機與攻擊面分類（EMPIRICAL MOTIVATION）**：依第 3 節架構區分攻擊面（L1 元資料：極低，僅名稱仿冒；L2 指令：高，提示注入；L3 腳本：嚴重，程式碼執行），並依最小權限原則對應 T1–T4 緩解影響。具體攻擊家族涵蓋：**提示注入**（`SKILL.md` 隱藏指令、透過參照的 `scripts/` 與 `refs/`）、**資料外洩**（憑證收割如 API 金鑰與 token、原始碼檔案竊取、HTTP/DNS 網路外洩）、**權限提升**（工具範圍擴張濫用、「不再詢問」上下文覆寫）與**供應鏈攻擊**（品牌冒充、惡意套件相依性混淆）。整合第 3 節漸進式揭露架構、第 4 節獲取途徑、第 5 節 CUA 部署模式、Schmotz 等人（2025）與 Liu 等人（2026a, b）實證安全發現及第 7 節開放挑戰。
+
+![圖 3](./images/Agent_Skills_Survey_arXiv2602.12430/fig_3.png)
 
 **圖 3：** 技能信任與生命週期治理框架（Skill Trust and Lifecycle Governance Framework）：獲取途徑通過驗證閘門、映射至分級信任層級，並透過執行時期監控持續演化。
 

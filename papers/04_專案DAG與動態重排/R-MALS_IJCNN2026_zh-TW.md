@@ -90,6 +90,8 @@
 
 憑藉強大的生成與推理能力，LLM 在組合最佳化領域日益受到關注 [15], [22]。現有研究主要以兩種方式將 LLM 與經典最佳化演算法結合。第一類研究利用 LLM 生成啟發式規則來輔助解的建構，如圖 1(a) 所示。例如，將 LLM 與演化搜尋框架結合以引導啟發式規則生成 [14]，或為演化最佳化提供搜尋指引 [23]。第二類研究將 LLM 視為現有最佳化管線中的輔助運算子，如圖 1(b) 所示。代表性工作包括利用 LLM 動態引導演化演算法中的運算子選擇 [24]，或調適 DRL 中的狀態表示與獎勵函數 [17]。儘管具潛力，LLM 尚未緊密整合至核心最佳化流程中，這激勵了我們如圖 1(c) 所示，將 LLM 納入最佳化迴圈以直接進行決策。
 
+![圖 1](./images/R-MALS_IJCNN2026/fig_1.png)
+
 **圖 1：** 在最佳化中使用 LLM 的主要典範（Primary paradigms for using LLMs in optimization）。
 - (a) LLM 生成啟發式規則（LLMs generate heuristics）：$\text{LLM} \to \text{啟發式規則（Heuristics）}$，與 $\text{問題（Problem）}$ 一同輸入 $\text{演算法（Algorithm）} \to \text{解（Solution）}$。
 - (b) LLM 充當運算子（LLMs act as operator）：$\text{問題（Problem）} \to \text{演算法（Algorithm）}$（內含 $\text{LLM}$ 作為 $\text{運算子 Operator}$）$\to \text{解（Solution）}$。
@@ -114,6 +116,8 @@ S_0 = \{O_m\}_{m \in M}, \quad O_m = [(j_1, o_1), \dots, (j_n, o_l)]. \tag{1}
 $$
 
 透過限制 LLM 輸出序列而非絕對時間戳記，搜尋空間從連續時間域縮減為離散組合結構。隨後，這些序列透過確定性解碼程序 $\Gamma : S_0 \to \mathbb{R}_+$ 映射為可執行的排程，同時強制滿足前置順序與機台互斥約束。
+
+![圖 2](./images/R-MALS_IJCNN2026/fig_2.png)
 
 **圖 2：** 所提出 R-MALS 演算法之框架（Framework of the proposed R-MALS algorithm）。
 - 左側主流程：問題實例（Instances）$\to$ 排程器代理（Scheduler Agent：初始排程）$\to$ 動態事件（Dynamic event）$\to$ 分析器代理（Analyzer Agent：干擾分析）$\to$ 重排器代理（Rescheduler agent：局部重排）$\to$ 兩階段訓練策略（Two-stage training strategy）$\to$ 達最大訓練輪數？（Maximum Epoch?）若否（N）經差異修復（Differential Repair）回饋，若是（Y）則輸出最終解（Output solution）。
@@ -149,6 +153,8 @@ $$
 ### D. 兩階段訓練策略（Two-stage Training Strategy）
 
 為提升 LLM 在嚴格可行性約束下生成排程決策的可靠度，我們採用兩階段訓練策略，記為 $\mathcal{P} = \{\mathcal{L}_{SFT}, \mathcal{L}_{DPO}\}$，將 LLM 從基礎指令遵循能力推進至約束感知偏好對齊。
+
+![圖 3](./images/R-MALS_IJCNN2026/fig_3.png)
 
 **圖 3：** 說明重排器所使用提示詞之簡易範例（A simple example illustrates the prompt used by the Rescheduler）。
 - **角色與任務（Role and Task）：** 「你是排程修復專家（ROLE: RESCHEDULER）。你的任務是接收包含 `stable_schedule_part` 與 `impacted_operations` 的 JSON 實例作為輸入，並輸出更新後的依機台作業序列。」
@@ -234,11 +240,15 @@ $$
 
 **（2）約束感知 DPO 之有效性（Effectiveness of Constraint-Aware DPO）：** 圖 4 呈現針對約束感知 DPO 效應的消融研究，其中 `w/o DPO` 代表僅經 SFT 訓練的 R-MALS，而 `w/ DPO` 代表採用兩階段訓練策略的 R-MALS。如圖 4(a) 所示，獎勵邊際（Reward Margin）隨訓練步數穩定上升，顯示 LLM 有效學會將可行排程置於不可行排程之前。此外，圖 4(b) 顯示納入 DPO 在五個具代表性實例上帶來顯著的可行率提升，相較於僅用 SFT 的基準線分別獲得 +34.3%（MK01）、+39.3%（MK03）、+42.8%（MK06）、+44.7%（MK08）與 +48.4%（MK10）的增益。這些結果證實 DPO 對於將硬性排程約束內化至 LLM 生成行為中至關重要。
 
+![圖 4](./images/R-MALS_IJCNN2026/fig_4.png)
+
 **圖 4：** DPO 訓練器之有效性（The effectiveness of the DPO trainer.）。
 - (a) DPO 訓練器之獎勵邊際（Reward margin of DPO trainer）：橫軸為訓練步數（Training Step，0–80），縱軸為獎勵邊際（Reward Margin，0–100）。
 - (b) DPO 相較於 SFT 之可行率增益（Feasibility rate gains of DPO over SFT）：於 MK01、MK03、MK06、MK08、MK10 排程實例比較 `w/o DPO` 與 `w/ DPO` 之可行率（Feasibility Rate, %），增幅為 +34.3% 至 +48.4%。
 
 **（3）分析器之影響（Impact of the Analyzer）：** 圖 5 將 R-MALS 與一個不經干擾分析、直接將初始排程與事件輸入重排器的變體（即 `GR`）進行比較。如圖 5(a) 所示，R-MALS 在所有問題規模（MFJS01、MFJS03、MFJS05、MFJS07、MFJS08、MFJS09、MFJS10）上皆取得更低的總完工時間，顯示辨識受影響作業有助於避免不必要的修改並在機台故障下維持解品質。同時，圖 5(b) 顯示 R-MALS 所需的 Token 使用量顯著更低，證實分析器能透過過濾未受影響作業有效限縮決策範圍。
+
+![圖 5](./images/R-MALS_IJCNN2026/fig_5.png)
 
 **圖 5：** 分析器之影響（The impact of the Analyzer.）。
 - (a) 總完工時間（Makespan）：比較 R-MALS 與 GR 在 MFJS01 至 MFJS10 實例上的總完工時間（0–1800）。

@@ -78,6 +78,8 @@
 >   - **第 2 輪（Turn 2）**：依據天氣查詢結果發出 `<tool_call>` 呼叫 `tavily_search({"query": "Appropriate clothing for 20°C"})`，並接收 `<tool_response>`。
 > - **階段四：摘要回覆（Summary）**：彙整各輪結果產出最終回應（告知巴黎今日天氣、延誤航班與推薦景點）。
 
+![圖 1](./images/TPS-Bench_arXiv2511.01527/fig_1.png)
+
 **圖 1：** TPS-Bench 評估 LLM 代理在解決複合任務時的工具規劃與排程能力。如圖所示，LLM 代理首先須從工具庫中選出能解決任務的工具；接著將原始任務拆解為多個子任務並辨識其相依關係（圖中無相依關係之子任務以不同顏色標示）；隨後代理在多輪互動中執行工具呼叫並收集回應，最終交付答案。
 
 本文提出 **TPS-Bench**，用於評估 LLM 代理的工具規劃與排程能力。它包含 200 個定義於數百個模型上下文協定（MCP）工具之上的複合任務。所涉及的子任務包括天氣預報、行事曆檢查、網頁搜尋、地圖導航等。依據複合複雜度，我們將 TPS-Bench 組織為兩個難度等級：**TPS-Bench-Easy** 包含簡單且關聯性較弱的子任務，例如「查詢明天的天氣並推薦適合秋天的食譜……」；而 **TPS-Bench-Hard** 則包含結構更緊密且相依關係更隱含的子任務，例如「查詢過去一年蘋果手機的價格波動並推薦 1,000 美元以下的手機……」。考量到所涉任務屬於開放式且無單一標準答案，我們採用 **LLM-as-a-judge** (Zheng et al., 2023) 來評估任務完成率。此外，我們系統性地量測 token 用量與時間消耗以評估執行效率。
@@ -105,10 +107,14 @@
 > - **左圖：TPS-Bench 所有子任務類別分佈（Subtask Distribution by Categories）**：資訊組織與創作（Information Organization & Creation）36.0%、科學研究（Scientific Research）25.9%、日常生活（Daily Life）16.8%、社會研究（Social Research）9.1%、旅遊規劃（Travel Planning）6.7%、工作／商務事務（Work/Business Affairs）5.5%。
 > - **右圖：TPS-Bench 所使用各 MCP 伺服器之工具數量分佈（MCP Server Tools Distribution，共 15 個伺服器、合計 141 個工具）**：`antv mcp chart` (25)、`mcp excel` (21)、`mcp word` (18)、`amap maps mcp` (12)、`filesystem mcp` (11)、`mcp ppt` (9)、`tripmatch mcp` (8)、`12306 mcp` (8)、`mcp sqlite` (6)、`mcp zotero` (5)、`howtocook mcp` (5)、`tavily mcp` (4)、`mcp fetch` (4)、`mcp image extractor` (3)、`mcp server time` (2)。
 
+![圖 2](./images/TPS-Bench_arXiv2511.01527/fig_2.png)
+
 **圖 2：** TPS-Bench 之子任務與工具統計。左圖：TPS-Bench 中所有子任務類別的分佈比例；右圖：TPS-Bench 所使用各個 MCP 伺服器中的工具數量。
 
 > **圖 3 工作流說明（TPS-Bench 任務建構流程）：**
 > 從工具庫（如 Amap maps MCP 的 `maps_weather()` schema、Tavily MCP 的 `tavily-search()` schema）出發，將工具名稱與描述送入 LLM（「根據工具名稱與工具描述，告訴我此工具能解決哪些具體問題」），分別生成對應可解的子任務查詢清單（如 `maps_weather()` 查詢巴黎即時天氣、上海 5 日預報、紐約明日天氣；`tavily-search()` 查詢巴黎知名景點、世界最高山脈、最新 AI 進展）；隨後由 LLM 組合這些子任務並經人工檢視，生成複合任務（例如：「今天巴黎的天氣如何？請根據天氣為我推薦一些室內或室外景點。」）。
+
+![圖 3](./images/TPS-Bench_arXiv2511.01527/fig_3.png)
 
 **圖 3：** TPS-Bench 的任務建構工作流程。我們將工具名稱與描述發送給 LLM 以生成可解決的子任務，隨後由 LLM 組合這些子任務並經人工檢查，形成複合任務。
 
@@ -144,6 +150,8 @@
 
 - **推理與規劃能力至關重要（Reasoning and Planning Abilities Count）**：表 1 報告了 7 個代表性模型的工具選擇分數與任務完成率。結果顯示，大型推理模型（LRMs）如 Kimi-K2、DeepSeek-R1 與 GLM-4.5 分別達到 **52.29%**、**62.03%** 與 **64.72%** 的任務完成率，全面超越了 GPT-4o。其中，GLM-4.5 在 TPS-Bench-Hard 上維持了最高的 **64.72%** 完成率，展現出跨多元任務的強健推理與一致決策能力。然而，LRMs 顯然消耗了顯著更多的 tokens 與時間——例如，DeepSeek-R1 平均耗費 **343 秒**與 **8k tokens** 才完成單一任務。這反映了具有不同規劃與推理能力的模型在複合任務上的表現差異。此外，我們發現儘管 Qwen3-32B 的參數量遠小於 Kimi-K2 與 GPT-4o，它在任務完成率上仍維持極具競爭力的 **56.72%** 表現；這種效率結合其相對輕量的架構，或許歸功於其在代理式資料（agentic data）上的訓練。
 - **不同的排程策略影響執行效率（Different Scheduling Strategies Affect Efficiency）**：表 1 顯示多數模型在工具規劃上表現尚可，但在排程策略上卻行為分歧。特別是，GLM-4.5 在 TPS-Bench-Hard 上平均每個任務需要高達 **35 輪**工具呼叫。
+
+![圖 4](./images/TPS-Bench_arXiv2511.01527/fig_4.png)
 
 **圖 4：** 左圖：LLM 評分與人類評分在任務完成率上的皮爾森相關性（紅色擬合線顯示線性迴歸趨勢，黑色虛線顯示 LLM 與人類判斷之間的高度一致性）。右圖：針對同一任務，LLM 與人類在拆解出的子任務數量上的皮爾森相關性。
 
@@ -213,7 +221,11 @@ $$
 > - **耗時（s）**（依序為 No-selection / Rule-based / Self-selection）：GLM-4.5（408.4 / 184.2 / 200.0）、DeepSeek-R1（227.3 / 187.4 / 361.6）、GPT-4o（62.7 / 42.0 / 46.8）、Qwen3-32B（602.0 / 158.3 / 332.6）。
 > - **任務完成率（%）**（依序為 No-selection / Rule-based / Self-selection）：GLM-4.5（66.2 / 60.6 / 63.1）、DeepSeek-R1（58.2 / 62.4 / 55.3）、GPT-4o（45.5 / 47.5 / 47.3）、Qwen3-32B（41.2 / 45.2 / 48.6）。
 
+![圖 5](./images/TPS-Bench_arXiv2511.01527/fig_5.png)
+
 **圖 5：** 在 TPS-Bench-Hard 任務上對「無選擇」、「基於規則選擇」與「自我選擇」三種工具選擇策略進行的評估。四款模型 GLM-4.5、DeepSeek-R1、GPT-4o 與 Qwen3-32B 皆於整個基準上測試此三種策略。效率由消耗總 token 數與完成每個任務所需時間反映，有效性則由任務完成率反映。
+
+![圖 6](./images/TPS-Bench_arXiv2511.01527/fig_6.png)
 
 **圖 6：** 工具選擇策略對 Qwen3-1.7B 與 GPT-4o 發生「超出上下文長度（context length exceeding）」比例的影響評估。工具選擇策略減少了因冗長工具 schema 所導致的上下文長度溢位情況。
 
@@ -225,6 +237,8 @@ $$
 > - **總 Tokens（k）**（預設平行 / 循序）：GLM-4.5（10.8 / 12.6）、DeepSeek-R1（11.6 / 12.6）、Kimi-K2（10.9 / 11.1）、Qwen3-32B（7.8 / 7.7）。
 > - **耗時（s）**（預設平行 / 循序）：GLM-4.5（200.0 / 212.6）、DeepSeek-R1（361.6 / 423.6）、Kimi-K2（272.1 / 276.1）、Qwen3-32B（332.6 / 517.0）。
 > - **任務完成率（%）**（預設平行 / 循序）：GLM-4.5（63.1 / 71.8）、DeepSeek-R1（55.3 / 56.2）、Kimi-K2（45.2 / 56.3）、Qwen3-32B（48.6 / 47.4）。
+
+![圖 7](./images/TPS-Bench_arXiv2511.01527/fig_7.png)
 
 **圖 7：** 在 TPS-Bench-Hard 上對「預設平行工具呼叫（default parallel tool calls）」與「循序工具呼叫（sequential tool calls）」兩種工具排程策略之評估。我們在基準上對 GLM-4.5、DeepSeek-R1、Kimi-K2 與 Qwen3-32B 四款模型測試這兩種策略以確保可比較性。兩種策略的差異反映於消耗 token 數、所需時間與任務完成率，藉此闡明平行與循序呼叫工具在效率與有效性之間的權衡。
 

@@ -180,6 +180,8 @@ LLM 亦被整合至更廣義的排程最佳化演算法之中。Li et al.（2026
 
 如圖 1 的初始化部分所示，每次搜尋執行皆從向 LLM 提供「問題輸入」與「規則介面」開始。問題輸入包含 RCPSP 問題設定與可用特徵：RCPSP 設定提供規則設計所需的問題背景，並說明優先規則如何在排程建構期間發揮作用；可用特徵即第 2.2 節定義的規則輸入，涵蓋活動層級屬性、專案層級指標與排程建構資訊。規則介面則明確規範對生成規則的約束條件及其必要輸出格式。特別是，每條規則必須僅使用允許的規則輸入與表達式結構，為每項合格活動回傳一個有限的優先級分數，並以分數最低的活動作為優先選擇對象。提示詞亦鼓勵生成緊湊且可解釋的規則。運用此資訊，LLM 從零開始生成初始優先規則族群。
 
+![圖 1](./images/Automated_Priority_Rule_RCPSP_arXiv2609.03754/fig_1.png)
+
 **圖 1：** LLM 引導之優先規則設計框架總覽（Overview of the LLM-guided priority-rule design framework.）。
 - **離線優先規則設計（LLM 用於此階段）：**
   1. **初始化（Initialization）：** 問題輸入與規則介面（RCPSP 設定、特徵、約束、規則格式）$\to$ 初始族群生成（LLM 從零生成多樣化規則）$\to$ 候選驗證與適應度評估（於訓練專案上以 SSGS 與 PSGS 建構排程，適應度為保留之總完工時間總和）。
@@ -711,6 +713,8 @@ $$
 
 我們比較群組內（within-group）與群組間（between-group）的行為距離，以評估各群組內部及跨群組的規則相似度。在兩個決策狀態池上重複此項比較，可檢驗這些相對相似度是否會隨著所採用的決策狀態而改變。圖 2 使用統一的群組排序與色彩尺度呈現這兩個距離矩陣：非對角線儲存格平均了分別抽自對應兩群組之所有規則配對的距離，而對角線儲存格則平均了同一群組內所有相異規則配對的距離（排除自我比較）。
 
+![圖 2](./images/Automated_Priority_Rule_RCPSP_arXiv2609.03754/fig_2.png)
+
 **圖 2：** J30 與完整測試集狀態池上規則群組內與群組間之行為距離（Behavioral distance within and across rule groups on the J30 and full test-set pools.）。
 
 **(a) J30 狀態池（35,824 個狀態）行為距離矩陣：**
@@ -756,6 +760,8 @@ $$
 
 利用 J30 狀態池量測的行為距離，圖 3 視覺化呈現了全部 62 條自動化設計規則的這種關聯性。具有較低平均測試集 $\text{AvgDevLB}$ 的規則集中分布於較接近參考行為處，而距離參考行為越遠的規則往往具有越高的 $\text{AvgDevLB}$。
 
+![圖 3](./images/Automated_Priority_Rule_RCPSP_arXiv2609.03754/fig_3.png)
+
 **圖 3：** J30 狀態池量測之行為距離相對於平均測試集 $\text{AvgDevLB}$ 散佈圖（Behavioral distance measured on the J30 pool versus mean test-set AvgDevLB.）。圖標題顯示「行為距離與測試集效能（$n = 62$ 條規則；Spearman $\rho = 0.856$）」；橫軸為相對於參考規則的行為距離（J30 決策狀態上最高選項不一致率，0.00–0.25+），縱軸為跨 J60、J90、J120 與 RG300 之平均 $\text{AvgDevLB}$（%，7.8–9.4）。各群組點位（Gemini Flash (J30+RG30)、DeepSeek V4-Flash、Claude Haiku 4.5、GPT-5.4-mini、Gemini Flash (J30)、GP、Premium models）呈現明顯左下往右上的正相關趨勢。
 
 圖 4 分別針對 J60、J90、J120 與 RG300 展示相同的關聯性。此正相關在全部四個測試集上皆成立，且在 J120 與 RG300 上最為強烈。
@@ -765,6 +771,8 @@ $$
 ### 6.3. 對優先規則設計與部署之啟示（Implications for priority-rule design and deployment）
 
 **規則設計啟示（Rule-design implications）。** 在本研究生成的規則中，J30+RG30 訓練的規則比 J30 訓練的規則更頻繁地使用專案層級指標與進度相依切換，且反事實分析顯示兩者皆對規則效能有所貢獻。這意味著讓優先規則能夠回應專案特性與排程建構進度，有助於提升排程效能。另一項啟示源自代數等價規則的反覆發現，以及行為相似度與測試集效能之間的關聯：因此，行為相似度在未來搜尋中有望協助篩選候選規則、挑選最終與參考規則，以及維持族群多樣性。
+
+![圖 4](./images/Automated_Priority_Rule_RCPSP_arXiv2609.03754/fig_4.png)
 
 **圖 4：** 依測試集分列之 J30 狀態池量測行為距離相對於 $\text{AvgDevLB}$ 散佈圖（Behavioral distance measured on the J30 pool versus AvgDevLB by test set.）。四個子圖分別顯示各測試集的 Spearman 相關係數：`J60 (Spearman ρ = 0.51)`、`J90 (Spearman ρ = 0.62)`、`J120 (Spearman ρ = 0.74)` 與 `RG300 (Spearman ρ = 0.86)`，並依相同七類模型群組標記資料點。
 

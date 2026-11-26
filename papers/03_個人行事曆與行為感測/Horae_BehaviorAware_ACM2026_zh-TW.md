@@ -84,7 +84,11 @@ Sanskriti Aripineni, Rishi Nandan Simhadri, Khoa Tran, Lakshana Srinivasachari, 
 
 Horae 利用這份精簡的行為脈絡來生成合適的排程變更——例如在可用時段建議安排一段晚間放鬆緩衝時段（evening wind-down block）。雖然先前的系統已能摘要日常作息 [2, 6]，或使用語言模型進行行事曆規劃 [3, 4]，Horae 將這些能力串接成一個高度可調適的系統，且使用者對每一項提案是否加入行事曆仍保有完全控制權。
 
+![圖 1](./images/Horae_BehaviorAware_ACM2026/fig_1.png)
+
 **圖 1：** 系統與應用程式視圖。(a) Horae 系統框架（Framework）。(b) Horae 行動應用程式畫面（App screen），顯示行為摘要、建議行動以及附帶衝突警告的擬議行事曆事件。
+
+![圖 2](./images/Horae_BehaviorAware_ACM2026/fig_2.png)
 
 **圖 2：** 初步實驗結果。
 

@@ -121,6 +121,8 @@ NL4Opt (Ramamonjison et al., 2022) 評估 LLM 作為線性規劃應用題語意�
 
 #### 3.2 資料轉文本語句生成（Data to Text Verbalization）
 
+![圖 1](./images/SCHEDBench_arXiv2608.00991/fig_1.png)
+
 **圖 1：** SCHEDBench 生成管線概覽。
 
 我們透過圖 1 所示的受控槽位填充管線（controlled slot-filling pipeline）而非基於 LLM 的生成方式，將每個來源實例轉譯為自然語言。每個實例首先被解析為結構化約束項目，涵蓋操作步驟、資源容量、前置關係、人力覆蓋需求與懲罰條款；接著利用從來源紀錄解析出的問題家族專用模板進行自然語言化。實體名稱替換則抽自依主題指派的詞彙庫（theme-assigned lexicons）。變化幅度沿著三個獨立設定隨機種子的維度進行控制：模板選擇（template selection）、領域主題指派（domain-theme assignment）與約束重排（constraint re-ordering），並依第 4 節的消融實驗設計進行調整。轉譯後的實例亦包含一份家族專用的背景提示詞，說明領域規則與共通假設。我們人工審核了 100 個分層抽樣實例以確保語意正確性，細節詳見附錄 A.6。
@@ -728,6 +730,8 @@ Example: "Mathematics 101|Room A|0|3"
 | **總計（Total）** | **14660** | **56** | **14716** |
 
 #### 附錄圖 2：完整實例範例（`la04`，`v4` 渲染）
+
+![圖 2](./images/SCHEDBench_arXiv2608.00991/fig_2.png)
 
 **圖 2：** 在 `v4`（完全變化）渲染條件下之 SCHEDBench 完整實例範例。
 

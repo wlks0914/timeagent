@@ -246,6 +246,8 @@ Decomposer 將原始預測 $x$（及選填的偏好文本 $\pi$）轉換為結�
 
 IES 調度的經濟性與可行性通常是由少數幾個關鍵時段與跨載體耦合關係所主導，而非對全部 24 小時一視同仁。若每次呼叫時都必須由 Resolver 自行從原始數值表格中發掘這些結構，其推理負擔與出錯機率皆會上升。Decomposer 便是將此類結構推理從 Resolver 的工作負荷中抽離出來。
 
+![圖 1](./images/DARC_Energies2026/fig_1.png)
+
 > **圖 1 圖內流程標註譯文：**
 > - **INPUTS（輸入）**：日前曲線 $x$（電負載 Electric load、熱負載 Heat load、太陽光電發電 PV generation、市場電價 Market prices）；自然語言偏好 $\pi$（操作人員 Operator：「優先考量可靠性（Prioritize reliability.）」）；選配案例庫（相似日 MILP 案例）。
 > - **LANGUAGE / REASONING LAYER（語言／推理層）**：
@@ -423,6 +425,8 @@ DARC 與 Naive-LLM 技術堆疊皆採用非思考模式（non-thinking mode）�
 | boiler_limited | optimizer-pref | 0 | 2541 (189) | +2.4% |
 | boiler_limited | DARC-pref | 4.2 (2.0) | 2753 (221) | +11.0% |
 
+![圖 2](./images/DARC_Energies2026/fig_2.png)
+
 > **圖 2 圖內標註譯文：**
 > - 縱軸：功率 Power (kW)（0–300）；橫軸：一日小時 Hour of day（0–22）。
 > - **(a) MILP-base** —— 對偏好無感；h1–h6 期間電網購電峰值達 234 kW。
@@ -458,6 +462,8 @@ DARC 與 Naive-LLM 技術堆疊皆採用非思考模式（non-thinking mode）�
 | 0.20 | Naive-LLM | 3503 | 41.5 (14.3) | 0/9 | 151.7 (53.4) |
 | 0.20 | DARC | 2853 | 15.1 (2.4) | 5/9 | 18.3 (29.2) |
 
+![圖 3](./images/DARC_Energies2026/fig_3.png)
+
 > **圖 3 圖內標註譯文：**
 > - **(a) 實際運行成本遺憾（Realized cost regret）**：橫軸為預測雜訊 $\sigma$（0.05、0.10、0.20），縱軸為相對於神諭解之實際運行成本遺憾百分比（Realized cost regret vs oracle (%)，0–50）；圖例：MILP、Naive-LLM、DARC。
 > - **(b) 殘留違規量（Residual violation）**：橫軸為預測雜訊 $\sigma$（0.05、0.10、0.20），縱軸為平均殘留違規量（Mean residual violation (kWh)，0–200）；圖例：MILP、Naive-LLM、DARC。
@@ -479,6 +485,8 @@ DARC 與 Naive-LLM 技術堆疊皆採用非思考模式（non-thinking mode）�
 | critic_full (DARC) | **4.22** | 4.22 | **4.22** | **4.22** | **3.74** | **3.96** | **4.10** |
 | critic_facts | 4.07 | **4.67** | 3.85 | 2.93 | 3.19 | 3.89 | 3.77 |
 | critic_naive | 2.67 | 2.26 | 2.67 | 3.33 | 2.37 | 1.56 | 2.47 |
+
+![圖 4](./images/DARC_Energies2026/fig_4.png)
 
 > **圖 4 圖內標註譯文：**
 > - 六個評估維度：證據定位（Evidence localization）、根因準確度（Root-cause accuracy）、因果解釋（Causal explanation）、修訂具體性（Revision specificity）、物理一致性（Physical consistency）、聚焦度（Focus）。

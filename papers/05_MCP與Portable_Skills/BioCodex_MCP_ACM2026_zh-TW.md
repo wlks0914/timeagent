@@ -123,6 +123,8 @@ BioCodex 打包為 `palmetto-mcp`，並具備獨立的 bio、Slurm 與 worker �
 > - **排程器執行層（Scheduler execution）**：`palmetto-slurm` 透過 `sbatch` 提交 `RunSpec` 並啟動 `Slurm job + worker runtime`，並支援 `status` 查詢。
 > - **確定性產物（Deterministic artifacts）**：工作執行時期寫入 `result.json` 與 `logs + outputs` 產物，再由 `palmetto-slurm` 的 `fetch` 介面取回標準化結果。
 
+![圖 1](./images/BioCodex_MCP_ACM2026/fig_1.png)
+
 **圖 1：** BioCodex 透過兩個 MCP 伺服器與提交至 Slurm 的確定性 RunSpecs，將規劃／驗證與執行加以分離。
 
 由代理手動生成 Slurm 腳本準備流程所耗費的掛鐘時間（wall-clock time）中位數為 **48.597 秒**（IQR 44.411–58.043 秒）。在 50 個案例中有 **45 個案例**，代理在未獲明確指示前並未使用所提供的本地端 Python 環境。BioCodex 以確定性 RunSpec 生成取代了這種開放式的草擬與環境配置負擔——其量測中位數僅 **5.21 毫秒**——同時由 MCP 伺服器接管工具專屬的環境路徑、日誌記錄慣例、資源約束與有效性檢查。

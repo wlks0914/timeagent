@@ -61,9 +61,15 @@
 
 規劃（Planning）[Russell and Norvig, 2016] 在機器人學與具身環境（embodied environments）中已獲深入研究 [LaValle, 2006, Camacho et al., 2007, Jiang et al., 2019a]。自動規劃演算法已被廣泛採用 [Zhang et al., 2015, Lagriffoul et al., 2018, Jiang et al., 2019b, Ding et al., 2020] 以在此類系統中實現規劃功能。在這些情境下，規劃涉及產出一系列動作序列，執行後能將代理程式（agent）從特定初始狀態帶往期望的世界狀態。這些系統經常採用規劃領域定義語言（Planning Domain Definition Language, PDDL）[McDermott et al., 1998] 或回答集程式設計（Answer Set Programming, ASP）[Brewka et al., 2011] 作為規劃器的底層動作語言。儘管近期研究已探索由 LLM 驅動的代理程式在古典規劃情境中的潛力 [Silver et al., 2023, Liu et al., 2023, Hao et al., 2023, Valmeekam et al., 2024, Wang et al., 2023, Guan et al., 2024]，但這些規劃情境並非處於實際應用環境中，且往往包含制式範本，並非以自然語言表述。
 
+![圖 1](./images/NATURAL_PLAN_arXiv2406.04520/fig_1.png)
+
 **圖 1：** 行程規劃（Trip Planning）任務的示意範例。
 
+![圖 2](./images/NATURAL_PLAN_arXiv2406.04520/fig_2.png)
+
 **圖 2：** 多人會議規劃（Meeting Planning）任務的示意範例。
+
+![圖 3](./images/NATURAL_PLAN_arXiv2406.04520/fig_3.png)
 
 **圖 3：** 行事曆排程（Calendar Scheduling）任務的示意範例。
 
@@ -165,15 +171,23 @@ NATURAL PLAN 包含 3 個規劃類別：行程規劃（Trip Planning）、多人
 
 圖 4 至圖 6 顯示了模型表現在行程規劃中隨城市數量變化、在多人會議排程中隨人數變化，以及在行事曆排程中隨與會者人數／天數變化的情形。我們觀察到以下關鍵見解：
 
+![圖 4](./images/NATURAL_PLAN_arXiv2406.04520/fig_4.png)
+
 **圖 4：** NATURAL PLAN 行程規劃任務作為城市數量（3 至 10 座城市）函數的約束複雜度分析（涵蓋 GPT-3.5、GPT-4、GPT-4o、Gemini 1.5 Flash 與 Gemini 1.5 Pro；縱軸為準確率 0.0–0.8）。
 
+![圖 5](./images/NATURAL_PLAN_arXiv2406.04520/fig_5.png)
+
 **圖 5：** NATURAL PLAN 多人會議規劃任務作為人數（1 至 10 人）函數的約束複雜度分析（涵蓋 GPT-3.5、GPT-4、GPT-4o、Gemini 1.5 Flash 與 Gemini 1.5 Pro；縱軸為準確率 0.00–1.00）。
+
+![圖 6](./images/NATURAL_PLAN_arXiv2406.04520/fig_6.png)
 
 **圖 6：** 行事曆排程任務的約束複雜度分析：分別作為單日會議參與人數（$n = 3$ 至 $7$，左圖）以及兩人會議可供選擇之工作日天數（$d = 1$ 至 $5$，右圖）的函數（涵蓋 GPT-3.5、GPT-4、GPT-4o、Gemini 1.5 Flash 與 Gemini 1.5 Pro；縱軸為準確率 0.0–0.8）。
 
 隨著城市數量、會面人數、與會者人數或天數等任務複雜度指標上升，模型效能會顯著下降。針對行程規劃，圖 4 顯示當規劃涉及更多城市時，模型便開始失效；當城市數量達到 10 座時，全部五個模型的表現皆低於 5%。針對多人會議規劃，我們評估了會面人數從 1 到 10 人的情境；圖 5 再次顯示，隨著會面人數增加，效能急遽下滑，當超過 8 人時，所有模型的得分皆低於 10%。針對行事曆排程，與另外兩項任務相比，增加與會者人數或天數所造成的準確率下降幅度則沒那麼劇烈。
 
 #### 4.3 泛化分析
+
+![圖 7](./images/NATURAL_PLAN_arXiv2406.04520/fig_7.png)
 
 **圖 7：** 行程規劃任務在少樣本泛化消融實驗中，模型表現作為城市數量函數的變化曲線（E2H = 由易到難 easy-to-hard，H2E = 由難到易 hard-to-easy）。
 
@@ -183,6 +197,8 @@ NATURAL PLAN 包含 3 個規劃類別：行程規劃（Trip Planning）、多人
 
 #### 4.4 自我修正（Self-Correction）
 
+![圖 8](./images/NATURAL_PLAN_arXiv2406.04520/fig_8.png)
+
 **圖 8：** 在自我修正消融實驗中，行程規劃任務準確率隨城市數量變化的曲線（SC = 自我修正 self-correction）。
 
 圖 8 顯示了在行程規劃任務中對模型預測進行自我修正的結果。我們提示 LLM 檢查生成的規劃是否正確，若判定有誤則加以修正（提示詞詳見附錄 B）。
@@ -190,6 +206,8 @@ NATURAL PLAN 包含 3 個規劃類別：行程規劃（Trip Planning）、多人
 自我修正導致所有模型的效能皆出現顯著下降。耐人尋味的是，較強的模型（例如 GPT-4 與 Gemini 1.5 Pro）相較於 GPT-3.5 反而承受了更大的效能損失。這與先前指出「自我修正可能導致推理效能退化」的研究發現高度吻合 [Huang et al., 2023]。像 GPT-4 與 Gemini 1.5 Pro 這類經過較強指令微調（instruction-tuned）的模型，在受提示要求檢查時，可能會對修改自己的解答過度自信；自我修正的具體範例如附錄 E 所示。
 
 #### 4.5 長上下文情境規劃（In-Context Planning with Long Context）
+
+![圖 9](./images/NATURAL_PLAN_arXiv2406.04520/fig_9.png)
 
 **圖 9：** 行程規劃（(a) Trip Planning）與行事曆排程（(b) Calendar Scheduling）任務的長上下文情境規劃表現。相較於其他模型，Gemini 1.5 Pro 在規劃任務上展現了強大的長上下文學習能力。
 

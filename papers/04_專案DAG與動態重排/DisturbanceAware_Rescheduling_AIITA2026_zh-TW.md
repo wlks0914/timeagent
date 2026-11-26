@@ -147,6 +147,8 @@ $$
 
 圖 1 說明了此框架的整體架構。
 
+![圖 1](./images/DisturbanceAware_Rescheduling_AIITA2026/fig_1.png)
+
 **圖 1：** 干擾感知重排框架之閉環架構（Closed-loop architecture of the disturbance-aware rescheduling framework）。
 
 ### A. 基於 LLM 的干擾解析（LLM-based Disturbance Parsing）
@@ -206,6 +208,8 @@ $$
 在下層，每個批次內的航空器透過啟發式規則排序以建構初始勤務順序。基於此順序，透過模擬驅動流程動態分配資源並強制執行所有作業約束，從而生成可行排程。
 
 整體架構如圖 2 所示。此設計提升了可擴展性，並能有效處理大規模實例。
+
+![圖 2](./images/DisturbanceAware_Rescheduling_AIITA2026/fig_2.png)
 
 **圖 2：** 機場地面作業之階層式排程架構（Hierarchical scheduling architecture for airport ground operations）。圖中包含輸入模組（航空器、資源、約束條件）、階層式排程方法（第一層：批次層級排程；第二層：序列建構 `SRT/ERT/MTC`；第三層：事件驅動模擬與資源配置及約束檢查）以及輸出模組（排程結果）。
 
