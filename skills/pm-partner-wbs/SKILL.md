@@ -12,18 +12,21 @@ metadata:
 
 ## Phase 1｜需求收斂與習慣讀取（Inversion）
 1. 與使用者確認**專案名稱**與**硬性截止日（Deadline）**；若使用者尚未提供截止日，必須先詢問確認再建檔。
-2. 呼叫 `memory_recall_and_save(action="recall", query_or_content="chronotype duration_calibration", namespace="all")`（及需要時呼叫 `list_projects_and_tasks()`），掌握使用者目前的生理節律（`chronotype`）與工時校準係數（`duration_multiplier`）。
+2. 呼叫 `memory_recall_and_save(action="recall", query_or_content="chronotype duration_calibration", namespace="all")`，並在需要檢視既有專案與本地時間時呼叫 `list_projects_and_tasks()`（由回傳結構中的 `list_projects_and_tasks()["projects"]` 讀取專案清單，並可直接使用 `today` / `now_local` 掌握當前本地時間），確認使用者目前的生理節律（`chronotype`）與工時校準係數（`duration_multiplier`）。
 
 ## Phase 2｜領域 WBS 拆解與結構化建檔（Host-LLM-First Generator）
-1. 由宿主 Agent 根據目標領域，將專案拆解為 **3 至 8 個具體、可執行的子任務**（禁止使用千篇一律的空泛模板），每個子任務必須包含：
+1. 由宿主 Agent 根據目標領域，將專案拆解為 **3 至 8 個具體、可執行的子任務**（禁止使用千篇一律的空泛模板），每個子任務（`WbsTaskInput`）必須包含：
    - `title`：明確的任務名稱
    - `estimated_minutes`：合理預估分鐘數（`5`–`480`）
    - `energy_level`：`"high"`（高專注思考/開發）| `"medium"`（一般實作/整理）| `"low"`（行政/收尾/檢核）
    - `priority`：`1`–`5` 整數（`5` 為最高優先）
-   - `depends_on_index`：選填，指向前置任務的 0-based 索引（確保為無環 DAG）
+   - `depends_on_index`：選填，指向單一前置任務的 0-based 索引（例如第 2 步依賴第 1 步則填 `0`）
+   - `depends_on_indices`：選填，指向多個前置任務的 0-based 索引清單（匯流節點專用，例如同時等待 `0` 與 `1` 完成才可啟動則填 `[0, 1]`；確保整體為無環 DAG）
    - `deadline_iso`：選填，子任務各自之階段截止 ISO 時間
 2. 向使用者說明拆解架構（並提示系統將依歷史習慣係數自動校準預測工時），然後呼叫：
-   `create_project_wbs(project_name=..., goal_text=..., deadline_iso=..., tasks=[...])`。
+   `create_project_wbs(project_name=..., goal_text=..., deadline_iso=..., tasks=[...], dependency_mode=...)`
+   - 若子任務屬於依序執行的線性步驟（Step 1 → Step 2 → Step 3），請明確設定 `depends_on_index` 或傳入 `dependency_mode="sequential"`（自動串接未標註前置依賴的子任務），避免最後一步被排到第一步之前。
+   - 若回傳包含 `topology_hint`，請檢查是否遺漏了必要的前置相依設定。
 
 ## Phase 3｜聯合求解、連鎖風險審查與工時回饋（Reviewer）
 1. 呼叫 `solve_schedule_cpsat(horizon_days=3, apply=True)`（若截止日在較後天數，可適當調大 `horizon_days`，例如 `7`）將 WBS 子任務與個人既定行事曆在同一個時間軸聯合求解。

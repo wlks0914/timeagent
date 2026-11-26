@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import shutil
 import sqlite3
 import sys
@@ -254,10 +255,89 @@ def doctor(as_json: bool) -> None:
         raise click.ClickException("TimeAgent 核心檢查未通過，請確認 Python >= 3.10、依賴套件與資料庫檔案。")
 
 
+RULES_START_MARKER = "<!-- timeagent-rules:start -->"
+RULES_END_MARKER = "<!-- timeagent-rules:end -->"
+
+
+def _hermes_home() -> Path:
+    raw = os.environ.get("HERMES_HOME", "").strip()
+    return Path(raw).expanduser() if raw else (Path.home() / ".hermes")
+
+
+def _dsh_home() -> Path:
+    raw = os.environ.get("DSH_HOME", "").strip()
+    return Path(raw).expanduser() if raw else (Path.home() / ".dsh")
+
+
+def _sync_agent_home_skills_and_rules(
+    agent_home: Path,
+    repo_root: Path,
+    dry_run: bool,
+) -> dict[str, Any]:
+    """將專案 skills/* 複製至 agent_home/skills，並以標記冪等更新 agent_home/AGENTS.md。"""
+    skills_src = repo_root / "skills"
+    rules_src = repo_root / "rules" / "AGENTS.md"
+    skills_dst = agent_home / "skills"
+    agents_md_dst = agent_home / "AGENTS.md"
+
+    skill_dirs = (
+        sorted(p for p in skills_src.iterdir() if p.is_dir() and not p.name.startswith("."))
+        if skills_src.is_dir()
+        else []
+    )
+    skill_names = [p.name for p in skill_dirs]
+
+    if dry_run:
+        return {
+            "agent_home": agent_home,
+            "skills_dir": skills_dst,
+            "agents_md": agents_md_dst,
+            "skills": skill_names,
+            "dry_run": True,
+        }
+
+    skills_dst.mkdir(parents=True, exist_ok=True)
+    for skill_dir in skill_dirs:
+        shutil.copytree(skill_dir, skills_dst / skill_dir.name, dirs_exist_ok=True)
+
+    if rules_src.is_file():
+        rules_body = rules_src.read_text(encoding="utf-8").strip()
+        managed_block = f"{RULES_START_MARKER}\n{rules_body}\n{RULES_END_MARKER}"
+        if agents_md_dst.exists():
+            existing = agents_md_dst.read_text(encoding="utf-8")
+            if RULES_START_MARKER in existing and RULES_END_MARKER in existing:
+                start_idx = existing.index(RULES_START_MARKER)
+                end_pos = existing.find(RULES_END_MARKER, start_idx)
+                if end_pos != -1:
+                    end_idx = end_pos + len(RULES_END_MARKER)
+                    updated = existing[:start_idx] + managed_block + existing[end_idx:]
+                    if not updated.endswith("\n"):
+                        updated += "\n"
+                else:
+                    base = existing.rstrip("\n")
+                    updated = f"{base}\n\n{managed_block}\n" if base.strip() else f"{managed_block}\n"
+            elif existing.strip():
+                updated = f"{existing.rstrip(chr(10))}\n\n{managed_block}\n"
+            else:
+                updated = f"{managed_block}\n"
+        else:
+            updated = f"{managed_block}\n"
+        agent_home.mkdir(parents=True, exist_ok=True)
+        agents_md_dst.write_text(updated, encoding="utf-8")
+
+    return {
+        "agent_home": agent_home,
+        "skills_dir": skills_dst,
+        "agents_md": agents_md_dst,
+        "skills": skill_names,
+        "dry_run": False,
+    }
+
+
 @cli.command()
 @click.option(
     "--target",
-    type=click.Choice(["antigravity", "claude-code", "claude-desktop", "cursor", "hermes", "all"]),
+    type=click.Choice(["antigravity", "dsh", "claude-code", "claude-desktop", "cursor", "hermes", "all"]),
     default="all",
     show_default=True,
     help="指定要安裝或產生設定的 AI Agent 平台",
@@ -265,13 +345,13 @@ def doctor(as_json: bool) -> None:
 @click.option("--dry-run", is_flag=True, help="僅印出指令與設定檔內容，不實際修改家目錄檔案")
 @click.option("--force", is_flag=True, help="若 Antigravity Plugin 目標已存在則覆蓋重建")
 def install(target: str, dry_run: bool, force: bool) -> None:
-    """安裝或產生各 AI Agent 平台（Antigravity / Hermes / Claude / Cursor）的 MCP 與 Skill 設定。"""
+    """安裝或產生各 AI Agent 平台（Antigravity / DSH (Cordis Harness) / Hermes / Claude / Cursor）的 MCP 與 Skill 設定。"""
     repo_root = _repo_root()
     backend_dir = _backend_dir()
     uv_path = _find_uv_binary()
 
     targets = (
-        ["antigravity", "hermes", "claude-code", "claude-desktop", "cursor"]
+        ["antigravity", "dsh", "hermes", "claude-code", "claude-desktop", "cursor"]
         if target == "all"
         else [target]
     )
@@ -311,8 +391,43 @@ def install(target: str, dry_run: bool, force: bool) -> None:
                 click.echo(f"已建立 Antigravity Plugin 軟連結：{link_path} -> {repo_root}")
                 click.echo("請在 Antigravity Customizations 頁面確認啟用 timeagent 插件。")
 
+        elif t == "dsh":
+            dsh_home = _dsh_home()
+            click.echo("=== DSH (Cordis Harness) (~/.dsh/skills/ + ~/.dsh/AGENTS.md) ===")
+            sync_info = _sync_agent_home_skills_and_rules(dsh_home, repo_root, dry_run=dry_run)
+            if dry_run:
+                click.echo(f"[dry-run] 將同步 Portable Skills 至：{sync_info['skills_dir']}")
+                click.echo(f"[dry-run] 將以標記冪等更新常駐規範：{sync_info['agents_md']}")
+            else:
+                click.echo(f"已同步 {len(sync_info['skills'])} 份 Portable Skills 至：{sync_info['skills_dir']}")
+                click.echo(f"已冪等更新常駐規範（保留既有內容）：{sync_info['agents_md']}")
+            click.echo("請將以下 Cordis Patch YAML 加入 ~/.dsh/profiles/desktop/cordis.patch.yml（或以 dsh --patch 掛載，將套件作用域替換為實際環境的 @-package 名稱）：")
+            click.echo(
+                "- insert:\n"
+                "    - id: mcp-timeagent\n"
+                '      name: "@cordis-mcp/dsh-mcp-client"\n'
+                "      config:\n"
+                "        serverName: timeagent\n"
+                "        transport: stdio\n"
+                f'        command: "{uv_path}"\n'
+                "        args:\n"
+                '          - "--directory"\n'
+                f'          - "{backend_dir}"\n'
+                '          - "run"\n'
+                '          - "timeagent-mcp"\n'
+                "        toolCallTimeoutMs: 60000"
+            )
+
         elif t == "hermes":
+            hermes_home = _hermes_home()
             click.echo("=== Hermes Agent (~/.hermes/config.yaml + ~/.hermes/skills/) ===")
+            sync_info = _sync_agent_home_skills_and_rules(hermes_home, repo_root, dry_run=dry_run)
+            if dry_run:
+                click.echo(f"[dry-run] 將同步 Portable Skills 至：{sync_info['skills_dir']}")
+                click.echo(f"[dry-run] 將以標記冪等更新常駐規範：{sync_info['agents_md']}")
+            else:
+                click.echo(f"已同步 {len(sync_info['skills'])} 份 Portable Skills 至：{sync_info['skills_dir']}")
+                click.echo(f"已冪等更新常駐規範（保留既有內容）：{sync_info['agents_md']}")
             click.echo("1) 請將以下 YAML 片段加入 ~/.hermes/config.yaml：")
             click.echo(
                 "mcp_servers:\n"

@@ -112,12 +112,20 @@ def test_cli_init_and_doctor(tmp_path, monkeypatch):
 def test_cli_install_dry_run_and_antigravity_symlink(tmp_path, monkeypatch):
     fake_home = tmp_path / "fake_home"
     fake_home.mkdir()
+    monkeypatch.setenv("HOME", str(fake_home))
+    monkeypatch.delenv("DSH_HOME", raising=False)
+    monkeypatch.delenv("HERMES_HOME", raising=False)
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: fake_home))
 
     runner = CliRunner()
     res_dry = runner.invoke(cli.cli, ["install", "--target", "all", "--dry-run"])
     assert res_dry.exit_code == 0, res_dry.output
     assert not (fake_home / ".gemini").exists()
+    assert not (fake_home / ".dsh").exists()
+    assert not (fake_home / ".hermes").exists()
+    assert list(fake_home.iterdir()) == []
+    assert "DSH (Cordis Harness)" in res_dry.output
+    assert "dsh-mcp-client" in res_dry.output
     assert "mcp_servers:" in res_dry.output
     assert "timeagent-mcp" in res_dry.output
     assert "~/.hermes/skills/" in res_dry.output
@@ -143,6 +151,93 @@ def test_cli_install_dry_run_and_antigravity_symlink(tmp_path, monkeypatch):
     res_force = runner.invoke(cli.cli, ["install", "--target", "antigravity", "--force"])
     assert res_force.exit_code == 0, res_force.output
     assert link_path.is_symlink()
+
+
+def test_cli_install_dsh_and_hermes_skills_and_idempotent_rules_upsert(tmp_path, monkeypatch):
+    fake_home = tmp_path / "fake_home"
+    fake_home.mkdir()
+    dsh_dir = tmp_path / "custom_dsh_home"
+    hermes_dir = tmp_path / "custom_hermes_home"
+    monkeypatch.setenv("HOME", str(fake_home))
+    monkeypatch.setenv("DSH_HOME", str(dsh_dir))
+    monkeypatch.setenv("HERMES_HOME", str(hermes_dir))
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: fake_home))
+
+    runner = CliRunner()
+
+    # dry-run 不得建立 DSH_HOME / HERMES_HOME
+    for tgt in ("dsh", "hermes"):
+        dry = runner.invoke(cli.cli, ["install", "--target", tgt, "--dry-run"])
+        assert dry.exit_code == 0, dry.output
+    assert not dsh_dir.exists()
+    assert not hermes_dir.exists()
+
+    # 預先在 DSH_HOME 放入使用者自訂 AGENTS.md 內容與其他 skill，確認安裝時完整保留
+    (dsh_dir / "skills" / "other-skill").mkdir(parents=True)
+    (dsh_dir / "skills" / "other-skill" / "SKILL.md").write_text("# Other Skill\n", encoding="utf-8")
+    (dsh_dir / "AGENTS.md").write_text(
+        "# User Global Header\nAlways reply politely.\n",
+        encoding="utf-8",
+    )
+
+    res_dsh = runner.invoke(cli.cli, ["install", "--target", "dsh"])
+    assert res_dsh.exit_code == 0, res_dsh.output
+    assert "DSH (Cordis Harness)" in res_dsh.output
+    assert "@" in res_dsh.output and "dsh-mcp-client" in res_dsh.output
+    for term in FORBIDDEN_TERMS:
+        assert term not in res_dsh.output.lower()
+
+    for name in SKILL_NAMES:
+        installed_skill = dsh_dir / "skills" / name / "SKILL.md"
+        repo_skill = REPO_ROOT / "skills" / name / "SKILL.md"
+        assert installed_skill.read_text(encoding="utf-8") == repo_skill.read_text(encoding="utf-8")
+    assert (dsh_dir / "skills" / "other-skill" / "SKILL.md").read_text(encoding="utf-8") == "# Other Skill\n"
+
+    dsh_agents_first = (dsh_dir / "AGENTS.md").read_text(encoding="utf-8")
+    assert "# User Global Header\nAlways reply politely." in dsh_agents_first
+    assert dsh_agents_first.count(cli.RULES_START_MARKER) == 1
+    assert dsh_agents_first.count(cli.RULES_END_MARKER) == 1
+    assert "stage_event_draft" in dsh_agents_first
+
+    # 在標記後追加自訂段落並故意改動標記內舊文字，驗證二次執行原位覆寫且保留前後文與冪等性
+    with_footer = dsh_agents_first.replace("stage_event_draft", "OLD_STALE_RULE") + "\n# User Footer\nKeep calm.\n"
+    (dsh_dir / "AGENTS.md").write_text(with_footer, encoding="utf-8")
+
+    res_dsh_2 = runner.invoke(cli.cli, ["install", "--target", "dsh"])
+    assert res_dsh_2.exit_code == 0, res_dsh_2.output
+    dsh_agents_second = (dsh_dir / "AGENTS.md").read_text(encoding="utf-8")
+    assert "OLD_STALE_RULE" not in dsh_agents_second
+    assert "stage_event_draft" in dsh_agents_second
+    assert "# User Global Header\nAlways reply politely." in dsh_agents_second
+    assert "# User Footer\nKeep calm." in dsh_agents_second
+    assert dsh_agents_second.count(cli.RULES_START_MARKER) == 1
+    assert dsh_agents_second.count(cli.RULES_END_MARKER) == 1
+
+    res_dsh_3 = runner.invoke(cli.cli, ["install", "--target", "dsh"])
+    assert res_dsh_3.exit_code == 0, res_dsh_3.output
+    assert (dsh_dir / "AGENTS.md").read_text(encoding="utf-8") == dsh_agents_second
+
+    # Hermes 全新目錄安裝與二次冪等驗證
+    res_hermes = runner.invoke(cli.cli, ["install", "--target", "hermes"])
+    assert res_hermes.exit_code == 0, res_hermes.output
+    assert "mcp_servers:" in res_hermes.output
+    for name in SKILL_NAMES:
+        assert (hermes_dir / "skills" / name / "SKILL.md").is_file()
+    hermes_agents_first = (hermes_dir / "AGENTS.md").read_text(encoding="utf-8")
+    assert hermes_agents_first.startswith(cli.RULES_START_MARKER)
+    assert hermes_agents_first.strip().endswith(cli.RULES_END_MARKER)
+
+    res_hermes_2 = runner.invoke(cli.cli, ["install", "--target", "hermes"])
+    assert res_hermes_2.exit_code == 0, res_hermes_2.output
+    assert (hermes_dir / "AGENTS.md").read_text(encoding="utf-8") == hermes_agents_first
+
+    # 未設定環境變數時回退至 fake_home/.dsh 與 fake_home/.hermes
+    monkeypatch.delenv("DSH_HOME", raising=False)
+    monkeypatch.delenv("HERMES_HOME", raising=False)
+    res_all = runner.invoke(cli.cli, ["install", "--target", "all"])
+    assert res_all.exit_code == 0, res_all.output
+    assert (fake_home / ".dsh" / "AGENTS.md").is_file()
+    assert (fake_home / ".hermes" / "AGENTS.md").is_file()
 
 
 def test_cli_import_ics_events_and_privacy_export(tmp_path, monkeypatch):
@@ -239,6 +334,7 @@ def test_plugin_manifests_skills_and_docs_compliance():
         REPO_ROOT / "README.md",
         REPO_ROOT / "docs" / "USER_GUIDE.md",
         REPO_ROOT / "SPEC.md",
+        *sorted((REPO_ROOT / "backend" / "app").rglob("*.py")),
     ]
     for name in SKILL_NAMES:
         p1 = REPO_ROOT / "skills" / name / "SKILL.md"

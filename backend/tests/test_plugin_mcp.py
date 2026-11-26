@@ -459,7 +459,13 @@ def test_mcp_wbs_health_memory_cpsat_and_snapshot_flow(isolated_mcp):
     assert scheduled_items[0]["start_local"] and "(週" in scheduled_items[0]["start_local"]
     assert scheduled_items[0]["start_iso"].endswith("+08:00")
 
-    projects = mcp_server.list_projects_and_tasks()
+    projects_res = mcp_server.list_projects_and_tasks()
+    assert projects_res["count"] == len(projects_res["projects"]) >= 2
+    assert projects_res["task_count"] >= 7
+    assert projects_res["timezone"] == "Asia/Taipei"
+    assert projects_res["today"] == now.strftime("%Y-%m-%d")
+    assert "(週" in projects_res["now_local"]
+    projects = projects_res["projects"]
     done_tasks = [t for p in projects for t in p["tasks"] if t.get("scheduled_start")]
     assert done_tasks and "(週" in done_tasks[0]["scheduled_start_local"]
 
@@ -493,7 +499,8 @@ def test_mcp_stdio_roundtrip(tmp_path):
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 tools_resp = await session.list_tools()
-                tool_names = {t.name for t in tools_resp.tools}
+                tools_by_name = {t.name: t for t in tools_resp.tools}
+                tool_names = set(tools_by_name)
                 expected = {
                     "list_categories",
                     "list_events",
@@ -518,6 +525,28 @@ def test_mcp_stdio_roundtrip(tmp_path):
                 }
                 assert expected <= tool_names
 
+                # 驗證 tools/list JSON Schema 暴露來源閘門說明與 WBS 結構化欄位
+                stage_schema = tools_by_name["stage_event_draft"].model_dump(by_alias=True)["inputSchema"]
+                stage_props = stage_schema["properties"]
+                assert "NEVER default to +1 hour, pass null" in stage_props["end_time"]["description"]
+                assert "end_time_explicit" in stage_props
+                assert "user_utterance" in stage_props
+
+                wbs_schema = tools_by_name["create_project_wbs"].model_dump(by_alias=True)["inputSchema"]
+                wbs_schema_str = json.dumps(wbs_schema, ensure_ascii=False)
+                assert "dependency_mode" in wbs_schema["properties"]
+                assert "depends_on_index" in wbs_schema_str
+                assert "depends_on_indices" in wbs_schema_str
+
+                # 空專案時 list_projects_and_tasks 回傳結構化 dict 而非空陣列
+                empty_proj_res = await session.call_tool("list_projects_and_tasks", {})
+                assert not empty_proj_res.is_error
+                empty_proj_data = json.loads(empty_proj_res.content[0].text)
+                assert empty_proj_data["projects"] == []
+                assert empty_proj_data["count"] == 0
+                assert empty_proj_data["task_count"] == 0
+                assert empty_proj_data["timezone"] == "Asia/Taipei"
+
                 cat_res = await session.call_tool("list_categories", {})
                 assert not cat_res.is_error
                 assert "工作" in str(cat_res.content)
@@ -527,9 +556,27 @@ def test_mcp_stdio_roundtrip(tmp_path):
                     {"title": "牙醫複診", "date": "2026-11-28", "start_time": "15:00"},
                 )
                 assert not gate_res.is_error
-                assert "needs_info" in str(gate_res.content)
+                gate_data = json.loads(gate_res.content[0].text)
+                assert gate_data["status"] == "needs_info"
+                assert "agent_directive" in gate_data
 
                 tomorrow = (datetime.now(TZ) + timedelta(days=1)).strftime("%Y-%m-%d")
+                # 驗證 stdio 下 provenance gate 攔截無原文證據的 +1h 腦補
+                hallucinated_res = await session.call_tool(
+                    "stage_event_draft",
+                    {
+                        "title": "看牙醫",
+                        "date": tomorrow,
+                        "start_time": "14:00",
+                        "end_time": "15:00",
+                        "user_utterance": "幫我記明天下午兩點看牙醫",
+                    },
+                )
+                assert not hallucinated_res.is_error
+                hallucinated_data = json.loads(hallucinated_res.content[0].text)
+                assert hallucinated_data["status"] == "needs_info"
+                assert hallucinated_data["candidate"]["end_time"] is None
+
                 draft_res = await session.call_tool(
                     "stage_event_draft",
                     {
@@ -549,6 +596,26 @@ def test_mcp_stdio_roundtrip(tmp_path):
                 conf_data = json.loads(conf_res.content[0].text)
                 assert conf_data["status"] == "confirmed"
                 assert (tmp_path / "calendar.ics").exists()
+
+                # 驗證 stdio 下 create_project_wbs WbsTaskInput 與 sequential 自動串接
+                wbs_stdio_res = await session.call_tool(
+                    "create_project_wbs",
+                    {
+                        "project_name": "專題簡報",
+                        "goal_text": "準備期末發表",
+                        "dependency_mode": "sequential",
+                        "tasks": [
+                            {"title": "大綱整理", "estimated_minutes": 45, "energy_level": "high"},
+                            {"title": "投影片製作", "estimated_minutes": 60, "energy_level": "medium"},
+                            {"title": "潤飾演練", "estimated_minutes": 30, "energy_level": "low"},
+                        ],
+                    },
+                )
+                assert not wbs_stdio_res.is_error
+                wbs_stdio_data = json.loads(wbs_stdio_res.content[0].text)
+                assert len(wbs_stdio_data["tasks"]) == 3
+                assert wbs_stdio_data["tasks"][1]["depends_on_task_id"] == wbs_stdio_data["tasks"][0]["task_id"]
+                assert wbs_stdio_data["tasks"][2]["depends_on_task_id"] == wbs_stdio_data["tasks"][1]["task_id"]
 
     asyncio.run(_run())
 
@@ -642,3 +709,126 @@ def test_mcp_harness_generalization_null_strings_aliases_and_local_fields(isolat
     assert len(snaps) >= 1 and snaps[0]["id"] == solved["snapshot_id"]
     assert "(週" in snaps[0]["created_local"]
     assert snaps[0]["created_iso"] is not None
+
+
+def test_provenance_gate_blocks_hallucinated_end_time_and_allows_explicit(isolated_mcp):
+    cfg, _ = isolated_mcp
+    tomorrow = (datetime.now(cfg.tz) + timedelta(days=1)).strftime("%Y-%m-%d")
+
+    # 1) end_time_explicit=False 強制清除模型腦補的 end_time
+    res_flag = mcp_server.stage_event_draft(
+        title="看牙醫",
+        date=tomorrow,
+        start_time="14:00",
+        end_time="15:00",
+        category="醫療",
+        end_time_explicit=False,
+    )
+    assert res_flag["status"] == "needs_info"
+    assert res_flag["ready"] is False
+    assert res_flag["candidate"]["end_time"] is None
+    assert "幾點結束" in res_flag["question"]
+    assert res_flag["question"] in res_flag["agent_directive"]
+    assert "1-hour" in res_flag["agent_directive"] or "1 小時" in res_flag["agent_directive"]
+    with pytest.raises(ValueError):
+        mcp_server.confirm_event_draft(res_flag["job_id"])
+
+    # 2) user_utterance 無結束時間或時長證據時（含「到<地點>」與 ISO 日期連字號），攔截 +1h 腦補
+    for no_end_utterance in (
+        "幫我記明天下午兩點看牙醫",
+        "幫我記明天下午兩點到彰化牙醫看牙醫",
+        f"{tomorrow} 14:00 到 301 教室討論",
+    ):
+        res_utt = mcp_server.stage_event_draft(
+            title="看牙醫",
+            date=tomorrow,
+            start_time="14:00",
+            end_time="15:00",
+            user_utterance=no_end_utterance,
+        )
+        assert res_utt["status"] == "needs_info", no_end_utterance
+        assert res_utt["candidate"]["end_time"] is None
+        assert "agent_directive" in res_utt
+
+    assert mcp_server.list_events(days=30)["count"] == 0
+
+    # 3) user_utterance 具區間連接詞、時長詞或雙時間點時正常放行
+    valid_cases = [
+        ("明天下午兩點到三點半看牙醫", "14:00", "15:30"),
+        ("明天 14:00-15:30 看牙醫", "14:00", "15:30"),
+        ("明天下午兩點開會一小時", "14:00", "15:00"),
+        ("明天下午兩點討論 45 分鐘", "14:00", "14:45"),
+        ("明天下午兩點開始看診，三點結束", "14:00", "15:00"),
+    ]
+    for utt, st, en in valid_cases:
+        ok = mcp_server.stage_event_draft(
+            title="有效測試",
+            date=tomorrow,
+            start_time=st,
+            end_time=en,
+            user_utterance=utt,
+        )
+        assert ok["status"] == "draft", utt
+        assert ok["ready"] is True
+        assert ok["candidate"]["end_time"] == en
+
+
+def test_wbs_typed_input_sequential_chaining_topology_hint_and_empty_listing(isolated_mcp):
+    cfg, _ = isolated_mcp
+    now = datetime.now(cfg.tz)
+    dl_iso = (now + timedelta(days=3)).replace(hour=22, minute=0, second=0, microsecond=0).isoformat()
+
+    # 1) 空狀態下 list_projects_and_tasks 回傳完整結構化 dict
+    empty = mcp_server.list_projects_and_tasks()
+    assert empty["projects"] == []
+    assert empty["count"] == 0
+    assert empty["task_count"] == 0
+    assert empty["today"] == now.strftime("%Y-%m-%d")
+    assert "(週" in empty["now_local"]
+    assert empty["timezone"] == "Asia/Taipei"
+
+    # 2) dependency_mode='dag' 且 >=2 任務皆無依賴時回傳 topology_hint
+    flat_wbs = mcp_server.create_project_wbs(
+        project_name="平行檢查",
+        deadline_iso=dl_iso,
+        tasks=[
+            mcp_server.WbsTaskInput(title="任務 A", estimated_minutes=30, extra_unused="ignored"),
+            mcp_server.WbsTaskInput(title="任務 B", estimated_minutes=30),
+        ],
+    )
+    assert "topology_hint" in flat_wbs
+    assert "sequential" in flat_wbs["topology_hint"]
+
+    # 3) dependency_mode='sequential' 自動補齊 i-1 相依，並透過 CP-SAT 確保嚴格先後順序
+    seq_wbs = mcp_server.create_project_wbs(
+        project_name="順序簡報專案",
+        deadline_iso=dl_iso,
+        dependency_mode="sequential",
+        tasks=[
+            {"title": "步驟一：蒐集文獻", "estimated_minutes": 60, "energy_level": "high", "priority": 5},
+            {"title": "步驟二：製作圖表", "estimated_minutes": 60, "energy_level": "medium", "priority": 4},
+            {"title": "步驟三：潤飾與提交", "estimated_minutes": 45, "energy_level": "low", "priority": 3},
+        ],
+    )
+    assert "topology_hint" not in seq_wbs
+    t0, t1, t2 = seq_wbs["tasks"]
+    assert t0["depends_on_task_id"] is None
+    assert t1["depends_on_task_id"] == t0["task_id"]
+    assert t2["depends_on_task_id"] == t1["task_id"]
+
+    solved = mcp_server.solve_schedule_cpsat(horizon_days=3, apply=True)
+    assert solved["solved"] is True and solved["guard_passed"] is True
+    by_tid = {t["task_id"]: t for t in solved["scheduled_tasks"] if t["status"] == "scheduled"}
+    assert datetime.fromisoformat(by_tid[t0["task_id"]]["end_iso"]) <= datetime.fromisoformat(
+        by_tid[t1["task_id"]]["start_iso"]
+    )
+    assert datetime.fromisoformat(by_tid[t1["task_id"]]["end_iso"]) <= datetime.fromisoformat(
+        by_tid[t2["task_id"]]["start_iso"]
+    )
+
+    with pytest.raises(ValueError):
+        mcp_server.create_project_wbs(
+            project_name="錯誤模式",
+            dependency_mode="invalid_mode",
+            tasks=[{"title": "單一任務"}],
+        )
