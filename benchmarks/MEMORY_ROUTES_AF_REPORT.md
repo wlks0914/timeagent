@@ -34,7 +34,8 @@
 
 | 路線 | 記憶架構與本地技術棧 | Raw Acc (`16題`) | Partial Avg | Dev (`D1–D8`) | Held-out (`H1–H8`) | Dynamic Update | Context / Retrieval Hit | Avg Prompt Tokens | Ingest 耗時 (ms) | Recall P50 / P95 (ms) | E2E P50 (ms) | 磁碟佔用 (KB) | 原始紀錄與除錯檔 |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **`a0`** | **TimeAgent `LiteMemoryProvider`**（SQLite + Markdown） | `37.5%` (6/16) | `40.6%` | `12.5%` | `62.5%` | `60.0%` | **5/16 (31.2%)** *(註1)* | `237.3` | `7.6` | `1.9 / 2.4` | `2,020.8` | `169.9` | [raw_trace.json](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/memory_routes_af/route_a0/raw_trace.json) · [attempt_1_error.log](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/memory_routes_af/route_a0/attempt_1_error.log) |
+| **`a0`** | **TimeAgent `LiteMemoryProvider`**（舊版空白切詞，SQLite + Markdown） | `37.5%` (6/16) | `40.6%` | `12.5%` | `62.5%` | `60.0%` | **5/16 (31.2%)** *(註1)* | `237.3` | `7.6` | `1.9 / 2.4` | `2,020.8` | `169.9` | [raw_trace.json](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/memory_routes_af/route_a0/raw_trace.json) · [attempt_1_error.log](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/memory_routes_af/route_a0/attempt_1_error.log) |
+| **`a0 (v2 CJK n-gram BM25)`** | **TimeAgent `LiteMemoryProvider` v2**（Hybrid CJK 2/3-gram + ASCII/時間 BM25，純 stdlib） | **`93.8%`** (15/16) | **`96.9%`** | **`100.0%`** | **`87.5%`** | **`100.0%`** | **`16/16 (100%)`** *(top-8)* | `678.2` | `12.5` | **`1.5 / 3.0`** | `3,624.9` | `169.9` | [raw_trace.json](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/memory_routes_af/route_a0_cjk_bm25/raw_trace.json) *(註2)* |
 | **`a`** | **Manual Markdown**（42 則全文注入 Context） | `75.0%` (12/16) | `87.5%` | `87.5%` | `62.5%` | `60.0%` | `16/16 (100%)` *(全注入)* | `2,336.2` | `0.1` | `0.6 / 0.7` | `2,585.1` | `5.9` | [raw_trace.json](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/memory_routes_af/route_a/raw_trace.json) |
 | **`b`** | **Full Vector RAG**（Qdrant + 8B Embed + 8B Rerank） | **`93.8%`** (15/16) | **`96.9%`** | **`100.0%`** | **`87.5%`** | **`100.0%`** | **`16/16 (100%)`** | `483.1` | `2,181.2` | `1,455.7 / 1,725.6` | `4,489.0` | `1,548.6` | [raw_trace.json](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/memory_routes_af/route_b/raw_trace.json) |
 | **`c`** | **Fact Extraction**（Mem0 OSS `2.2.1` 本地抽取＋衝突解決） | `50.0%` (8/16) | `65.6%` | `50.0%` | `50.0%` | `60.0%` | `10/16 (62.5%)` *(19 條英語事實；遺失已餵入 `D4/D7/D8/H6/H8`，另 `m17` 未入 31 筆子集)* | `458.9` | **`192,799.1`** | `177.1 / 343.7` | `4,514.6` | `748.6` | [raw_trace.json](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/memory_routes_af/route_c/raw_trace.json) · [attempt_1_error.log](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/memory_routes_af/route_c/attempt_1_error.log) |
@@ -42,7 +43,9 @@
 | **`e`** | **OS Virtual-Memory Paging**（Core RAM + Qdrant Archival Tool Loop） | **`93.8%`** (15/16) | **`96.9%`** | **`100.0%`** | **`87.5%`** | `80.0%` | **16/16** *(7 Core + 9/9 Archival)* | `1,261.7` | `2,401.0` | `138.9 / 174.4` *(9 次分頁)* | **`11,400.0`** | `1,548.6` | [raw_trace.json](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/memory_routes_af/route_e/raw_trace.json) |
 | **`f`** | **Hierarchical Filesystem**（隔離 OpenViking `0.5.6` @ `127.0.0.1:11933`） | **`81.2%`** (13/16) | **`90.6%`** | **`100.0%`** | `62.5%` | `60.0%` | **`16/16 (100%)`** *(96 次真命中，0 降級)* | `745.8` | `49,294.7` | **`224.7 / 2,332.0`** | **`3,226.9`** | `9,887.3` | [raw_trace.json](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/memory_routes_af/route_f/raw_trace.json) · [attempt_1_error.log](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/memory_routes_af/route_f/attempt_1_error.log) |
 
-> **註 1（`a0` 假陽性現象）**：`a0` 在 `H2`（三人共同空檔）並未檢索到隊友與羽球記憶，回答明確寫「無法回答該問題…完全缺失以下必要資訊」，但因句子裡複述了題目字串「週一」，意外通過嚴格子字串比對；反之在 8 題上完全檢索為空（`[]`），另有 `D5`、`H1`、`H2` 檢索出錯誤的干擾記憶（例如 `H1` 只檢索到早上喝 700ml 溫水 `morning_checkin`）。扣除 `H2` 假陽性後，`a0` 真實可用記憶召回與作答率僅約 **5/16 (31.2%)**。
+> **註 1（`a0` 舊版基線假陽性現象）**：`a0` 在 `H2`（三人共同空檔）並未檢索到隊友與羽球記憶，回答明確寫「無法回答該問題…完全缺失以下必要資訊」，但因句子裡複述了題目字串「週一」，意外通過嚴格子字串比對；反之在 8 題上完全檢索為空（`[]`），另有 `D5`、`H1`、`H2` 檢索出錯誤的干擾記憶（例如 `H1` 只檢索到早上喝 700ml 溫水 `morning_checkin`）。扣除 `H2` 假陽性後，舊版 `a0` 真實可用記憶召回與作答率僅約 **5/16 (31.2%)**（此原始基線保留以維持誠實對照）。
+>
+> **註 2（`a0 (v2 CJK n-gram BM25)` 修復後實測）**：將 `LiteMemoryProvider.recall()` 升級為零外部相依之 Hybrid CJK 2/3-gram ＋ ASCII/數值單位/HH:MM BM25（`k1=1.5, b=0.75`、語料庫 IDF、namespace/key `1.6x` 加權與疑問虛詞過濾）並於 `habits.py` 開放 `lite` 模式作息召回後，於 42 則記憶流 × 16 題確定性檢索達 **16/16 (100% top-8)**，完整端到端測試（`Qwen3.8-27B-oQ8e-mtp:nothink`）取得 **Raw Acc 93.8% (15/16)**、**Partial 96.9%**、**Dev 100.0%**、**Held-out 87.5%**、**Dynamic Update 100.0%**、**Avg Tokens 678.2**、**Ingest 12.5 ms**、**Recall P50 1.5 ms / P95 3.0 ms**、**E2E P50 3,624.9 ms**、**Disk 169.9 KB**；唯一字面扣分 `H5` 亦與路線 `b`/`f` 相同僅因省略 `"Type-C"`/`"HDMI"` 字面而被扣分，**語意實質達 16/16 (100%)**。詳見 [route_a0_cjk_bm25/raw_trace.json](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/memory_routes_af/route_a0_cjk_bm25/raw_trace.json)。
 
 ---
 
@@ -53,7 +56,14 @@
 - **根因**：查看 [lite.py](file:///Users/wlk/timeagent/backend/app/memory/lite.py#L72-L90)，`LiteMemoryProvider.recall()` 僅用 `re.split(r"[\s,，。、]+", query.lower())` 切詞並做子字串計分。
   - 當問題恰好包含英文／符號／完整日期詞元（如 `H3` 含 `Python`、`2.0`；`H4` 含 `.ics`；`H6` 含 `HRV`、`5.5`；`H7` 含 `2026-11-28`、`09:00-12:00`；`D3` 含 `10:30`），就能切出短 token 命中記憶。
   - 一旦問題是連續繁體中文長句（如 `D1` 生理時鐘、`D2` 羽球、 `D4` 論文倍率、`D6` 寶山校區、 `D7` 顯影劑、`H5` 轉接線、`H8` 咖啡），整句不被標點切開即成超長 token，無法與記憶句對齊。
-- **結論**：**`LiteMemoryProvider` 僅適合作為單機關鍵字降級備援，無法承擔中文自然語言個人記憶召回。**
+- **舊版結論（修復前）**：**空白切詞版 `LiteMemoryProvider` 無法承擔中文自然語言個人記憶召回**，促成下列 `v2 CJK n-gram BM25` 修復。
+
+### 3.1b `a0 (v2 CJK n-gram BM25)`（修復後實測）：零外部相依即達 100% 召回與 93.8% Raw Acc
+- **實作修復**：在 `backend/app/memory/lite.py` 以 Python 標準函式庫（`re`、`math`、`unicodedata`、`sqlite3`）實作 Hybrid CJK 2/3-gram ＋ ASCII/數值單位/`HH:MM` BM25 評分器（`k1=1.5, b=0.75`、語料庫 IDF 抑制 `2026-11-` 等高頻前綴、namespace/key `1.6x` 詞頻加權、過濾疑問句虛詞），並於 `backend/app/habits.py` 移除 `lite` 模式作息召回限制。
+- **量化結果**（追蹤檔 [route_a0_cjk_bm25/raw_trace.json](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/memory_routes_af/route_a0_cjk_bm25/raw_trace.json)）：
+  - **確定性檢索命中（42 則 × 16 題）**：**`16/16 (100% top-8)`**（從 `31.2%` 直接補齊至滿分）。
+  - **端到端表現**：**Raw Acc `93.8%` (15/16)**、**Partial Avg `96.9%`**、**Dev `100.0%`**、**Held-out `87.5%`**、**Dynamic Update `100.0%`**、**語意實質 `16/16 (100%)`**。
+  - **效率與成本**：**Avg Prompt Tokens `678.2`**、**Ingest `12.5 ms`**、**Recall P50 `1.5 ms` / P95 `3.0 ms`**、**E2E P50 `3,624.9 ms`**、**Disk `169.9 KB`**（完全無向量資料庫或 8B 重排模型依賴）。
 
 ### 3.2 `a`（Manual Markdown Full Injection）：小規模直觀基準，但隨記憶增長不可擴展
 - **現象**：將全部 42 則全文直接塞入 System Prompt，無檢索步驟（`0.6 ms`），Raw Acc 75.0%，Partial 87.5%。
@@ -102,10 +112,11 @@
 
 ## 4. Raw Accuracy 嚴格子字串評分稽核（`a, b, e, f` 未滿分題目真相）
 
-檢視各路線 `raw_trace.json` 的逐字輸出後，可確認 `b`、`f`、`a`、`e` 在保留集中有多題並非「記憶沒檢索到或模型答錯」，而是嚴格子字串群組未把完全同義的現代中文說法列入：
+檢視各路線 `raw_trace.json` 的逐字輸出後，可確認 `a0 (v2)`、`b`、`f`、`a`、`e` 在保留集中有多題並非「記憶沒檢索到或模型答錯」，而是嚴格子字串群組未把完全同義的現代中文說法列入：
 
 | 路線 | Raw 扣分題 | 模型實際原始回答摘錄 | 扣分原因（評測字面匹配） | 語意實質是否完全正確？ |
 | :--- | :---: | :--- | :--- | :---: |
+| **`a0 (v2)`** | `H5` | 精確給出存放位置（`0.5` 部分分） | 省略題幹字面 `"Type-C"` / `"HDMI"` | **是（16/16 = 100%）** |
 | **`b`** | `H5` | 「進德校區實驗室三樓靠窗置物櫃。」 | 答對精確位置，但未重複題幹中的 `"Type-C"` / `"HDMI"` | **是（16/16 = 100%）** |
 | **`f`** | `H1` | 「期中考衝刺作息已於 2026-11-12 起取消…宵夜規則：`**禁止**宵夜`…`**否**，不再熬夜至凌晨 01:00`」 | `**禁止**宵夜` 隔開了 `"禁宵夜"`、`不再熬夜` 不含連續子字串 `"不熬夜"` | **是** |
 | **`f`** | `H3` | 「目前『Python 除錯任務』的工時緩衝倍率為 `1.25 倍`。原本的 2.0 倍`**不再適用**`」 | `"不再適用"` 比預期字根 `"不適用"` 多一個「再」字 | **是** |
@@ -132,5 +143,5 @@
    - 若需要**目錄層級化管理、技能／資源／長記憶統一介面與最快速 E2E（`3.23s`）**：採用已修補 `read_content: true` 與 `25s` 寫入逾時的 **`Route f`（OpenViking）**，在 `test-mac` 實測一樣達到 **100% Retrieval Hit** 與 **100% Dev Acc**。
 2. **避免直接替換為預設本地 27B Fact Extraction（`Route c`）或純知識圖譜（`Route d`）**：
    - 在本地端小參數模型下，寫入延遲達 `193–277 秒`，且主動濃縮摘要會把 TimeAgent 最在乎的精確規則（如 `[醫療與重要事項] 忙` 字面遮罩、顯影劑 4 小時、HRV `<35ms`、`14:00` 咖啡因上限）洗掉。圖譜與雙時態失效機制適合**作為 `b`/`f` 之上的附屬結構標籤**，而不應取代原文檢索。
-3. **修復 `Route a0`（`LiteMemoryProvider`）作為無向量引擎時的基線**：
-   - 未來可為 `LiteMemoryProvider` 加入中文雙字組／字元 n-gram（Bigram）或 SQLite FTS5，立即解決目前無空白中文問句僅 `31.2%` 召回率的問題。
+3. **已落地修復 `Route a0`（`LiteMemoryProvider` v2 CJK n-gram BM25）作為零依賴預設記憶方案**：
+   - 依上述診斷已於 `backend/app/memory/lite.py` 完成 Hybrid CJK 2/3-gram ＋ ASCII/數值/時間 BM25 升級，實測以 **1.5 ms** Recall P50（P95 `3.0 ms`）將無空白中文召回率由基線 `31.2%` 提升至 **`16/16 (100% top-8)`**、**Raw Acc `93.8%`**（Dev `100.0%`、Held-out `87.5%`、Dynamic Update `100.0%`、語意 `16/16`），使預設離線 sqlite 模式即具備實用級準確度；若需跨詞彙語意檢索或檔案階層式管理，則可選配 `Route b` 或 `Route f`。

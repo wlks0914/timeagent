@@ -245,7 +245,7 @@ DISCLOSURE_ROWS = [
     ["後端套件", "FastAPI、uvicorn、pydantic、httpx、APScheduler", "開源社群", "MIT／BSD-3-Clause", "選配之 FastAPI＋Telegram Bot Gateway 與 Apple Watch iOS 捷徑健康 Webhook"],
     ["後端套件", "click、python-dotenv、cryptography、tzdata、Pillow", "開源社群", "BSD-3-Clause／Apache-2.0／MIT-CMU", "timeagent CLI、環境設定、本機加密、時區與圖卡繪製"],
     ["後端套件（選配）", "OpenAI Python SDK", "OpenAI（美國）", "Apache-2.0", "選配之 OpenAI 相容端點用戶端；預設 lite 模式不呼叫任何雲端模型"],
-    ["測試與文件", "pytest、python-docx、Pillow", "開源社群", "MIT／MIT-CMU", "89 項自動化測試、報告書組裝與 300-DPI 圖表繪製"],
+    ["測試與文件", "pytest、python-docx、Pillow", "開源社群", "MIT／MIT-CMU", "100 項自動化測試、報告書組裝與 300-DPI 圖表繪製"],
     ["公開資料集", "NATURAL PLAN（Calendar Scheduling）", "Google DeepMind（美國）", "依原始 GitHub 發布條款", "僅作學術評測（n = 1,000），未再散布原始資料"],
     ["公開資料集", "PSPLIB j30", "Kolisch & Sprecher（德國）", "學術研究公開使用", "僅作學術評測（n = 60），未再散布原始資料"],
     ["公開資料集", "SCHEDBench", "論文作者（arXiv:2608.00991）", "依原始發布條款", "僅作學術評測（400 筆解析、50 筆求解），未再散布原始資料"],
@@ -291,8 +291,8 @@ def ai_chapters() -> dict[str, list[Block]]:
         UL(
             "Host-LLM-First 分工架構：LLM 只負責「語意解析與溝通」，不直接決定時間；20 個 MCP 工具全部為確定性函式，相同輸入必得相同輸出。",
             "確認卡閘門（Provenance Gate）：stage_event_draft 會檢查使用者原話是否真的提供結束時間或時長，若未提供則回傳 needs_info 要求反問，杜絕 LLM 擅自假設「預設一小時」。",
-            "零刪除＋快照還原：guard.py 於套用前驗證「既有行程不得消失、釘選行程不得移動」，snapshot.py 每次套用前建立快照，snapshot_restore 一鍵回復。",
-            "生理精力查表約束：以 CP-SAT add_allowed_assignments 將任務精力等級（高／中／低）與 15 分鐘時段精力曲線做查表約束，並以 habits.py 之個人耗時係數校正任務長度。",
+            "零刪除＋雙向快照還原：guard.py 於套用前驗證「既有行程不得消失、釘選行程不得移動」，snapshot.py（v2）同步快照與還原 event、event_meta 與 project_task 排程狀態（status／scheduled_event_id），移除未釘選之後續求解器生成 [專案] 事件、保留使用者新建事件（kept_newer_event_ids），並自動建立 undo_to 快照支援雙向撤銷回復。",
+            "生理精力查表約束：health.compile_energy_curve 編譯 24 小時精力曲線 hourly_curve（E(h) ∈ {1, 2, 3}，low 任務反向為 4 − E(h)），pm_planner.py 以 add_allowed_assignments 對 4 切片偏移 [0, d//3, (2*d)//3, max(0, d−1)] 之跨度總和 E_sum ∈ [4, 12] 做查表約束，並以 habits.py 之個人耗時係數 [0.8, 1.8] 校正任務長度（評測時另獨立檢核每 15 分鐘切片全區間對齊）。",
             "專案 DAG 聯合求解與風險預警：pm_planner.py 以 project_task_dep 匯流表支援多前置相依，搭配 CPM 剪枝、拓撲貪婪 Warm-Start 與 downstream_impacted 連鎖風險標註。",
             "隱私與可攜：privacy.py 對外輸出前遮罩敏感欄位；預設 SQLite WAL 本機記憶，不依賴任何雲端資料庫。",
         ),
@@ -311,7 +311,7 @@ def ai_chapters() -> dict[str, list[Block]]:
         ["宿主規則", "rules/AGENTS.md", "宿主共用之行為規則（零刪除、確認卡、缺結束時間反問）"],
         ["命令列工具", "timeagent CLI", "init、doctor、install、import-ics、export-ics、events、sync、solve、snapshot list|restore、model"],
         ["排程求解", "pm_planner.py、rescheduler.py", "CP-SAT 聯合求解、CPM 剪枝、拓撲貪婪 Warm-Start、max_deterministic_time = 0.20"],
-        ["安全守門", "guard.py、snapshot.py", "零刪除與釘選不可移動驗證；套用前自動快照與還原"],
+        ["安全守門", "guard.py、snapshot.py", "零刪除與釘選不可移動驗證；v2 快照同步備份與還原 event、event_meta、project_task 狀態，並建 undo_to 雙向撤銷"],
         ["隱私", "privacy.py", "對外輸出敏感欄位遮罩、隱私零外洩檢核"],
         ["個人化", "habits.py、health.py、context_providers.py", "習慣耗時係數、睡眠／精力狀態、情境提供者（含穿戴裝置健康資料）"],
         ["選配閘道", "FastAPI＋Telegram Bot Gateway", "行動端對話入口；Apple Watch iOS 捷徑 Webhook：/api/webhooks/health"],
@@ -346,12 +346,12 @@ def ai_chapters() -> dict[str, list[Block]]:
         ),
         H2("（四）CP-SAT 排程模型關鍵技術"),
         UL(
-            "決策變數：每個可移動行程與專案任務之開始時間（15 分鐘格點）與區間變數；釘選與固定課表為不可移動區間。",
+            "決策變數：每日預設作息窗為 07:00–23:00；個人可移動行程採 5 分鐘格點，專案 WBS 子任務採 15 分鐘主網格並結合 5 分鐘對齊之固定／可動事件邊界點（支援奇數分鐘 .ics 空檔），釘選與已開始事件為不可移動區間。",
             "硬約束：AddNoOverlap 確保不重疊；project_task_dep 多前置匯流表建立 start(v) ≥ end(u)；截止時間、可用時段與鑽石型相依閘（diamond gate）嚴格成立。",
-            "精力適配：add_allowed_assignments 將任務精力等級與時段精力曲線做查表約束，目標函數同時最小化延遲、位移與精力錯配。",
+            "精力適配：health.compile_energy_curve 編譯 24 小時 hourly_curve（E(h) ∈ {1, 2, 3}，low 任務反向為 4 − E(h)），pm_planner.py 預先計算 4 切片跨度總和 E_sum ∈ [4, 12] 並以 add_allowed_assignments 映射，於目標函數最大化精力對齊加權和（同時抑制延遲與位移）；評測另獨立以每 15 分鐘切片檢核全區間對齊。",
             "效率與決定性：CPM 剪枝縮小可行域、拓撲貪婪解作為 Warm-Start；以 max_deterministic_time = 0.20 取代牆鐘時間限制並加入結構化平手規則，確保相同輸入在不同次執行得到位元一致之結果。",
             "風險預警：downstream_impacted 依 DAG 推導受延誤影響之下游任務，提供 DARC 式可落地的診斷說明。",
-            "安全網：guard.py 驗證零刪除與釘選不變；snapshot.py 套用前快照；privacy.py 遮罩敏感欄位。",
+            "安全網：guard.py 驗證零刪除與釘選不變；snapshot.py（v2）同步快照與還原 event、event_meta 及 project_task 排程狀態（status／scheduled_event_id），還原時移除未釘選之後續求解器生成 [專案] 事件、保留使用者新建事件（kept_newer_event_ids）並建立 undo_to 快照支援雙向撤銷；privacy.py 遮罩敏感欄位。",
         ),
         H2("（五）與同質性作品比較（9 維度）"),
         P("下表以 9 個維度比較 TimeAgent 與常見同質性工具（◎ 完整支援、○ 部分支援、△ 有限、✕ 不支援；同質產品依其公開功能說明整理）："),
@@ -361,7 +361,7 @@ def ai_chapters() -> dict[str, list[Block]]:
 
     ch4 = [
         H2("（一）自動化測試"),
-        P("專案共 89 項 pytest 自動化測試全數通過，涵蓋 MCP 工具行為、確認卡閘門、零刪除守門、快照還原、.ics 互通、CLI 安裝流程、專案 DAG 循環偵測與隱私遮罩。"
+        P("專案共 100 項 pytest 自動化測試全數通過，涵蓋 MCP 工具行為、確認卡閘門、零刪除守門、快照還原、.ics 互通、CLI 安裝流程、專案 DAG 循環偵測與隱私遮罩。"
           "測試全程使用暫存目錄與 monkeypatch，不觸碰使用者真實家目錄。"),
         H2("（二）內部 24 情境論文基準（12 Dev＋12 Held-out）"),
         P("本團隊參考前述文獻設計 24 個情境，分屬 6 大族群（硬安全閘／隱私／快照與規模、約束遞增與順序不變、奇數分鐘與 .ics 時空、生理節律精力適配、RCPSP 資源競爭與延遲、擾動穩定與 DARC），"
@@ -422,7 +422,7 @@ def ai_chapters() -> dict[str, list[Block]]:
         H3("AI 使用方式與創作歷程說明"),
         UL(
             "需求分析、系統架構、評測設計與所有關鍵決策由團隊成員與指導老師討論決定。",
-            "生成式 AI 用於程式草稿、測試案例建議與文件校稿；每次變更皆以 89 項自動化測試與 24 情境基準驗證後才合併。",
+            "生成式 AI 用於程式草稿、測試案例建議與文件校稿；每次變更皆以 100 項自動化測試與 24 情境基準驗證後才合併。",
             "創作歷程保存於 Git 版本紀錄與 benchmarks/EXPERIMENT_LOG.md，主辦單位如有需要可隨時提供。",
         ),
     ]
@@ -448,7 +448,7 @@ NCUE_R18_SECTIONS: list[tuple[str, list[Block]]] = [
         P("第二階段（115 年 6–9 月）架構與測試：建立 Google OR-Tools CP-SAT 排程核心、guard.py 零刪除守門與 snapshot.py 快照還原；設計 24 情境論文基準（12 Dev＋12 Held-out、6 大族群、7 項 Hard Safety Gate），由 run_00 之 81.16 分提升至 run_03 之 96.00 分。"),
         P("第三階段（115 年 10 月）本機與手機／穿戴同步：完成 Serverless-Stdio MCP（20 個確定性工具）、SQLite WAL 本機記憶（LiteMemoryProvider）與選配 FastAPI＋Telegram Bot Gateway，可由手機對話與穿戴裝置健康資料驅動重排。"),
         P("第四階段（115 年 11–12 月）一般化與 WBS 延伸＋全國賽：pm_planner.py 支援多前置相依 DAG、CPM 剪枝與 downstream_impacted 連鎖風險預警；封裝 3 套可攜式 Skills 與 timeagent CLI；"
-          "最終 run_04 達 98.39/100、Hard Gate 7/7 PASS、3 次重跑 SHA256 全相同；89 項 pytest 全數通過；外部 NATURAL PLAN 1,000 題硬約束可行率 1.000（對照 Gemini-1.5-Pro 5-shot 0.599），並報名 2026 全國 AI 專題創意競賽。"),
+          "最終 run_04 達 98.39/100、Hard Gate 7/7 PASS、3 次重跑 SHA256 全相同；100 項 pytest 全數通過；外部 NATURAL PLAN 1,000 題硬約束可行率 1.000（對照 Gemini-1.5-Pro 5-shot 0.599），並報名 2026 全國 AI 專題創意競賽。"),
     ]),
     ("【二、專題融入 AI 使用情形說明】", [
         P("產品層：採「宿主 LLM 優先、確定性求解」架構。Google Gemini（Google Antigravity）、Anthropic Claude（Claude Code／Claude Desktop）、Cursor、Hermes Agent（Nous Research）等宿主 LLM 負責自然語言理解與對話，"
@@ -472,7 +472,7 @@ NCUE_R17_DETAIL = (
 NCUE_R26_TITLE = "【量化指標暨系統交付總覽】"
 NCUE_R26_ITEMS = [
     "系統交付：20 個確定性 MCP 工具（Serverless-Stdio）、3 套可攜式 Skills（time-assistant-pipeline、pm-partner-wbs、habit-memory-curator）、rules/AGENTS.md、timeagent CLI（init、doctor、install、import-ics、export-ics、events、sync、solve、snapshot list|restore、model）、選配 FastAPI＋Telegram Bot Gateway 與 Apple Watch iOS 捷徑健康 Webhook。",
-    "軟體品質：89 項 pytest 自動化測試全數通過。",
+    "軟體品質：100 項 pytest 自動化測試全數通過。",
     "內部 24 情境基準（12 Dev＋12 Held-out）：run_00 81.16 → run_01 89.34 → run_02 95.69 → run_03 96.00 → run_04 98.39/100；Hard Gate 7/7 PASS；D1 25.00／D2 24.26／D3 19.13／D4 15.00／D5 15.00；Overall P50 16 ms、P95 80 ms。",
     "決定性重現：連續 3 次獨立重跑 schedule_diff_count = 0、score_diff_max = 0.0、SHA256 全相同。",
     "NATURAL PLAN（n = 1,000）：Hard Feasibility 1.000、Preference Satisfaction 1.000、Exact Golden Match 0.921；對照 Gemini-1.5-Pro 5-shot 0.599／0.582／0.489；P95 1.0 ms。",

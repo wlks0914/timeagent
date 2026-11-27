@@ -14,7 +14,7 @@
 
 ### Abstract（摘要）
 
-Autonomous Large Language Model (LLM) calendar assistants routinely exhibit temporal hallucination, dropped precedence constraints, destructive rescheduling, and non-deterministic schedule jitter under dense multi-task pressure. We present TimeAgent, a host-LLM-first, zero-deletion deterministic plugin implemented over 20 Model Context Protocol (MCP) tools and three portable Agent Skills. TimeAgent decouples semantic intent extraction (delegated to host LLMs) from combinatorial schedule synthesis (solved deterministically via Google OR-Tools CP-SAT with Critical Path Method pruning, physiological energy lookup constraints, and DARC-inspired bottleneck diagnostics). Verified across 93 automated unit tests, TimeAgent achieves an overall score of 98.39/100 (7/7 hard safety gates, p95 = 80 ms, three-run SHA-256 bit-identical reproducibility) on our 24-scenario internal benchmark. On public academic suites, TimeAgent achieves 1.000 hard feasibility across 1,000 NATURAL PLAN instances (vs. 0.599 for dataset Gemini-1.5-Pro 5-shot baselines), 1.000 DAG feasibility and determinism across 60 PSPLIB j30 instances, and 1.000 canonical relabel invariance across 50 SCHEDBench problems.
+Autonomous Large Language Model (LLM) calendar assistants routinely exhibit temporal hallucination, dropped precedence constraints, destructive rescheduling, and non-deterministic schedule jitter under dense multi-task pressure. We present TimeAgent, a host-LLM-first, zero-deletion deterministic plugin implemented over 20 Model Context Protocol (MCP) tools and three portable Agent Skills. TimeAgent decouples semantic intent extraction (delegated to host LLMs) from combinatorial schedule synthesis (solved deterministically via Google OR-Tools CP-SAT with Critical Path Method pruning, physiological energy lookup constraints, and DARC-inspired bottleneck diagnostics). Verified across 100 automated unit tests, TimeAgent achieves an overall score of 98.39/100 (7/7 hard safety gates, p95 = 80 ms, three-run SHA-256 bit-identical reproducibility) on our 24-scenario internal benchmark. On public academic suites, TimeAgent achieves 1.000 hard feasibility across 1,000 NATURAL PLAN instances (vs. 0.599 for dataset Gemini-1.5-Pro 5-shot baselines), 1.000 DAG feasibility and determinism across 60 PSPLIB j30 instances, and 1.000 canonical relabel invariance across 50 SCHEDBench problems.
 
 **Index Terms** — Constraint Programming (CP-SAT), Deterministic Scheduling, Model Context Protocol (MCP), Zero-Deletion Safety Guard, Physiological Energy Modeling, Critical Path Method, Personal Time Management.
 
@@ -33,7 +33,7 @@ Autonomous Large Language Model (LLM) calendar assistants routinely exhibit temp
 - **神經符號職責嚴格解耦（Host-LLM-First Architecture）**：宿主 LLM（Google Antigravity / Gemini、Claude Code / Desktop、Cursor、Pi、Codex CLI、Hermes）僅負責自然語言理解、時間線索擷取與互動式偏好評估；排程、相依檢查、生理倍率計算與衝突預警 100% 由 20 個無狀態／確定性 MCP 工具與 Google OR-Tools CP-SAT 執行。
 - **契約式雙段反問與簽章閘門（Provenance & Confirmation Gate）**：遵循 BioCodex [20] RunSpecs 與 Trust-Aware Scheduling [13] 原則，透過 `stage_event_draft` 查核使用者原文是否真的含結束時間／時長，缺漏即回傳 `needs_info` 反問而非擅自補滿 1 小時；僅在人類確認後始可呼叫 `confirm_event_draft` 寫入資料庫。
 - **可證明之零刪除護欄與原子快照（Zero-Deletion Guard & Snapshot Rollback）**：重排模組導入 CalBench [10] 之最小擾動與隱私邊界思想，強制於 `guard.py` 執行結構不變量核驗——任何現存事件不得遺失、任何 `pinned=True` 行程位移必為 0；每次重排前由 `snapshot.py` 建立原子快照支援一鍵無損復原（含保留快照後新建行程之 `kept_newer_event_ids`）。
-- **生理節律網格約束 × 關鍵路徑與級聯預警（Energy-Aligned RCPSP & DARC Diagnostics）**：以 CP-SAT `AddAllowedAssignments` 將「高／中／低」任務精力標籤映射到經過睡眠／HRV 加權的 15 分鐘生理曲線，並透過 CPM 正反向掃描（$ES, EF, LS, LF, TF, W_{\mathrm{pos}}$）進行搜尋空間剪枝、穩定性保真懲罰與下游衝擊預警。
+- **生理節律 4 切片查表 × 關鍵路徑與級聯預警（Energy-Aligned RCPSP & DARC Diagnostics）**：由 `health.compile_energy_curve` 編譯經過睡眠／HRV 加權的 24 小時精力曲線 `hourly_curve`（$E(h) \in \{1, 2, 3\}$，低精力任務反向取 $4 - E(h)$），`pm_planner.py` 預先計算 `[0, d//3, (2*d)//3, max(0, d-1)]` 四偏移跨度總和 $E_{\mathrm{sum}, j} \in [4, 12]$ 並透過 `AddAllowedAssignments` 映射（評測端則獨立對每 15 分鐘切片計分），同時結合 CPM 正反向掃描（$ES, EF, LS, LF, TF, W_{\mathrm{pos}}$）進行剪枝、穩定性懲罰與下游預警。
 
 ## II. Related Work & Five-Cluster Taxonomy（五大研究主軸 × 22 篇文獻導讀）
 
@@ -60,7 +60,7 @@ Autonomous Large Language Model (LLM) calendar assistants routinely exhibit temp
 | [15] Disturbance-Aware Rescheduling | Guo et al., IEEE AIITA (2026) | 專案 DAG 與動態重排 | Perceive → Evaluate/Freeze → Reschedule 閉環搭配滑動時間窗與部分排程凍結策略，抑制全局重排抖動 | `horizon_days` 時間窗凍結已開始／釘選事件 ＋ 天氣交通閉環重排 |
 | [16] MoSAIC | Ahir et al., arXiv:2610.15205 (2026) | 專案 DAG 與動態重排 | 以 OR-Tools CP-SAT 最佳解為監督，萃取 Rank、Depth 與 Fan-out 圖論特徵學習啟發式並穩定超越 HEFT | `downstream_count` 扇出線性懲罰與雙階段關鍵路徑 Warm-Start |
 | [17] R-MALS | Liu & Sun, IEEE IJCNN (2026) | 專案 DAG 與動態重排 | 定位干擾傳播子圖（影響錐），只調整受波及任務並嚴格保留未受影響區間，解決排程緊張（Nervousness） | `resolve_project` `-15*obj_scale*dev`＋原位獎勵 `300*obj_scale*stayed` |
-| [18] Uncertainty-Aware MS-RCPSP | Tyshchenko et al., ETASR 16 (2026) | 專案 DAG 與動態重排 | 656 個軟體任務中位工期由 86.9d 降至 72.2d；強調 LLM 不參與排程決策，需有界歷史工時倍率＋HITL 閘門 | `habits.py` EMA 有界工時倍率 `[0.5, 2.0]` ＋ 完整/實測耗時閉環 |
+| [18] Uncertainty-Aware MS-RCPSP | Tyshchenko et al., ETASR 16 (2026) | 專案 DAG 與動態重排 | 656 個軟體任務中位工期由 86.9d 降至 72.2d；強調 LLM 不參與排程決策，需有界歷史工時倍率＋HITL 閘門 | `habits.py` 有界樣本均值倍率 `[0.8, 1.8]` ＋ 完成實測耗時閉環（分分類 EMA 列為後續擴充） |
 | [19] Agent Skills Survey | Xu & Yan, ACM Agent Skills '26, arXiv:2602.12430 | MCP 與可攜式 Skills | 確立 `SKILL.md` 漸進式揭露＋MCP 雙層解耦成為跨架構標準，並指出 26.1% 社群技能具漏洞與四級閘門治理需求 | 3 份 `SKILL.md` ＋ `timeagent install --target ...` 跨宿主部署 |
 | [20] BioCodex | Ehrett et al., ACM PEARC/SC Workshop (2026) | MCP 與可攜式 Skills | MCP RunSpecs 兩段式草稿簽章與審計日誌，達成 100% 防參數篡改與可重現溯源（Provenance） | `stage_event_draft`（Draft ID 驗證）→ `confirm_event_draft` 狀態鎖定 |
 | [21] Protocol-Aware DAG | Palliyaguru et al., IEEE ECAI (2026) | MCP 與可攜式 Skills | 7,161 樣本意圖分類 Micro-F1 0.9403、NLI 0.936；MCP Streamable HTTP p95=11,342 ms 顯著低於 A2A 18,666 ms | 強制 DAG 執行順序＋輕量本機狀態分層記憶設計 |
@@ -72,7 +72,7 @@ Autonomous Large Language Model (LLM) calendar assistants routinely exhibit temp
 
 ### B. 主軸二：為何選擇「LLM 參數化預建 CP-SAT」而非「LLM 寫求解器程式碼」？[4]–[9]
 
-第二層更深入的追問是：「既然純 LLM 算不準，那讓 Agent 自己現場寫一段 Python OR-Tools 程式執行不就好了？」arXiv:2610.10184（Agentic CP Modeling）[4] 與 Elsevier *Journal of Manufacturing Systems*（FJSP-E2E）[6] 對此給出致命反證：**讓 LLM 臨場手寫 CP-SAT 程式碼，單次呼叫成功率僅 `14.8%`**；就算外掛多代理除錯＋MCP API 文件檢索，整體可執行率也只來到 `59.3%`，對資源緊耦合問題依然極易失敗；而 FJSP-E2E [6] 透過 72 題專家診斷樣本更顯示，以微調（SFT）硬記 CP-SAT 語法的小模型成功率只有 **`4.2%`**，且只看最終完工時間目標值往往會掩蓋「漏寫行事曆窗格或轉場緩衝」的靜默錯誤。因此，TimeAgent 堅定採取 IEEE ICRA 2026 [9] 與 RAS 2026 [7] 驗證有效的 **「LLM Parameterization（契約式參數化預建模型）」**：數學約束圖（CP-SAT 核心）由工程與運籌人員預先寫死並經 `93` 項測試＋診斷欄位（FJSP-E2E 精神）全面封裝；LLM 只負責填寫強型別 MCP 工具參數（任務拆解、優先權、截止日與精力級別）與轉譯 DARC [5] Deterministic Checker 回傳的瓶頸原因。搭配 Microsoft Research `'I Want It That Way'` [8] 的發現（逾 **70%** 偏好是在使用者看到第一版排程後才浮現），我們的「初排 → 檢視缺口 → 快照微調重排」完全順應人類決策心理。
+第二層更深入的追問是：「既然純 LLM 算不準，那讓 Agent 自己現場寫一段 Python OR-Tools 程式執行不就好了？」arXiv:2610.10184（Agentic CP Modeling）[4] 與 Elsevier *Journal of Manufacturing Systems*（FJSP-E2E）[6] 對此給出致命反證：**讓 LLM 臨場手寫 CP-SAT 程式碼，單次呼叫成功率僅 `14.8%`**；就算外掛多代理除錯＋MCP API 文件檢索，整體可執行率也只來到 `59.3%`，對資源緊耦合問題依然極易失敗；而 FJSP-E2E [6] 透過 72 題專家診斷樣本更顯示，以微調（SFT）硬記 CP-SAT 語法的小模型成功率只有 **`4.2%`**，且只看最終完工時間目標值往往會掩蓋「漏寫行事曆窗格或轉場緩衝」的靜默錯誤。因此，TimeAgent 堅定採取 IEEE ICRA 2026 [9] 與 RAS 2026 [7] 驗證有效的 **「LLM Parameterization（契約式參數化預建模型）」**：數學約束圖（CP-SAT 核心）由工程與運籌人員預先寫死並經 `100` 項測試＋診斷欄位（FJSP-E2E 精神）全面封裝；LLM 只負責填寫強型別 MCP 工具參數（任務拆解、優先權、截止日與精力級別）與轉譯 DARC [5] Deterministic Checker 回傳的瓶頸原因。搭配 Microsoft Research `'I Want It That Way'` [8] 的發現（逾 **70%** 偏好是在使用者看到第一版排程後才浮現），我們的「初排 → 檢視缺口 → 快照微調重排」完全順應人類決策心理。
 
 ### C. 主軸三：個人生理節律、隱私投影與信任校準設計 [10]–[13]
 
@@ -80,7 +80,7 @@ Autonomous Large Language Model (LLM) calendar assistants routinely exhibit temp
 
 ### D. 主軸四：專案關鍵路徑、局部凍結抗抖動與歷史工時校準 [14]–[18]
 
-面對多階段專案（如準備全國賽或學期專題），TimeAgent 直接融合五篇 2026 年運籌／AI 重排成果：Luo et al. [14] 證明在複雜 RCPSP 中同時融合最晚開始時間（$LS_j/LF_j$）、總浮時（$TF_j$）與下游累積工時（$W_{\mathrm{pos}}$）之確定性指標、並且**線上推論維持 0 LLM 呼叫**，是達到穩健低延遲的核心；MoSAIC [16] 以 CP-SAT 為監督點出圖結構特徵 **下游扇出度（Fan-out）** 與 **Rank** 對保護關鍵節點的重要性；而當早上一場臨時突發事件或暴雨造成連鎖延誤時，IEEE AIITA 2026 [15]（部分排程凍結與時間窗）與 IEEE IJCNN 2026 R-MALS [17] 指出了傳統全局重排會導致「**排程緊張（Schedule Nervousness）**」——把下午與明後天沒撞期的行程全數洗牌；解法是在影響範圍外施加原位保留獎勵與局部最小位移懲罰。最後，ETASR 2026 [18] 在 656 個真實開發任務上驗證：**「有界歷史工時倍率 × HITL 人機閘門 × Calendar-Aware RCPSP」** 能實質縮短中位完工工期（**`86.9d -> 72.2d`**），直接為 `habits.py` 的 EMA 實測倍率校準（bounded in `[0.5, 2.0]`）建立數學正當性。
+面對多階段專案（如準備全國賽或學期專題），TimeAgent 直接融合五篇 2026 年運籌／AI 重排成果：Luo et al. [14] 證明在複雜 RCPSP 中同時融合最晚開始時間（$LS_j/LF_j$）、總浮時（$TF_j$）與下游累積工時（$W_{\mathrm{pos}}$）之確定性指標、並且**線上推論維持 0 LLM 呼叫**，是達到穩健低延遲的核心；MoSAIC [16] 以 CP-SAT 為監督點出圖結構特徵 **下游扇出度（Fan-out）** 與 **Rank** 對保護關鍵節點的重要性；而當早上一場臨時突發事件或暴雨造成連鎖延誤時，IEEE AIITA 2026 [15]（部分排程凍結與時間窗）與 IEEE IJCNN 2026 R-MALS [17] 指出了傳統全局重排會導致「**排程緊張（Schedule Nervousness）**」——把下午與明後天沒撞期的行程全數洗牌；解法是在影響範圍外施加原位保留獎勵與局部最小位移懲罰。最後，ETASR 2026 [18] 在 656 個真實開發任務上驗證：**「有界歷史工時倍率 × HITL 人機閘門 × Calendar-Aware RCPSP」** 能實質縮短中位完工工期（**`86.9d -> 72.2d`**），直接為 `habits.py` 現行採用的已完成任務 `actual_minutes / estimated_minutes` 有界樣本均值校準（`round(clip(mean, 0.8, 1.8), 2)`，無歷史樣本則回退記憶校準值或 `1.0`；分分類 EMA 列為後續擴充）建立數學正當性。
 
 ### E. 主軸五：Model Context Protocol（MCP）、可攜式 Skills 與防篡改執行契約 [19]–[22]
 
@@ -88,11 +88,11 @@ Autonomous Large Language Model (LLM) calendar assistants routinely exhibit temp
 
 ## III. TimeAgent Architecture & Mathematical Formulation（完整數學模型與安全機制推導）
 
-本節完整呈現 `backend/app/` 中已實作並通過 93 項單元測試與 24 情境基準驗證的確定性數學模型。所有符號、常數與參數均直接對應 `pm_planner.py`、`guard.py`、`snapshot.py`、`rescheduler.py`、`habits.py`、`privacy.py` 與 `memory/lite.py` 原始碼。
+本節完整呈現 `backend/app/` 中已實作並通過 100 項單元測試與 24 情境基準驗證的確定性數學模型。所有符號、常數與參數均直接對應 `pm_planner.py`、`guard.py`、`snapshot.py`、`rescheduler.py`、`habits.py`、`privacy.py` 與 `memory/lite.py` 原始碼。
 
 ### A. 聯合排程變數定義與離散格點（Time Discretization & Decision Variables）
 
-系統將重排規劃視窗（預設 `horizon_days = 3` 或專案範圍 `horizon_days`）離散化為分鐘制整數規劃軸 $[H_{\mathrm{start}}, H_{\mathrm{end}}]$，日常作息可行區間為每日 `[day_start_hour, day_end_hour]`（預設 `08:00` 至 `22:00`，可依生理作息設定調整）。每個既有個人行事曆事件 $e_i \in \mathcal{E}$ 與每個專案 WBS 子任務 $j \in \mathcal{T}$ 皆於 CP-SAT 模型中建模為整數起迄區間：
+系統將重排規劃視窗（預設 `horizon_days = 3` 或專案範圍 `horizon_days`）離散化為分鐘制整數規劃軸 $[H_{\mathrm{start}}, H_{\mathrm{end}}]$，日常作息可行區間為每日 `[day_start_hour, day_end_hour]`（預設 `07:00` 至 `23:00`，即 `day_start_hour = 7, day_end_hour = 23`，可依作息調整）。候選格點採雙軌設計：個人可移動行程 $e_i \in \mathcal{E}_{\mathrm{move}}$ 使用 **5 分鐘離散網格**（並保留原起點）；專案 WBS 子任務 $j \in \mathcal{T}$ 則結合 **15 分鐘主網格** 與 **5 分鐘對齊之固定／可動事件邊界起點**（以精準填補奇數分鐘 `.ics` 縫隙）。所有事件與任務皆於 CP-SAT 模型中建模為整數起迄區間：
 
 $$
 p_i \in \{0, 1\}, \quad I_i = [s_i,\; s_i + d_i], \quad \Delta_i = \left| s_i - s_i^{(0)} \right| \tag{1}
@@ -103,10 +103,10 @@ $$
 $$
 
 $$
-d_j^{\mathrm{cal}} = \mathrm{clip}(\mu_{\mathrm{cat}}, 0.5, 2.0) \cdot d_j^{\mathrm{est}} + b_{\mathrm{health}}, \; q_j \in \{0, 1\} \tag{3}
+d_j^{\mathrm{cal}} = \max(15,\; 5\lceil \mathrm{round}(\mu \cdot d_j^{\mathrm{est}}) / 5 \rceil), \; q_j \in \{0, 1\} \tag{3}
 $$
 
-式 (1) 為可移動個人行程 $e_i \in \mathcal{E}_{\mathrm{move}}$ 之存在布林變數 $p_i$（受零刪除守門強制 $p_i = 1$）、對應時間區間 $I_i = \mathrm{OptionalInterval}(s_i, d_i, e_i, p_i)$ 與原時段位移量 $\Delta_i$；式 (2) 將所有已釘選或已開始事件 $e_k \in \mathcal{E}_{\mathrm{lock}}$（`pinned = True` 或 `start_at <= now`）鎖死為不可移動區間；式 (3) 透過 `habits.py` 有界慣性倍率 $\mu_{\mathrm{cat}}$ 與健康恢復緩衝 $b_{\mathrm{health}}$ 校準各 WBS 子任務 $j \in \mathcal{T}$ 工時並建立排入變數 $q_j$。
+式 (1) 為可移動個人行程 $e_i \in \mathcal{E}_{\mathrm{move}}$ 之存在布林變數 $p_i$（受零刪除守門強制 $p_i = 1$）、對應時間區間 $I_i = \mathrm{OptionalInterval}(s_i, d_i, e_i, p_i)$ 與原時段位移量 $\Delta_i$；式 (2) 將所有已釘選或已開始事件 $e_k \in \mathcal{E}_{\mathrm{lock}}$（`pinned = True` 或 `start_at <= now`）鎖死為不可移動區間；式 (3) 透過 `habits.py` 計算有界工時倍率 $\mu = \mathrm{round}(\mathrm{clip}(\mathrm{mean}(\mathrm{actual} / \mathrm{estimated}), 0.8, 1.8), 2)$（無已完成樣本時回退記憶表已存校準值或 `1.0`），經 `_round_up_5` 求得校準工時 $d_j^{\mathrm{cal}}$ 並建立排入變數 $q_j \in \{0, 1\}$；若處中／高度疲勞狀態，高精力（`high`）任務於 CP-SAT 占用區間另加上恢復緩衝 $b_{\mathrm{health}} \in \{0, 10, 20\}$ 分鐘（`recovery_break_minutes`），形成有效跨度 $d_j^{\mathrm{cal}} + b_{\mathrm{health}}$。
 
 ### B. 五大核心硬約束群組（Provable Hard Constraints）
 
@@ -114,7 +114,7 @@ $$
 - **零刪除與不可移位約束（Zero-Deletion & Lock Immutability）**：對每筆可移動個人事件於求解目標賦予壓倒性保留權重，並於求解後交由 `guard.check_plan()` 二次核驗 $\mathrm{ID}(\mathcal{E}_{\mathrm{before}}) \subseteq \mathrm{ID}(\mathcal{E}_{\mathrm{after}})$（零刪除、零無故新增）及所有 $\mathcal{E}_{\mathrm{lock}}$ 事件位移嚴格為 $0$。
 - **多前置匯流 DAG 相依（Multi-Parent DAG Precedence）**：依 `project_task_dep` 匯流表與 `depends_on_task_id`，對每條有向邊 $(u \to v) \in \mathcal{E}_{\mathrm{dag}}$ 強制要求 $s_v \ge e_u$；若兩者存在可選排入開關，當下游排入時前驅必須存在且先完成（$q_v \le q_u$ 並依條件啟動時序不等式）。
 - **工作時段禁區遮斷（Night / Off-Hour Prohibitions）**：透過 `add_forbidden_intervals`（若不跨日）或日界整數拆段條件，確保可移動與專案任務不會落入 `day_end_hour` 到隔日 `day_start_hour` 之間的睡眠禁區。
-- **15 分鐘生理精力查表約束（Physiological Energy Grid via `AddAllowedAssignments`）**：為避免對非線性生理精力曲線寫出爆炸的條件分支，CP-SAT 將每 15 分鐘格點上的預期生理精力預存為查表矩陣 `curve_arr[slot]`（高精力=3、一般=2、低谷=1，低負荷任務採反向對齊 $4 - \mathrm{curve}[\mathrm{slot}]$），並於任務工時內的 **4 個代表性取樣點** `[0, d//3, (2*d)//3, max(0, d-1)]` 透過 `model.add_allowed_assignments([s_j, raw_e], allowed_pairs)` 以 $\mathcal{O}(1)$ 查表取得真實區間平均精力分數 $E_{\mathrm{avg}, j}$。
+- **24 小時生理精力 4 切片預先查表約束（4-Slice Hourly Energy Lookup via `AddAllowedAssignments`）**：`health.compile_energy_curve` 先編譯 24 小時逐時精力曲線 `hourly_curve`（$E(h) \in \{1, 2, 3\}$，其中 3=高精力、2=一般、1=低谷；低負荷 `low` 任務採反向曲線 `curve_arr_low` $= 4 - E(h)$）。`pm_planner.py` 不在求解器內執行整數除法，而是針對任務校準工時 $d = d_j^{\mathrm{cal}}$ 內的 **4 個代表性偏移點** `[0, d//3, (2*d)//3, max(0, d-1)]` 預先計算各候選起點 $s_j$ 的 4 切片跨度總和 $E_{\mathrm{sum}, j} = \sum_{k=1}^{4} E_{\mathrm{target}}(\lfloor (s_j + o_{j,k}) / 60 \rfloor) \in [4, 12]$，再透過 `model.add_allowed_assignments([s_j, raw_e], allowed_pairs)` 以 $\mathcal{O}(1)$ 查表將 `raw_e` 鎖定為對應 $E_{\mathrm{sum}, j}$。基準評測（`rubric.py`）則另行獨立針對 `[start, end)` 內每一個 15 分鐘切片計分以驗證全區間對齊品質。
 
 ### C. 層級化多目標整數效用函數（Multi-Scale Integer Objective Function, `obj_scale = 15`）
 
@@ -149,14 +149,14 @@ w_{\mathrm{ot}}(j) = \alpha \left( 15{,}000 \, \mathrm{prio}_j + \min(2{,}000,\;
 $$
 
 $$
-Z_{\mathrm{energy}} = - \sum_{j \in \mathcal{T}} w_{\mathrm{lvl}}(j) \cdot \left(4 - E_{\mathrm{avg}, j}\right) \tag{11}
+Z_{\mathrm{energy}} = \sum_{j \in \mathcal{T}} w_{\mathrm{lvl}}(j) \, q_j E_{\mathrm{sum}, j} \tag{11}
 $$
 
 $$
 Z_{\mathrm{stability}} = \sum_{j \in \mathcal{T}} \alpha \left( -15 \left| s_j - s_j^{(0)} \right| + 300 \, \mathbb{I}\!\left[s_j = s_j^{(0)}\right] \right) \tag{12}
 $$
 
-上述諸式中，令 $\alpha = 15$（`obj_scale = 15`）：式 (5) 保證既有個人行程絕對不被擠掉且位移最小；式 (6)–(8) 以專案優先度 $\mathrm{prio}_j$、位置權重 $W_{\mathrm{pos}}(j)$ 與總浮時緊迫度獎勵 $U_j$ 構成基礎權重 $w_{\mathrm{p}}(j)$，且具下游扇出 $\mathrm{succ}(j) > 0$ 的關鍵前置任務享有 $1.5$ 倍（$3$ vs. $2$）早排線性誘因以抑制阻塞；式 (9)–(10) 對具截止期限任務 $\mathcal{T}_{\mathrm{ddl}}$ 結合準時指標 $o_j \in \{0, 1\}$、準時加權係數 $w_{\mathrm{ot}}(j)$ 與連續遲交分鐘數 $L_j = \max(0, e_j - \mathrm{ddl}_j)$；式 (11)–(12) 則以任務精力等級懲罰權重 $w_{\mathrm{lvl}} \in \{300, 100, 200\}\alpha$（對應高／中／低精力需求）結合兩階段重排 `resolve_project` 啟用的原位保留獎勵 $\mathbb{I}[s_j = s_j^{(0)}]$，落實 R-MALS [17] 與 AIITA 2026 [15] 之抗抖動凍結機制。
+上述諸式中，令 $\alpha = 15$（`obj_scale = 15`）：式 (5) 保證既有個人行程絕對不被擠掉且位移最小；式 (6)–(8) 以專案優先度 $\mathrm{prio}_j$、位置權重 $W_{\mathrm{pos}}(j)$ 與總浮時緊迫度獎勵 $U_j$ 構成基礎權重 $w_{\mathrm{p}}(j)$，且具下游扇出 $\mathrm{succ}(j) > 0$ 的關鍵前置任務享有 $1.5$ 倍（$3$ vs. $2$）早排線性誘因以抑制阻塞；式 (9)–(10) 對具截止期限任務 $\mathcal{T}_{\mathrm{ddl}}$ 結合準時指標 $o_j \in \{0, 1\}$、準時加權係數 $w_{\mathrm{ot}}(j)$ 與連續遲交分鐘數 $L_j = \max(0, e_j - \mathrm{ddl}_j)$；式 (11)–(12) 中，$Z_{\mathrm{energy}}$ 以正向精力對齊獎勵權重 $w_{\mathrm{lvl}}(j) \in \{300, 100, 200\}\alpha$（對應高／中／低精力需求）加權 4 切片跨度總和 $E_{\mathrm{sum}, j} \in [4, 12]$ 並由 $q_j$ 門控（實作上利用 $\neg q_j \Rightarrow (s_j = v_0 \land E_{\mathrm{sum}, j} = e_0)$ 恆等式直接線性化為 $e_0 q_j + (E_{\mathrm{sum}, j} - e_0)$ 而無須額外雙線性輔助變數；評測端則另對每 15 分鐘切片獨立計分全區間對齊度），再結合兩階段重排 `resolve_project` 啟用的原位保留獎勵 $\mathbb{I}[s_j = s_j^{(0)}]$，落實 R-MALS [17] 與 AIITA 2026 [15] 之抗抖動凍結機制。
 
 ### D. CPM 關鍵路徑預檢、搜尋空間剪枝與 DARC 瓶頸因素診斷
 
@@ -174,7 +174,7 @@ $$
 
 - **三維位元決定性鎖定（Deterministic Solver Contract）**：所有呼叫強制設定 `random_seed = 42`、`num_search_workers = 1` 與 `cp_model_probing_level = 0`（徹底消除執行緒競速），時間上限 `max_deterministic_time = 0.20`；當規劃天數 ≤ 4 且任務數 ≤ 10 時採絕對最優 `relative_gap_limit = 0.0`；進入中大型專案（`horizon_days > 4` 或 `len(tasks) > 10`）時自動啟用 `relative_gap_limit = 0.002` 與 `max_presolve_iterations = 1` 兼顧精度與毫秒回應。
 - **天氣與地點轉場緩衝（`rescheduler.py`）**：僅當系統設定之即時氣象回傳降雨機率 `rain_prob >= 70%` 且事件具備非空地點 `location` 時，才疊加 `+10` 分鐘外出降雨緩衝與有效路況預估延誤；無金鑰且無外部資訊時安全回退未知狀態不亂編數字。
-- **原子快照與不覆寫新建行程（`snapshot.py`）**：`snapshot_restore` 復原事件與專案排程狀態時，會主動檢出「快照建立後用戶自己手動新建之事件（`kept_newer_event_ids`）」並予以保留。
+- **原子雙向快照 v2 與不覆寫新建行程（`snapshot.py`）**：v2 快照同時備份並還原 `event`、`event_meta` 與 `project_task` 排程狀態（`status` / `scheduled_event_id`），並向下相容舊版清單格式；執行 `snapshot.restore` 時會先建立 `undo_to` 快照支援雙向撤銷復原，精準移除快照後由求解器自動產生且未釘選的 `[專案]` 事件以避免重複排入，同時保留快照後使用者手動新建之個人或已釘選行程（`kept_newer_event_ids`）。
 - **對外隱私遮罩（`privacy.py`）**：對外查詢空忙時段僅合併輸出忙碌區間；公開 `.ics` 匯出可啟用類別遮罩模式，將敏感個人標題強制隱藏為 `[分類] 忙`。
 
 ## IV. Experimental Evaluation（標準科學實驗評估）
@@ -183,7 +183,7 @@ $$
 
 ### A. 軟體工程驗證與決定性重現測試（Unit Tests & Bit-Exact Repro）
 
-全系統後端共計 **93 項自動化單元／整合測試（`uv run pytest -q`，耗時 `5.85 s` 全數通過）** 與 `uv lock --check` 相依鎖定驗證一致通過，覆蓋欄位閘門反問、零刪除守門例外拋出、Fernet 加密儲存、Apple Watch 多階段睡眠區間去重、RFC 5545 `RRULE` 週期展開冪等寫入、MCP 20 工具契約與雙模架構 CLI 安裝。進一步針對內部 24 情境連跑三次重現測試（[repro_3run_summary.json](file:///Users/wlk/timeagent/benchmarks/results/repro_3run_summary.json)），三輪合計得分皆為 `98.39 / 98.39 / 98.39`、`schedule_diff_count = 0`，且三次產出經規範化後的排程 `SHA-256` 雜湊值 **完全相同**（`8c1e77d79a0ece6152f8a6e9ce810c4175bccd2ad098386e2fc492a986932eaa`）。
+全系統後端共計 **100 項自動化單元／整合測試（`uv run pytest -q`，耗時 `5.91 s` 全數通過）** 與 `uv lock --check` 相依鎖定驗證一致通過，覆蓋欄位閘門反問、零刪除守門例外拋出、Fernet 加密儲存、Apple Watch 多階段睡眠區間去重、RFC 5545 `RRULE` 週期展開冪等寫入、MCP 20 工具契約與雙模架構 CLI 安裝。進一步針對內部 24 情境連跑三次重現測試（[repro_3run_summary.json](file:///Users/wlk/timeagent/benchmarks/results/repro_3run_summary.json)），三輪合計得分皆為 `98.39 / 98.39 / 98.39`、`schedule_diff_count = 0`，且三次產出經規範化後的排程 `SHA-256` 雜湊值 **完全相同**（`8c1e77d79a0ece6152f8a6e9ce810c4175bccd2ad098386e2fc492a986932eaa`）。
 
 ### B. 內部 24 情境論文基準五輪科學演進（12 Dev ＋ 12 Held-out）
 
@@ -194,7 +194,7 @@ $$
 | 迭代版本 | 核心工程改進重點 | Overall (100) | Dev (12題) | Held-out (12題) | Overall P50 / P95 (ms) | Held-out P95 (ms) |
 | --- | --- | --- | --- | --- | --- | --- |
 | run_00_baseline | 基準版（基礎硬約束＋貪婪排程） | 81.16 | 80.32 | 81.86 | 21 / 379 | 428 |
-| run_01_cpsat_energy | 導入 CP-SAT 多尺度目標與 15m 精力查表格點 | 89.34 | 88.68 | 89.30 | 96 / 1,677 | 1,920 |
+| run_01_cpsat_energy | 導入 CP-SAT 多尺度目標與 24h 精力 4 切片查表（全區間 15m 評估） | 89.34 | 88.68 | 89.30 | 96 / 1,677 | 1,920 |
 | run_02_cpm_darc | CPM 剪枝、resolve_project 穩定獎勵與 DARC 瓶頸指標 | 95.69 | 95.02 | 95.38 | 103 / 674 | 1,015 |
 | run_03_final | DARC 事實豐富度與連鎖追蹤完整性定版 | 96.00 | 95.60 | 95.17 | 96 / 637 | 1,069 |
 | run_04_arch_repro | Host-LLM-First 分層重構、決定性與效率調優定版 | **98.39** | **98.00** | **98.78** | **16 / 80** | **239** |
@@ -234,7 +234,7 @@ $$
 | Week 1 | 為什麼不能用純 LLM 做排程？ | [1] NATURAL PLAN<br>[2] R-ConstraintBench<br>[3] SCHEDBench | 重點看懂 R-ConstraintBench L1→L4 階梯定義，理解 LLM Self-Correction 為何無效；對照 `benchmarks/public_benchmarks.py` 與內部 Order-Invariance 配對設計。 |
 | Week 2 | 神經符號混合求解與診斷回饋 | [4] Agentic CP Modeling<br>[5] DARC<br>[6] FJSP-E2E<br>[7]–[9] Hybrid / Lawless / ICRA | 比較「LLM 寫碼（14.8%→59.3%）」與「LLM 參數化預建模型（TimeAgent 路線）」之取捨；精讀 FJSP-E2E 製程診斷欄位與 DARC Checker→Critic 架構，對照 `pm_planner.py` `bottleneck_factors`。 |
 | Week 3 | 個人行事曆、行動感測與隱私工程 | [10] CalBench<br>[11] Horae<br>[12] Togedule<br>[13] Trust-Aware AI Scheduling | 讀懂 CalBench 如何用 CP-SAT 當 Oracle 並量化 Excess Cost 與標題隱私洩漏；對照 `privacy.py`、`webhooks/health` 與 `stage_event_draft` 信心校準閘門。 |
-| Week 4 | RCPSP、關鍵路徑與抗擾動局部重排 | [14] Automated Priority Rule<br>[15] Disturbance-Aware<br>[16] MoSAIC<br>[17] R-MALS<br>[18] Uncertainty-Aware | 動手用筆推一次 Forward/Backward Pass（ES/EF/LS/LF/TF）與 Positional Weight；體會為何要設計 `resolve_project` 原位獎勵對抗 Schedule Nervousness，對照 `habits.py` EMA 有界倍率。 |
+| Week 4 | RCPSP、關鍵路徑與抗擾動局部重排 | [14] Automated Priority Rule<br>[15] Disturbance-Aware<br>[16] MoSAIC<br>[17] R-MALS<br>[18] Uncertainty-Aware | 動手用筆推一次 Forward/Backward Pass（ES/EF/LS/LF/TF）與 Positional Weight；體會為何要設計 `resolve_project` 原位獎勵對抗 Schedule Nervousness，對照 `habits.py` `[0.8, 1.8]` 有界樣本均值倍率與後續分分類 EMA 擴充設計。 |
 | Week 5 | MCP 工具契約與 Portable Skills 生態 | [19] Agent Skills Survey<br>[20] BioCodex<br>[21] ProtocolAware DAG<br>[22] TPS-Bench | 精讀 `SKILL.md` Progressive Disclosure 省 Token 原理與 26.1% 社群漏洞防範；理解 BioCodex RunSpecs 與 `cli.py` 跨平台設定生成器、`skills/*/SKILL.md` 的編排強制順序。 |
 | Week 6 | 總復習＋模擬複賽口試（Mock Defense） | 全 22 篇總表 ＋ 本手冊 Section III & Appendix A | 完成「看圖講出公式物理意義 → 10 秒調出對應 `.py` 模組與測試行數 → 3 分鐘不看稿模擬簡報與 12 題評審快問快答」。 |
 
@@ -288,15 +288,15 @@ TimeAgent（時間代理人）證明了一個清楚且可落地的核心工程�
 「（切換至圖 1 系統架構圖）TimeAgent 是一個採『Host-LLM-First（宿主優先）』設計的確定性排程插件，透過標準的 Model Context Protocol（MCP）開放 20 個工具與 3 套可攜式 Skills，可直接掛載到 Google Antigravity、Claude Code 或 Cursor 等介面。我們在系統中設計了三道確定性防線：第一是『入口反問確認閘門』——只要使用者忘記說幾點結束，例如只說『明天兩點和教授開會』，工具會回傳缺漏狀態強制反問，杜絕傳統 AI 擅自預設一小時的幻覺；第二是『OR-Tools CP-SAT 聯合求解加上 Zero-Deletion 守門員』——在單一模型中同時解個人行事曆與專案多前置 WBS DAG，並從數學上強制要求既有事件零刪除、已釘選行程零位移；第三是『原子快照與隱私遮罩』——每次重排前自動建立快照，支援一鍵還原且保留快照後新建行程，對外輸出也能強制隱私遮罩。」
 
 **[1:25 – 2:15｜生理節律查表與關鍵路徑預警]**
-「（切換至圖 2 與圖 4）除了不撞期，排得好更重要。我們接入穿戴裝置睡眠區間去重與 HRV 健康資料，自動計算當日生理精力曲線，並利用 CP-SAT 的區間查表約束，把高專注寫程式或報告精準對齊使用者的晨型或夜型高峰，還會用系統性的有界歷史工時倍率（例如論文撰寫自動修正為 1.5 倍）解決大家總是低估時間的毛病。在專案管理上，我們執行 CPM 關鍵路徑正反向掃描進行搜尋剪枝並結合 DARC 瓶頸診斷——一旦系統算出負浮時或連續空檔不足，系統會精準算出差了幾分鐘、哪些下游子任務將受連鎖波及，而不是讓模型空口瞎猜。」
+「（切換至圖 2 與圖 4）除了不撞期，排得好更重要。我們接入穿戴裝置睡眠區間去重與 HRV 健康資料，自動計算 24 小時生理精力曲線，並利用 CP-SAT 的 4 切片預先查表約束，把高專注寫程式或報告精準對齊使用者的晨型或夜型高峰，還會以限定在 0.8 至 1.8 倍的有界歷史實測工時平均倍率（向上 5 分鐘進位且不少於 15 分鐘，如實測偏長 1.5 倍即自動校正）解決大家總是低估時間的毛病。在專案管理上，我們執行 CPM 關鍵路徑正反向掃描進行搜尋剪枝並結合 DARC 瓶頸診斷——一旦系統算出負浮時或連續空檔不足，系統會精準算出差了幾分鐘、哪些下游子任務將受連鎖波及，而不是讓模型空口瞎猜。」
 
 **[2:15 – 3:00｜量化成果、誠實邊界與產學結語]**
-「（切換至圖 3 成果圖）最後向老師報告實證結果：本系統已通過 93 項自動化測試；在 24 個含盲測切分的內部基準中，歷經五輪演進，總分由基準版的 81.16 提升至 98.39 分，7 項硬安全閘 100% 通過，整體 P95 求解延遲壓縮到 80 毫秒，三次重跑輸出的 SHA-256 雜湊值位元完全一致。在 1,000 題 NATURAL PLAN 基準上，我們達到 1.000 的硬約束可行率，遠優於資料集內建基線的 0.599；在 60 組 30 任務 PSPLIB DAG 測試也取得 100% 相依滿足。此外本專題亦已協助合作廠商歐德卡科技推進智慧化工具產學應用。接下來我們可直接示範（或請評審針對任何架構或數據提問），謝謝各位老師！」
+「（切換至圖 3 成果圖）最後向老師報告實證結果：本系統已通過 100 項自動化測試；在 24 個含盲測切分的內部基準中，歷經五輪演進，總分由基準版的 81.16 提升至 98.39 分，7 項硬安全閘 100% 通過，整體 P95 求解延遲壓縮到 80 毫秒，三次重跑輸出的 SHA-256 雜湊值位元完全一致。在 1,000 題 NATURAL PLAN 基準上，我們達到 1.000 的硬約束可行率，遠優於資料集內建基線的 0.599；在 60 組 30 任務 PSPLIB DAG 測試也取得 100% 相依滿足。此外本專題亦已協助合作廠商歐德卡科技推進智慧化工具產學應用。接下來我們可直接示範（或請評審針對任何架構或數據提問），謝謝各位老師！」
 
 ### A.2 評審最常問的 12 題深度答辯快問快答（Q&A Defense Matrix）
 
 1. **Q1：既然已經用了大模型，為什麼不直接微調（Fine-tune）模型或讓它寫一段 Python CP 程式跑就好？**
-→ **答**：論文數據已證實兩條路都不可靠。Elsevier *FJSP-E2E*（2026）實測透過微調記住排程邏輯的小模型通過率僅 **4.2%**；而 *Agentic CP Modeling*（2026）指出讓 LLM 臨場直寫求解碼單次成功率只有 **14.8%**（即使多代理檢索文件也僅 59.3%），最常漏寫行事曆封鎖區間與轉場緩衝。因此我們採 IEEE ICRA 2026 驗證最佳的『契約式參數化預建模型』——數學約束由經過 93 項測試的預建 CP-SAT 核心保證，LLM 只負責填寫強型別參數。
+→ **答**：論文數據已證實兩條路都不可靠。Elsevier *FJSP-E2E*（2026）實測透過微調記住排程邏輯的小模型通過率僅 **4.2%**；而 *Agentic CP Modeling*（2026）指出讓 LLM 臨場直寫求解碼單次成功率只有 **14.8%**（即使多代理檢索文件也僅 59.3%），最常漏寫行事曆封鎖區間與轉場緩衝。因此我們採 IEEE ICRA 2026 驗證最佳的『契約式參數化預建模型』——數學約束由經過 100 項測試的預建 CP-SAT 核心保證，LLM 只負責填寫強型別參數。
 2. **Q2：你們一直強調「確定性」與「位元完全一致」，但大型語言模型本身輸出就是有隨機性的（Non-deterministic），如何自圓其說？**
 → **答**：我們的『確定性』精確界定在 **確定性邊界（Deterministic Boundary）**。在自然語言入口層，透過 JSON Schema 結構抽取與 `stage_event_draft` 的缺漏反問／確認卡強制把不確定的語意收斂成完全確定且經人類確認的參數；參數一進入 20 個 MCP 工具與鎖定 `random_seed=42, num_search_workers=1, probing_level=0` 的 CP-SAT 核心，從求解結果、零刪除驗證到快照還原，就是 100% 數學位元可重現（三連跑 SHA-256 完全相同）。
 3. **Q3：NATURAL PLAN 1,000 題為什麼你們可行率 1.000，Exact Golden Match 卻是 0.921？那 79 題算錯了嗎？**
@@ -310,7 +310,7 @@ TimeAgent（時間代理人）證明了一個清楚且可落地的核心工程�
 7. **Q7：系統對外分享行事曆或透過多代理協商開會時間時，如何避免把看心理醫生或牙醫這種敏感標題洩漏出去？**
 → **答**：Stanford 與 Princeton 的 CalBench（2026）已經證明只靠 Prompt 叫大模型保密一定會漏餡。我們的防線做在資料投影層（`privacy.py`）：當進行空檔查詢 `free_busy` 時，只回傳時間合併後的忙／空區間，不回傳任何事件標題與備註；匯出公開 `.ics` 時可套用類別遮罩模式，將特定私密行程強制替換成 `[分類] 忙`。
 8. **Q8：你們把習慣係數直接乘上去估工時，萬一使用者某一次剛好生病做特別慢，以後所有任務不就全被拉長兩倍？**
-→ **答**：為防止單次極端值污染排程，我們借鏡 ETASR 2026 *Uncertainty-Aware MS-RCPSP* 實作 **指數移動平均（EMA）＋嚴格有界夾限（Bounded Clipping `[0.5, 2.0]`）**。單次實測偏差只會平滑更新對應分類倍率（例如英文論文寫作收斂在 1.5x），且絕不會無限放大失控；同時回報實測耗時必須經 `complete_project_task` 明確觸發記錄。
+→ **答**：為防止單次極端離群值拖垮未來所有排程，我們借鏡 ETASR 2026 *Uncertainty-Aware MS-RCPSP* 原則，在 `habits.py` 對已完成任務的 `actual_minutes / estimated_minutes` 樣本平均套用 **嚴格有界夾限（Bounded Clipping `[0.8, 1.8]`，`round(clip(mean, 0.8, 1.8), 2)`）**，即使遭遇單次異常耗時也最高鎖定在 **1.8 倍** 而不會膨脹至兩倍或無限失控；若尚無已完成樣本則回退既有校準記錄或 `1.0`，再由 `pm_planner.py` 以 5 分鐘向上進位（最少 15 分鐘），且實測耗時必須經 `complete_project_task` 明確回報才納入統計。後續亦已規劃將依任務分類個別平滑更新的 **分分類指數移動平均（per-category EMA）** 列為擴充功能。
 9. **Q9：市面上已有 Motion、Reclaim.ai 或各廠牌 AI 日曆，TimeAgent 的核心差異化與商業切入點在哪裡？**
 → **答**：兩大核心差異：第一是 **『隱私主權與免搬遷架構』**——傳統 SaaS 行事曆要求把所有行程上傳雲端訂閱月費，TimeAgent 是本機優先（SQLite WAL ＋ Fernet 加密金鑰＋標準 RFC 5545 `.ics` 雙向互通）且能掛載進用戶每天已在使用的任意 AI 宿主；第二是 **『可證明安全＋專案級 WBS 聯合求解』**——競品少見結合了 CP-SAT 零刪除數學證明、CPM 級聯風險預警與健康 Webhook 反饋的統一引擎，相當適合研究人員、工程師與歐德卡科技等合作企業導入內部數位助理工作流。
 10. **Q10：為什麼要用 3 套 Portable `SKILL.md`＋20 個 MCP 工具？工具變多不會像 TPS-Bench 論文那樣被大模型叫錯順序嗎？**
@@ -318,7 +318,7 @@ TimeAgent（時間代理人）證明了一個清楚且可落地的核心工程�
 11. **Q11：目前這套系統實務上最大的誠實限制是什麼？下一步研發規劃為何？**
 → **答**：我們在報告第五章如實揭露四項邊界：(1) 目前 `calendars/google.py` 雖已實作抓取解析介面，但完整 OAuth 2.0 授權輪詢流仍以標準 `.ics` 雙向匯入匯出為主力實務通道；(2) `proxy_action.py` 已建立待審批狀態機，對外部企業郵件或通知之實際發送器留作企業擴充介面；(3) 多人團隊同步協商目前主要依賴隱私空檔匯出交換；(4) 大型專案目前強制鎖定 `0.20s` 確定性預算。下一階段將補足企業 OAuth、可調式時間預算模式，並擴大合作廠商真實場域試用。
 12. **Q12：請說明本作品開發過程中生成式 AI 工具的使用方式，並確認是否符合非中資技術規範？**
-→ **答**：團隊完全符合規範：本作品核心演算為 Google OR-Tools CP-SAT（Apache-2.0）、本機記帳與記憶為 SQLite WAL（Public Domain）與標準 Python 後端；開發輔助與相容宿主測試明確限定於 Google Antigravity（Gemini）、Anthropic Claude（Claude Code / Desktop）、Cursor 與 Hermes Agent（Nous Research，MIT），未使用任何來源自中國或中資之模型、API、MCP 工具與雲端服務進行 AI 訓練與應用推論，所有關鍵程式與測試數據（93 項 pytest 與三大公開資料集基準）皆經團隊成員審查實測驗證。
+→ **答**：團隊完全符合規範：本作品核心演算為 Google OR-Tools CP-SAT（Apache-2.0）、本機記帳與記憶為 SQLite WAL（Public Domain）與標準 Python 後端；開發輔助與相容宿主測試明確限定於 Google Antigravity（Gemini）、Anthropic Claude（Claude Code / Desktop）、Cursor 與 Hermes Agent（Nous Research，MIT），未使用任何來源自中國或中資之模型、API、MCP 工具與雲端服務進行 AI 訓練與應用推論，所有關鍵程式與測試數據（100 項 pytest 與三大公開資料集基準）皆經團隊成員審查實測驗證。
 
 ## Appendix B. 個人測試機實驗室延伸驗證紀錄（真實服務／5 Harness／記憶路線 a0–f）
 
@@ -362,7 +362,8 @@ TimeAgent（時間代理人）證明了一個清楚且可落地的核心工程�
 
 | 路線 | 記憶後端架構 | Raw Acc (16題) | Partial / Dev / Held | Retrieval Recall | Avg Tokens | Ingest / Recall P50 / E2E P50 | 核心實測診斷與工程結論 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `a0` | TimeAgent `LiteMemoryProvider`（SQLite+MD） | 37.5% (6/16) | 40.6% / 12.5% / 62.5% | 5/16 (31.2%)* | 237.3 | 7.6 / 1.9 / 2,020.8 ms | 僅用空白＋標點斷詞，無空白繁體中文長句全數漏檢；`H2` 更出現拒答複述「週一」而誤過字面測試的假陽性，僅適合作降級備援。 |
+| `a0` | TimeAgent `LiteMemoryProvider`（舊版空白切詞） | 37.5% (6/16) | 40.6% / 12.5% / 62.5% | 5/16 (31.2%)* | 237.3 | 7.6 / 1.9 / 2,020.8 ms | 基線版僅用空白＋標點斷詞，無空白繁體中文長句全數漏檢；`H2` 更出現拒答複述「週一」而誤過字面測試的假陽性。 |
+| `a0 (v2)` | **`LiteMemoryProvider` v2（CJK n-gram BM25）** | **93.8% (15/16)** | **96.9% / 100.0% / 87.5%** | **16/16 (100%)** | 678.2 | 12.5 / **1.5** / 3,624.9 ms | **零外部相依大翻身！**以純 stdlib Hybrid CJK 2/3-gram ＋ ASCII/時間 BM25 取代空白切詞，召回升至 **16/16 (100% top-8)**、動態覆寫 **100%**；僅 `H5` 缺字面 `Type-C`/`HDMI`（語意 16/16），詳見 `route_a0_cjk_bm25/raw_trace.json`。 |
 | `a` | Manual Markdown（42 則全文直接塞入） | 75.0% (12/16) | 87.5% / 87.5% / 62.5% | 16/16 (全注入) | **2,336.2** | 0.1 / 0.6 / 2,585.1 ms | 語意 15/16 答對（`H1/H3/H5` 僅被字面扣分）；但 42 則記憶已暴吃 `2,336` Tokens，長期無法擴展。 |
 | `b` | **Full Vector RAG**（Qdrant+8B Embed+8B Rerank） | **93.8% (15/16)** | **96.9% / 100% / 87.5%** | **16/16 (100%)** | **483.1** | 2.18 s / 1,455.7 ms / 4,489.0 ms | **綜合品質冠軍！**僅 `H5` 因沒複述 `"Type-C/HDMI"` 而扣字面分，語意實質 **16/16 (100%)**，省下 79% Token，動態覆寫 100%。 |
 | `c` | Fact Extraction（Mem0 OSS `2.2.1` 本地抽取） | 50.0% (8/16) | 65.6% / 50.0% / 50.0% | 10/16 (62.5%) | 458.9 | **192.8 s** / 177.1 ms / 4,514.6 ms | 本地 27B 抽取 31 筆費時 3.2 分且翻成英文僅剩 19 條，直接遺失 5 條高精度規則（4h 空腹、70% 雨備、HRV、14:00 咖啡因等）且新舊衝突並存，**不推薦**。 |
@@ -370,4 +371,4 @@ TimeAgent（時間代理人）證明了一個清楚且可落地的核心工程�
 | `e` | OS Virtual-Memory Paging（Core+Qdrant 工具翻頁） | **93.8% (15/16)** | **96.9% / 100% / 87.5%** | 16/16 (7 Core + 9/9 工具) | 1,261.7 | 2.40 s / 138.9 ms / **11,400.0 ms** | 自主分頁命中率 9/9 (100%)，但多輪 Tool-calling 導致 E2E P50 達 11.4 秒（`b` 的 2.5 倍、`f` 的 3.5 倍），不利即時排程互動。 |
 | `f` | **Hierarchical Filesystem**（隔離 OpenViking `0.5.6`） | **81.2% (13/16)** | **90.6% / 100% / 62.5%** | **16/16 (100%)** (96 真命中) | 745.8 | 49.3 s / **224.7 ms / 3,226.9 ms** | **全語意路線 E2E 最快（3.23 s）且 100% 無降級命中**（`H1/H3/H5` 全屬「不再適用／不再熬夜」字面扣分，實質語意近滿分）。另藉此實測永久修補 `adapters.py`（補傳 `"read_content": True` 與 `25.0 s` 寫入逾時）。 |
 
-**本機記憶系統總結建議**：對於個人本地 TimeAgent 部署，應放棄現行純空白切詞的 `LiteMemoryProvider`（或替其補上 CJK Bigram/FTS5 作備援），主力採用 **Route `b`（Qdrant＋時間戳原文保留＋8B Embed/Rerank，語意 100% / 483 Tokens）** 或已修復正文讀取契約與逾時的 **Route `f`（OpenViking，100% 召回 / E2E 3.23 秒最快 / 支援技能與階層檔案管理）**；並可於寫入管線保留雙時態無效邊中繼資料以結合 `b/f` 與 `d` 兩者之長。
+**本機記憶系統總結建議**：保留原始 `a0`（`37.5% / 31.2%`）對照可見無空白中文切詞曾是預設方案最大瓶頸；經升級為零外部相依 Hybrid CJK 2/3-gram ＋ ASCII/時間 BM25 後，**`a0 (v2 CJK n-gram BM25)`** 僅以 `1.5 ms` Recall P50（P95 `3.0 ms`、`678.2` Tokens、E2E P50 `3,624.9 ms`）即達成 **16/16 (100%) 召回**、**93.8% Raw Acc（Dev 100.0% / Held-out 87.5% / 語意 16/16）**（見 `benchmarks/results/raw_traces/memory_routes_af/route_a0_cjk_bm25/raw_trace.json`），正式勝任離線預設記憶。若需跨語意隱喻檢索或階層檔案管理，可選配 **Route `b`（Qdrant＋8B Embed/Rerank，483.1 Tokens）** 或 **Route `f`（OpenViking，E2E 3.23 秒最快）**，並保留雙時態無效邊中繼資料以結合各路線之長。
