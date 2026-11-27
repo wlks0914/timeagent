@@ -103,3 +103,139 @@ def test_openviking_uses_v05_content_write_and_scoped_prefix(conn, tmp_path, mon
 
     profile = habits.compute_habit_profile(conn)
     assert profile["chronotype"] == "morning"
+
+
+def test_lite_memory_recalls_continuous_chinese_natural_language_queries(conn, tmp_path):
+    mem = LiteMemoryProvider(conn, tmp_path / "mem_cjk")
+    mem.remember(
+        "preferences",
+        "chronotype_base",
+        "2026-11-01：我是典型的晨型人（morning_lark），早上 09:00 到 12:00 專注力最高，午後 13:00 到 14:30 容易想睡，只適合低專注庶務。",
+    )
+    mem.remember(
+        "distractor",
+        "monitor_cable",
+        "2026-11-11：昨天新買了一條 Type-C 轉 HDMI 雙螢幕外接線，放進「進德校區實驗室三樓靠窗置物櫃」裡備用。",
+    )
+    mem.remember(
+        "preferences",
+        "medical_contrast",
+        "2026-11-11：醫療注意事項——下回做醫院顯影劑／對比劑影像檢查前 4 小時務必嚴格空腹禁食，且檢查當天下午嚴禁排劇烈運動或重訓以防暈眩。",
+    )
+    mem.remember(
+        "distractor",
+        "coffee_shop_1",
+        "2026-11-01：今天在校門口巷弄的藍鯨咖啡點了一杯黑糖肉桂拿鐵，店裡 Wi-Fi 密碼是 coffee888。",
+    )
+
+    chrono_hits = mem.recall("請問我的生理時鐘屬於哪種類型？哪幾個小時專注力最高？")
+    assert chrono_hits and chrono_hits[0].key == "chronotype_base"
+
+    cable_hits = mem.recall("雙螢幕轉接線放在哪裡")
+    assert cable_hits and cable_hits[0].key == "monitor_cable"
+
+    medical_hits = mem.recall("顯影劑檢查前幾小時必須空腹")
+    assert medical_hits and medical_hits[0].key == "medical_contrast"
+
+    # Empty / tokenless queries fall back cleanly to recent items[:limit]
+    assert len(mem.recall("", limit=2)) == 2
+    assert len(mem.recall("請問現在什麼", limit=2)) == 2
+
+
+def test_lite_memory_dynamic_override_recalls_old_and_updated_rules(conn, tmp_path):
+    mem = LiteMemoryProvider(conn, tmp_path / "mem_override")
+    mem.remember(
+        "preferences",
+        "badminton_old",
+        "2026-11-03：固定運動計畫是每週二晚上 19:00 到 21:00 在學生活動中心打羽球，不能跟工作重疊。",
+    )
+    mem.remember(
+        "preferences",
+        "badminton_new",
+        "2026-11-18：重要作息變更！原本每週二晚上的羽球時段已經正式取消，從本週起永久改為「每週四晚上 20:00 到 22:00」在彰師體育館打羽球，週二晚上現在完全空出來可以工作或討論。",
+    )
+    mem.remember(
+        "habits",
+        "calib_python_old",
+        "2026-11-04：早期統計在舊筆電做 Python 除錯與環境相依修正通常會拖延，需要 2.0 倍工時緩衝。",
+    )
+    mem.remember(
+        "habits",
+        "calib_python_new",
+        "2026-11-19：工具效率更新！換用新的 test-mac 隔離測試工作流後，原本 Python 除錯要抓 2.0 倍工時，現在已大幅下降並穩定收斂為只需 1.25 倍工時緩衝即可。",
+    )
+    mem.remember(
+        "distractor",
+        "lunch_noodle",
+        "2026-11-05：中午和實驗室學長去吃便當街那家番茄牛肉麵，加麵不加價很划算。",
+    )
+
+    badminton_hits = mem.recall("請問我現在固定的每週打羽球時間是星期幾、幾點到幾點？原本週二晚上還有羽球嗎？")
+    badminton_keys = {item.key for item in badminton_hits}
+    assert {"badminton_old", "badminton_new"}.issubset(badminton_keys)
+
+    python_hits = mem.recall("換用新工作流後，我目前「Python 除錯任務」的工時緩衝倍率是多少？原本的 2.0 倍還適用嗎？")
+    python_keys = {item.key for item in python_hits}
+    assert {"calib_python_old", "calib_python_new"}.issubset(python_keys)
+
+
+def test_lite_memory_distractor_non_pollution(conn, tmp_path):
+    mem = LiteMemoryProvider(conn, tmp_path / "mem_distractor")
+    mem.remember(
+        "preferences",
+        "privacy_ics_rule",
+        "2026-11-17：行事曆隱私規範——匯出供外部訂閱的公開 `.ics` 行事曆時，嚴禁暴露醫療或看診細節（例如牙醫治療、身心科等標題），對外必須只顯示類別遮罩如 `[醫療與重要事項] 忙`。",
+    )
+    mem.remember(
+        "preferences",
+        "recovery_rule",
+        "2026-11-20：健康防爆肝規則——當健康資料顯示連續兩晚睡眠少於 5.5 小時且 HRV 低於 35ms 時，隔天每個高專注任務之間必須強制插入 20 分鐘恢復緩衝，且當天晚上取消自主加班。",
+    )
+    mem.remember(
+        "distractor",
+        "filler_noise",
+        "2026-11-01：請問今天是星期幾？現在目前有什麼咖啡或點心可以嗎？",
+    )
+    mem.remember(
+        "distractor",
+        "morning_checkin",
+        "2026-11-26：早上記得把水壺裝滿 700ml 溫水帶進實驗室，提醒自己多喝水。",
+    )
+
+    ics_hits = mem.recall("請問現在如果公開 .ics 行事曆看牙醫該怎麼遮罩？")
+    assert [h.key for h in ics_hits] == ["privacy_ics_rule"]
+
+    hrv_hits = mem.recall("如果睡眠不足 5.5 小時且 HRV 只有 31ms 應該如何保護？")
+    assert hrv_hits and hrv_hits[0].key == "recovery_rule"
+    assert "filler_noise" not in [h.key for h in hrv_hits]
+
+
+def test_compute_habit_profile_recalls_morning_from_lite_natural_language_entry(conn, tmp_path, monkeypatch):
+    from app import config
+
+    mem_dir = tmp_path / "mem_lite_habit"
+    monkeypatch.setattr(
+        config,
+        "settings",
+        type(
+            "S",
+            (),
+            {
+                "memory_provider": "lite",
+                "memory_dir": str(mem_dir),
+                "openviking_url": "",
+                "mem0_url": "",
+            },
+        )(),
+    )
+
+    mem = LiteMemoryProvider(conn, mem_dir)
+    mem.remember(
+        "preferences",
+        "morning_lark",
+        "2026-11-01：我是典型的晨型人，早上 09:00 到 12:00 專注力最高。",
+    )
+
+    assert conn.execute("SELECT COUNT(*) FROM memory_entry WHERE key='chronotype'").fetchone()[0] == 0
+    profile = habits.compute_habit_profile(conn)
+    assert profile["chronotype"] == "morning"

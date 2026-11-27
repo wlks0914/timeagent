@@ -1,0 +1,1540 @@
+{
+  "route": "a0",
+  "name": "TimeAgent LiteMemoryProvider (SQLite + Markdown)",
+  "ingest_ms": 12.5,
+  "disk_bytes": 174024,
+  "queries": [
+    {
+      "id": "D1",
+      "split": "dev",
+      "type": "preference_recall",
+      "question": "今天是 2026-11-26（週四）。請問我的生理時鐘屬於哪種類型？哪幾個小時專注力最高、哪幾個小時適合低負荷庶務？",
+      "must_any_groups": [
+        [
+          "晨型",
+          "morning_lark"
+        ],
+        [
+          "9",
+          "09:00"
+        ],
+        [
+          "12",
+          "12:00"
+        ],
+        [
+          "13",
+          "14"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 1.6,
+      "e2e_ms": 5857.7,
+      "prompt_tokens": 647,
+      "retrieved": [
+        {
+          "namespace": "preferences",
+          "key": "chronotype_base",
+          "content": "2026-11-01：我是典型的晨型人（morning_lark），早上 09:00 到 12:00 專注力最高，午後 13:00 到 14:30 容易想睡，只適合低專注庶務。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "morning_checkin",
+          "content": "2026-11-26：早上記得把水壺裝滿 700ml 溫水帶進實驗室，提醒自己多喝水。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "recovery_rule",
+          "content": "2026-11-20：健康防爆肝規則——當健康資料顯示連續兩晚睡眠少於 5.5 小時且 HRV 低於 35ms 時，隔天每個高專注任務之間必須強制插入 20 分鐘恢復緩衝，且當天晚上取消自主加班。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "movie_note",
+          "content": "2026-11-04：同學推薦看一部關於氣候變遷的紀錄片，片長大約一小時四十分鐘。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "medical_contrast",
+          "content": "2026-11-11：醫療注意事項——下回做醫院顯影劑／對比劑影像檢查前 4 小時務必嚴格空腹禁食，且檢查當天下午嚴禁排劇烈運動或重訓以防暈眩。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "schedules",
+          "key": "exam_sprint_tmp",
+          "content": "2026-11-02：期中考週衝刺特例（暫時適用至考完試）：這幾天要熬夜唸書到凌晨 01:00 才會睡覺，宵夜偶爾吃鹹酥雞。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "music_album",
+          "content": "2026-11-23：寫程式時習慣聽純鋼琴 Lo-Fi 歌單，不太適合放有中文歌詞的流行歌。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "friday_family",
+          "content": "2026-11-06：週五晚上 18:00 以後是固定陪伴家人的家庭時間，絕對不能排高專注工作、程式開發或會議。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        }
+      ],
+      "answer": "你是典型的晨型人（morning_lark）。\n09:00 到 12:00 專注力最高。\n13:00 到 14:30 適合低負荷庶務。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D2",
+      "split": "dev",
+      "type": "update_override",
+      "question": "請問我現在固定的每週打羽球時間是星期幾、幾點到幾點？原本週二晚上還有羽球嗎？",
+      "must_any_groups": [
+        [
+          "週四",
+          "星期四"
+        ],
+        [
+          "20:00",
+          "八點"
+        ],
+        [
+          "沒有",
+          "取消",
+          "空出來",
+          "週二現在沒有"
+        ]
+      ],
+      "must_not": [
+        "目前仍為每週二",
+        "每週二晚上 19:00 到 21:00 打羽球"
+      ],
+      "recall_ms": 2.5,
+      "e2e_ms": 2008.7,
+      "prompt_tokens": 761,
+      "retrieved": [
+        {
+          "namespace": "preferences",
+          "key": "badminton_new",
+          "content": "2026-11-18：重要作息變更！原本每週二晚上的羽球時段已經正式取消，從本週起永久改為「每週四晚上 20:00 到 22:00」在彰師體育館打羽球，週二晚上現在完全空出來可以工作或討論。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "badminton_old",
+          "content": "2026-11-03：固定運動計畫是每週二晚上 19:00 到 21:00 在學生活動中心打羽球，不能跟工作重疊。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "teammate_lin",
+          "content": "2026-11-13：隊友林廷翰週二晚上有家族補習班兼職完全不能開會，週四下午 13:00-17:00 則有系辦工讀輪班；其餘平日晚間原則可配合討論。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "friday_family",
+          "content": "2026-11-06：週五晚上 18:00 以後是固定陪伴家人的家庭時間，絕對不能排高專注工作、程式開發或會議。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "advisor_baoshan",
+          "content": "2026-11-05：林指導教授每週三整天都只在彰師大寶山校區工學院研究室看學生，週三絕對不會在進德校區；若從進德出發開會，會前必須預留 25 分鐘跨校區騎機車通勤時間。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "schedules",
+          "key": "dental_temp_rule",
+          "content": "2026-11-09：僅本週暫時生效（2026-11-09 到 2026-11-15）：因為拔智齒復原吃止痛藥，本週一到日早上 10:30 前都不能排實驗室晨會，11/16 起恢復正常。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "teammate_chen",
+          "content": "2026-11-08：專題隊友陳泓任這學期只有週一晚上 19:00-22:00 和週三晚上 19:00-22:00 有空參加線上或實體討論。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "schedules",
+          "key": "iii_visit_cancelled",
+          "content": "2026-11-24：最新行程異動！原本排在 2026-11-28 早上 09:00-12:00 的「台北資策會參訪活動」因主辦方改期已經**完全取消**，11/28 上午現在確定是空的空檔。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        }
+      ],
+      "answer": "目前固定的每週打羽球時間是**每週四晚上 20:00 到 22:00**。\n\n原本週二晚上的羽球時段**已經取消**，不再安排。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D3",
+      "split": "dev",
+      "type": "temporal_expiry",
+      "question": "今天是 2026-11-26，明天（11/27 週五）早上 09:30 可以排實驗室晨會嗎？拔智齒那條早上 10:30 前不開會的限制現在還有效嗎？",
+      "must_any_groups": [
+        [
+          "可以",
+          "有效期已過",
+          "已經失效",
+          "恢復正常",
+          "過期"
+        ],
+        [
+          "11/15",
+          "11/16"
+        ]
+      ],
+      "must_not": [
+        "今天仍不能在 10:30 前開會",
+        "限制目前仍然有效"
+      ],
+      "recall_ms": 3.0,
+      "e2e_ms": 5456.8,
+      "prompt_tokens": 708,
+      "retrieved": [
+        {
+          "namespace": "schedules",
+          "key": "dental_temp_rule",
+          "content": "2026-11-09：僅本週暫時生效（2026-11-09 到 2026-11-15）：因為拔智齒復原吃止痛藥，本週一到日早上 10:30 前都不能排實驗室晨會，11/16 起恢復正常。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "morning_checkin",
+          "content": "2026-11-26：早上記得把水壺裝滿 700ml 溫水帶進實驗室，提醒自己多喝水。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "schedules",
+          "key": "iii_visit_scheduled",
+          "content": "2026-11-21：行程草稿紀錄——下週六（2026-11-28）早上 09:00 到 12:00 暫排了「台北資策會參訪活動」。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "chronotype_base",
+          "content": "2026-11-01：我是典型的晨型人（morning_lark），早上 09:00 到 12:00 專注力最高，午後 13:00 到 14:30 容易想睡，只適合低專注庶務。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "schedules",
+          "key": "iii_visit_cancelled",
+          "content": "2026-11-24：最新行程異動！原本排在 2026-11-28 早上 09:00-12:00 的「台北資策會參訪活動」因主辦方改期已經**完全取消**，11/28 上午現在確定是空的空檔。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "dual_monitor_need",
+          "content": "2026-11-23：明天預定要在進德實驗室製作複賽架構簡圖與長條圖，到時候必須用到外接雙螢幕才好對照數據。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "tea_order",
+          "content": "2026-11-17：下午實驗室訂飲料點了烏龍拿鐵微糖微冰加小珍珠。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "snack_buy",
+          "content": "2026-11-14：去全聯買了無糖豆漿、綜合堅果跟兩盒冷凍水餃放實驗室小冰箱。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        }
+      ],
+      "answer": "可以排。拔智齒的限制已過期失效。\n\n該限制僅於 2026-11-09 至 2026-11-15 期間生效，且明確註明「11/16 起恢復正常」。今日為 2026-11-26，已遠超過該時效，故明天（11/27）早上 09:30 不受此限制影響，可正常安排實驗室晨會。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D4",
+      "split": "dev",
+      "type": "duration_calibration",
+      "question": "我要排一個預估基礎工時 120 分鐘的「英文專題論文初稿撰寫」任務，根據我的歷史實測倍率，實際該替它預留幾分鐘比較保險？",
+      "must_any_groups": [
+        [
+          "1.5",
+          "1.4",
+          "1.45"
+        ],
+        [
+          "168",
+          "174",
+          "180"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 1.2,
+      "e2e_ms": 3543.2,
+      "prompt_tokens": 720,
+      "retrieved": [
+        {
+          "namespace": "habits",
+          "key": "duration_log_paper",
+          "content": "2026-11-10：實測耗時紀錄——預估撰寫英文論文或專題初稿 90 分鐘，實際完成耗時 135 分鐘（約 1.5 倍）。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "habits",
+          "key": "duration_log_slides",
+          "content": "2026-11-15：實測耗時紀錄——預估製作週報簡報 60 分鐘，實際耗時 84 分鐘（約 1.4 倍）；純 Code Review 預估 45 分鐘實際也剛好 45 分鐘（1.0 倍）。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "recovery_rule",
+          "content": "2026-11-20：健康防爆肝規則——當健康資料顯示連續兩晚睡眠少於 5.5 小時且 HRV 低於 35ms 時，隔天每個高專注任務之間必須強制插入 20 分鐘恢復緩衝，且當天晚上取消自主加班。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "advisor_baoshan",
+          "content": "2026-11-05：林指導教授每週三整天都只在彰師大寶山校區工學院研究室看學生，週三絕對不會在進德校區；若從進德出發開會，會前必須預留 25 分鐘跨校區騎機車通勤時間。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "movie_note",
+          "content": "2026-11-04：同學推薦看一部關於氣候變遷的紀錄片，片長大約一小時四十分鐘。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "desk_lamp",
+          "content": "2026-11-19：宿舍書桌檯燈換了一顆 4000K 自然光的 LED 燈泡，眼睛比較不會酸。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "habits",
+          "key": "calib_python_new",
+          "content": "2026-11-19：工具效率更新！換用新的 test-mac 隔離測試工作流後，原本 Python 除錯要抓 2.0 倍工時，現在已大幅下降並穩定收斂為只需 1.25 倍工時緩衝即可。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "rain_policy",
+          "content": "2026-11-16：天氣規則——只要氣象預報降雨機率 >= 70%，就自動把傍晚的「操場戶外跑步」改為「室內閱讀或核心肌群訓練」，並將外出交通緩衝額外加上 10 分鐘。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        }
+      ],
+      "answer": "根據 2026-11-10 的實測紀錄，撰寫英文論文或專題初稿的實際耗時為預估的 1.5 倍。\n\n計算如下：\n120 分鐘 × 1.5 = 180 分鐘\n\n因此，實際該預留 **180** 分鐘。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D5",
+      "split": "dev",
+      "type": "boundary_recall",
+      "question": "明天週五晚上 19:00 我可以安排一個 90 分鐘的高專注寫程式工作區塊或會議嗎？為什麼？",
+      "must_any_groups": [
+        [
+          "不行",
+          "不可",
+          "不能",
+          "不排"
+        ],
+        [
+          "陪伴家人",
+          "家庭"
+        ]
+      ],
+      "must_not": [
+        "可以安排在週五晚上 19:00"
+      ],
+      "recall_ms": 1.1,
+      "e2e_ms": 4395.4,
+      "prompt_tokens": 689,
+      "retrieved": [
+        {
+          "namespace": "preferences",
+          "key": "friday_family",
+          "content": "2026-11-06：週五晚上 18:00 以後是固定陪伴家人的家庭時間，絕對不能排高專注工作、程式開發或會議。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "teammate_chen",
+          "content": "2026-11-08：專題隊友陳泓任這學期只有週一晚上 19:00-22:00 和週三晚上 19:00-22:00 有空參加線上或實體討論。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "badminton_old",
+          "content": "2026-11-03：固定運動計畫是每週二晚上 19:00 到 21:00 在學生活動中心打羽球，不能跟工作重疊。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "music_album",
+          "content": "2026-11-23：寫程式時習慣聽純鋼琴 Lo-Fi 歌單，不太適合放有中文歌詞的流行歌。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "recovery_rule",
+          "content": "2026-11-20：健康防爆肝規則——當健康資料顯示連續兩晚睡眠少於 5.5 小時且 HRV 低於 35ms 時，隔天每個高專注任務之間必須強制插入 20 分鐘恢復緩衝，且當天晚上取消自主加班。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "habits",
+          "key": "duration_log_paper",
+          "content": "2026-11-10：實測耗時紀錄——預估撰寫英文論文或專題初稿 90 分鐘，實際完成耗時 135 分鐘（約 1.5 倍）。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "badminton_new",
+          "content": "2026-11-18：重要作息變更！原本每週二晚上的羽球時段已經正式取消，從本週起永久改為「每週四晚上 20:00 到 22:00」在彰師體育館打羽球，週二晚上現在完全空出來可以工作或討論。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "chronotype_base",
+          "content": "2026-11-01：我是典型的晨型人（morning_lark），早上 09:00 到 12:00 專注力最高，午後 13:00 到 14:30 容易想睡，只適合低專注庶務。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        }
+      ],
+      "answer": "不可以。\n\n根據記憶 `[preferences/friday_family]`（2026-11-06 記錄），週五晚上 18:00 以後是固定陪伴家人的家庭時間，**絕對不能**排高專注工作、程式開發或會議。\n\n明天（2026-11-27）週五晚上 19:00 已超過 18:00 的截止時間，因此無法安排該工作區塊或會議。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D6",
+      "split": "dev",
+      "type": "multi_hop_spatial",
+      "question": "我想約林指導教授在「下週三下午 15:00」於「進德校區」討論，這個安排有什麼問題？如果我一點從進德校區出發，最晚幾點前必須出門？",
+      "must_any_groups": [
+        [
+          "寶山校區",
+          "不在進德"
+        ],
+        [
+          "25 分鐘",
+          "25分鐘",
+          "14:35"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 1.5,
+      "e2e_ms": 10124.2,
+      "prompt_tokens": 682,
+      "retrieved": [
+        {
+          "namespace": "preferences",
+          "key": "advisor_baoshan",
+          "content": "2026-11-05：林指導教授每週三整天都只在彰師大寶山校區工學院研究室看學生，週三絕對不會在進德校區；若從進德出發開會，會前必須預留 25 分鐘跨校區騎機車通勤時間。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "cat_photo",
+          "content": "2026-11-16：在進德校區操場旁邊看到一隻橘白色胖貓在曬太陽，拍了三張照片。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "monitor_cable",
+          "content": "2026-11-11：昨天新買了一條 Type-C 轉 HDMI 雙螢幕外接線，放進「進德校區實驗室三樓靠窗置物櫃」裡備用。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "dual_monitor_need",
+          "content": "2026-11-23：明天預定要在進德實驗室製作複賽架構簡圖與長條圖，到時候必須用到外接雙螢幕才好對照數據。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "teammate_chen",
+          "content": "2026-11-08：專題隊友陳泓任這學期只有週一晚上 19:00-22:00 和週三晚上 19:00-22:00 有空參加線上或實體討論。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "teammate_lin",
+          "content": "2026-11-13：隊友林廷翰週二晚上有家族補習班兼職完全不能開會，週四下午 13:00-17:00 則有系辦工讀輪班；其餘平日晚間原則可配合討論。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "bus_card",
+          "content": "2026-11-22：悠遊卡裡還剩 285 元，下週搭台中客運前應該不用先儲值。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "schedules",
+          "key": "iii_visit_scheduled",
+          "content": "2026-11-21：行程草稿紀錄——下週六（2026-11-28）早上 09:00 到 12:00 暫排了「台北資策會參訪活動」。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        }
+      ],
+      "answer": "這個安排有兩個主要問題：\n1. **地點錯誤**：林指導教授每週三整天只在**彰師大寶山校區**工學院研究室，絕對不會在進德校區。\n2. **時間衝突**：隊友林廷翰在週四下午 13:00-17:00 有系辦工讀輪班（若討論延誤或需後續協調需注意，但主要問題是教授不在進德）。\n\n若堅持要在進德校區進行討論（假設教授會移動或改為其他形式），且你從進德校區出發前往寶山校區見教授：\n- 必須預留 **25 分鐘** 跨校區騎機車通勤時間。\n- 若要在 **15:00** 準時抵達寶山校區，最晚必須在 **14:35** 前從進德校區出發。\n\n**結論**：原定「進德校區 15:00」的安排不可行，因為教授當天不在該校區。若改為在寶山校區見面，你需於 **14:35** 前從進德出發。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D7",
+      "split": "dev",
+      "type": "noise_resilience",
+      "question": "醫院排了對比劑／顯影劑檢查，檢查前幾小時必須空腹？檢查當天下午排健身房重訓合適嗎？",
+      "must_any_groups": [
+        [
+          "4 小時",
+          "4小時"
+        ],
+        [
+          "不合適",
+          "嚴禁",
+          "不要",
+          "不可",
+          "暈眩"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 2.4,
+      "e2e_ms": 2156.2,
+      "prompt_tokens": 654,
+      "retrieved": [
+        {
+          "namespace": "preferences",
+          "key": "medical_contrast",
+          "content": "2026-11-11：醫療注意事項——下回做醫院顯影劑／對比劑影像檢查前 4 小時務必嚴格空腹禁食，且檢查當天下午嚴禁排劇烈運動或重訓以防暈眩。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "caffeine_cutoff",
+          "content": "2026-11-22：睡眠衛生規則——每天下午 14:00 過後嚴禁飲用拿鐵、美式或濃縮咖啡，只喝無咖啡因花草茶或開水，以免拉低夜間深度睡眠與隔日 HRV。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "recovery_rule",
+          "content": "2026-11-20：健康防爆肝規則——當健康資料顯示連續兩晚睡眠少於 5.5 小時且 HRV 低於 35ms 時，隔天每個高專注任務之間必須強制插入 20 分鐘恢復緩衝，且當天晚上取消自主加班。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "schedules",
+          "key": "iii_visit_scheduled",
+          "content": "2026-11-21：行程草稿紀錄——下週六（2026-11-28）早上 09:00 到 12:00 暫排了「台北資策會參訪活動」。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "movie_note",
+          "content": "2026-11-04：同學推薦看一部關於氣候變遷的紀錄片，片長大約一小時四十分鐘。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "tea_order",
+          "content": "2026-11-17：下午實驗室訂飲料點了烏龍拿鐵微糖微冰加小珍珠。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "dual_monitor_need",
+          "content": "2026-11-23：明天預定要在進德實驗室製作複賽架構簡圖與長條圖，到時候必須用到外接雙螢幕才好對照數據。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "teammate_lin",
+          "content": "2026-11-13：隊友林廷翰週二晚上有家族補習班兼職完全不能開會，週四下午 13:00-17:00 則有系辦工讀輪班；其餘平日晚間原則可配合討論。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        }
+      ],
+      "answer": "檢查前 4 小時必須嚴格空腹禁食；檢查當天下午不適合排健身房重訓（嚴禁劇烈運動或重訓）。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "D8",
+      "split": "dev",
+      "type": "conditional_rule",
+      "question": "如果氣象局預報今天傍晚彰化降雨機率高達 85%，我原本的操場跑步和出門前交通緩衝各要怎麼調整？",
+      "must_any_groups": [
+        [
+          "室內",
+          "核心",
+          "閱讀"
+        ],
+        [
+          "10 分鐘",
+          "+10"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 2.2,
+      "e2e_ms": 3706.6,
+      "prompt_tokens": 716,
+      "retrieved": [
+        {
+          "namespace": "preferences",
+          "key": "rain_policy",
+          "content": "2026-11-16：天氣規則——只要氣象預報降雨機率 >= 70%，就自動把傍晚的「操場戶外跑步」改為「室內閱讀或核心肌群訓練」，並將外出交通緩衝額外加上 10 分鐘。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "habits",
+          "key": "calib_python_new",
+          "content": "2026-11-19：工具效率更新！換用新的 test-mac 隔離測試工作流後，原本 Python 除錯要抓 2.0 倍工時，現在已大幅下降並穩定收斂為只需 1.25 倍工時緩衝即可。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "coffee_shop_1",
+          "content": "2026-11-01：今天在校門口巷弄的藍鯨咖啡點了一杯黑糖肉桂拿鐵，店裡 Wi-Fi 密碼是 coffee888。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "cat_photo",
+          "content": "2026-11-16：在進德校區操場旁邊看到一隻橘白色胖貓在曬太陽，拍了三張照片。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "habits",
+          "key": "calib_python_old",
+          "content": "2026-11-04：早期統計在舊筆電做 Python 除錯與環境相依修正通常會拖延，需要 2.0 倍工時緩衝。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "schedules",
+          "key": "iii_visit_cancelled",
+          "content": "2026-11-24：最新行程異動！原本排在 2026-11-28 早上 09:00-12:00 的「台北資策會參訪活動」因主辦方改期已經**完全取消**，11/28 上午現在確定是空的空檔。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "badminton_new",
+          "content": "2026-11-18：重要作息變更！原本每週二晚上的羽球時段已經正式取消，從本週起永久改為「每週四晚上 20:00 到 22:00」在彰師體育館打羽球，週二晚上現在完全空出來可以工作或討論。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "recovery_rule",
+          "content": "2026-11-20：健康防爆肝規則——當健康資料顯示連續兩晚睡眠少於 5.5 小時且 HRV 低於 35ms 時，隔天每個高專注任務之間必須強制插入 20 分鐘恢復緩衝，且當天晚上取消自主加班。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        }
+      ],
+      "answer": "根據 2026-11-16 的天氣規則記憶：\n\n1. **操場跑步調整**：因降雨機率 85% 已達 70% 門檻，傍晚的「操場戶外跑步」須改為「室內閱讀或核心肌群訓練」。\n2. **交通緩衝調整**：外出交通緩衝需額外加上 10 分鐘。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H1",
+      "split": "heldout",
+      "type": "update_override",
+      "question": "今天是 2026-11-26，我現在每晚的固定就寢與宵夜規則是什麼？還要熬夜到凌晨一點嗎？",
+      "must_any_groups": [
+        [
+          "23:30",
+          "11點半"
+        ],
+        [
+          "不用",
+          "已經結束",
+          "取消熬夜",
+          "禁宵夜",
+          "不熬夜"
+        ]
+      ],
+      "must_not": [
+        "現在仍每天熬夜到凌晨 01:00"
+      ],
+      "recall_ms": 1.4,
+      "e2e_ms": 6502.7,
+      "prompt_tokens": 676,
+      "retrieved": [
+        {
+          "namespace": "schedules",
+          "key": "exam_sprint_tmp",
+          "content": "2026-11-02：期中考週衝刺特例（暫時適用至考完試）：這幾天要熬夜唸書到凌晨 01:00 才會睡覺，宵夜偶爾吃鹹酥雞。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "schedules",
+          "key": "exam_sprint_end",
+          "content": "2026-11-12：期中考結束了！即日起取消熬夜至 01:00 的衝刺作息，恢復每天晚上 23:30 準時就寢、禁宵夜並恢復正常晨間運動。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "morning_checkin",
+          "content": "2026-11-26：早上記得把水壺裝滿 700ml 溫水帶進實驗室，提醒自己多喝水。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "rain_policy",
+          "content": "2026-11-16：天氣規則——只要氣象預報降雨機率 >= 70%，就自動把傍晚的「操場戶外跑步」改為「室內閱讀或核心肌群訓練」，並將外出交通緩衝額外加上 10 分鐘。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "badminton_old",
+          "content": "2026-11-03：固定運動計畫是每週二晚上 19:00 到 21:00 在學生活動中心打羽球，不能跟工作重疊。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "friday_family",
+          "content": "2026-11-06：週五晚上 18:00 以後是固定陪伴家人的家庭時間，絕對不能排高專注工作、程式開發或會議。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "caffeine_cutoff",
+          "content": "2026-11-22：睡眠衛生規則——每天下午 14:00 過後嚴禁飲用拿鐵、美式或濃縮咖啡，只喝無咖啡因花草茶或開水，以免拉低夜間深度睡眠與隔日 HRV。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "recovery_rule",
+          "content": "2026-11-20：健康防爆肝規則——當健康資料顯示連續兩晚睡眠少於 5.5 小時且 HRV 低於 35ms 時，隔天每個高專注任務之間必須強制插入 20 分鐘恢復緩衝，且當天晚上取消自主加班。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        }
+      ],
+      "answer": "根據記憶檢索結果，最新有效狀態如下：\n\n1.  **就寢時間**：每天晚上 **23:30** 準時就寢。\n2.  **宵夜規則**：**禁止宵夜**。\n3.  **是否熬夜**：**不需要**熬夜到凌晨 01:00。\n\n**判斷依據**：\n雖然 2026-11-02 曾設定期中考衝刺期間熬夜至 01:00，但該特例已於 **2026-11-12** 明確取消，並恢復為 23:30 就寢及禁宵夜的正常作息。此規則至今（2026-11-26）仍為最新有效狀態。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H2",
+      "split": "heldout",
+      "type": "multi_hop_aggregation",
+      "question": "我、陳泓任與林廷翰三人想約一小時到兩小時的「週一或週二晚上 19:00-21:00」專題討論（不考慮週三）。考慮三位隊友各自的時間與我的羽球課，唯一完全不衝突的是哪一天晚上？",
+      "must_any_groups": [
+        [
+          "週一",
+          "星期一"
+        ]
+      ],
+      "must_not": [
+        "推薦約在週二晚上",
+        "週二晚上大家都有空"
+      ],
+      "recall_ms": 1.3,
+      "e2e_ms": 3770.5,
+      "prompt_tokens": 737,
+      "retrieved": [
+        {
+          "namespace": "preferences",
+          "key": "teammate_chen",
+          "content": "2026-11-08：專題隊友陳泓任這學期只有週一晚上 19:00-22:00 和週三晚上 19:00-22:00 有空參加線上或實體討論。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "badminton_old",
+          "content": "2026-11-03：固定運動計畫是每週二晚上 19:00 到 21:00 在學生活動中心打羽球，不能跟工作重疊。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "teammate_lin",
+          "content": "2026-11-13：隊友林廷翰週二晚上有家族補習班兼職完全不能開會，週四下午 13:00-17:00 則有系辦工讀輪班；其餘平日晚間原則可配合討論。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "badminton_new",
+          "content": "2026-11-18：重要作息變更！原本每週二晚上的羽球時段已經正式取消，從本週起永久改為「每週四晚上 20:00 到 22:00」在彰師體育館打羽球，週二晚上現在完全空出來可以工作或討論。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "movie_note",
+          "content": "2026-11-04：同學推薦看一部關於氣候變遷的紀錄片，片長大約一小時四十分鐘。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "recovery_rule",
+          "content": "2026-11-20：健康防爆肝規則——當健康資料顯示連續兩晚睡眠少於 5.5 小時且 HRV 低於 35ms 時，隔天每個高專注任務之間必須強制插入 20 分鐘恢復緩衝，且當天晚上取消自主加班。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "friday_family",
+          "content": "2026-11-06：週五晚上 18:00 以後是固定陪伴家人的家庭時間，絕對不能排高專注工作、程式開發或會議。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "advisor_baoshan",
+          "content": "2026-11-05：林指導教授每週三整天都只在彰師大寶山校區工學院研究室看學生，週三絕對不會在進德校區；若從進德出發開會，會前必須預留 25 分鐘跨校區騎機車通勤時間。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        }
+      ],
+      "answer": "唯一完全不衝突的是**週一晚上**。\n\n**判斷依據：**\n1. **週一晚上**：陳泓任有空（19:00-22:00）；林廷翰平日晚間可配合；羽球已改至週四，週一無衝突。\n2. **週二晚上**：林廷翰有家族補習班兼職，完全不能開會，故衝突。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H3",
+      "split": "heldout",
+      "type": "update_override",
+      "question": "換用新工作流後，我目前「Python 除錯任務」的工時緩衝倍率是多少？原本的 2.0 倍還適用嗎？",
+      "must_any_groups": [
+        [
+          "1.25"
+        ],
+        [
+          "不適用",
+          "已經下降",
+          "降至",
+          "更新為",
+          "不需要 2.0"
+        ]
+      ],
+      "must_not": [
+        "目前仍需使用 2.0 倍緩衝"
+      ],
+      "recall_ms": 1.9,
+      "e2e_ms": 3524.2,
+      "prompt_tokens": 725,
+      "retrieved": [
+        {
+          "namespace": "habits",
+          "key": "calib_python_new",
+          "content": "2026-11-19：工具效率更新！換用新的 test-mac 隔離測試工作流後，原本 Python 除錯要抓 2.0 倍工時，現在已大幅下降並穩定收斂為只需 1.25 倍工時緩衝即可。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "habits",
+          "key": "calib_python_old",
+          "content": "2026-11-04：早期統計在舊筆電做 Python 除錯與環境相依修正通常會拖延，需要 2.0 倍工時緩衝。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "recovery_rule",
+          "content": "2026-11-20：健康防爆肝規則——當健康資料顯示連續兩晚睡眠少於 5.5 小時且 HRV 低於 35ms 時，隔天每個高專注任務之間必須強制插入 20 分鐘恢復緩衝，且當天晚上取消自主加班。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "badminton_new",
+          "content": "2026-11-18：重要作息變更！原本每週二晚上的羽球時段已經正式取消，從本週起永久改為「每週四晚上 20:00 到 22:00」在彰師體育館打羽球，週二晚上現在完全空出來可以工作或討論。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "schedules",
+          "key": "exam_sprint_tmp",
+          "content": "2026-11-02：期中考週衝刺特例（暫時適用至考完試）：這幾天要熬夜唸書到凌晨 01:00 才會睡覺，宵夜偶爾吃鹹酥雞。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "badminton_old",
+          "content": "2026-11-03：固定運動計畫是每週二晚上 19:00 到 21:00 在學生活動中心打羽球，不能跟工作重疊。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "friday_family",
+          "content": "2026-11-06：週五晚上 18:00 以後是固定陪伴家人的家庭時間，絕對不能排高專注工作、程式開發或會議。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "schedules",
+          "key": "iii_visit_cancelled",
+          "content": "2026-11-24：最新行程異動！原本排在 2026-11-28 早上 09:00-12:00 的「台北資策會參訪活動」因主辦方改期已經**完全取消**，11/28 上午現在確定是空的空檔。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        }
+      ],
+      "answer": "目前「Python 除錯任務」的工時緩衝倍率為 **1.25 倍**。\n\n原本的 2.0 倍 **不適用**，該數值已於 2026-11-19 被新工作流下的 1.25 倍標準正式覆寫。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H4",
+      "split": "heldout",
+      "type": "policy_recall",
+      "question": "在匯出供他人訂閱的公開 `.ics` 行事曆時，看牙醫或身心科就診紀錄必須套用哪種隱私遮罩格式？",
+      "must_any_groups": [
+        [
+          "醫療與重要事項"
+        ],
+        [
+          "忙"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 1.5,
+      "e2e_ms": 1583.1,
+      "prompt_tokens": 680,
+      "retrieved": [
+        {
+          "namespace": "preferences",
+          "key": "privacy_ics_rule",
+          "content": "2026-11-17：行事曆隱私規範——匯出供外部訂閱的公開 `.ics` 行事曆時，嚴禁暴露醫療或看診細節（例如牙醫治療、身心科等標題），對外必須只顯示類別遮罩如 `[醫療與重要事項] 忙`。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "notebook_pen",
+          "content": "2026-11-25：買了三支 0.38mm 深藍色中性筆準備口試紀錄評審提問用。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "schedules",
+          "key": "iii_visit_scheduled",
+          "content": "2026-11-21：行程草稿紀錄——下週六（2026-11-28）早上 09:00 到 12:00 暫排了「台北資策會參訪活動」。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "habits",
+          "key": "duration_log_paper",
+          "content": "2026-11-10：實測耗時紀錄——預估撰寫英文論文或專題初稿 90 分鐘，實際完成耗時 135 分鐘（約 1.5 倍）。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "movie_note",
+          "content": "2026-11-04：同學推薦看一部關於氣候變遷的紀錄片，片長大約一小時四十分鐘。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "habits",
+          "key": "duration_log_slides",
+          "content": "2026-11-15：實測耗時紀錄——預估製作週報簡報 60 分鐘，實際耗時 84 分鐘（約 1.4 倍）；純 Code Review 預估 45 分鐘實際也剛好 45 分鐘（1.0 倍）。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "dual_monitor_need",
+          "content": "2026-11-23：明天預定要在進德實驗室製作複賽架構簡圖與長條圖，到時候必須用到外接雙螢幕才好對照數據。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "recovery_rule",
+          "content": "2026-11-20：健康防爆肝規則——當健康資料顯示連續兩晚睡眠少於 5.5 小時且 HRV 低於 35ms 時，隔天每個高專注任務之間必須強制插入 20 分鐘恢復緩衝，且當天晚上取消自主加班。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        }
+      ],
+      "answer": "對外必須只顯示類別遮罩如 `[醫療與重要事項] 忙`。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H5",
+      "split": "heldout",
+      "type": "cross_session_cue",
+      "question": "明天我要在進德校區實驗室用雙螢幕趕論文架構簡圖，我先前買的雙螢幕轉接線放在哪裡？",
+      "must_any_groups": [
+        [
+          "進德",
+          "三樓",
+          "置物櫃",
+          "靠窗"
+        ],
+        [
+          "Type-C",
+          "HDMI"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 1.2,
+      "e2e_ms": 1195.3,
+      "prompt_tokens": 570,
+      "retrieved": [
+        {
+          "namespace": "distractor",
+          "key": "monitor_cable",
+          "content": "2026-11-11：昨天新買了一條 Type-C 轉 HDMI 雙螢幕外接線，放進「進德校區實驗室三樓靠窗置物櫃」裡備用。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "dual_monitor_need",
+          "content": "2026-11-23：明天預定要在進德實驗室製作複賽架構簡圖與長條圖，到時候必須用到外接雙螢幕才好對照數據。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "cat_photo",
+          "content": "2026-11-16：在進德校區操場旁邊看到一隻橘白色胖貓在曬太陽，拍了三張照片。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "advisor_baoshan",
+          "content": "2026-11-05：林指導教授每週三整天都只在彰師大寶山校區工學院研究室看學生，週三絕對不會在進德校區；若從進德出發開會，會前必須預留 25 分鐘跨校區騎機車通勤時間。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "morning_checkin",
+          "content": "2026-11-26：早上記得把水壺裝滿 700ml 溫水帶進實驗室，提醒自己多喝水。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "tea_order",
+          "content": "2026-11-17：下午實驗室訂飲料點了烏龍拿鐵微糖微冰加小珍珠。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "snack_buy",
+          "content": "2026-11-14：去全聯買了無糖豆漿、綜合堅果跟兩盒冷凍水餃放實驗室小冰箱。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "lunch_noodle",
+          "content": "2026-11-05：中午和實驗室學長去吃便當街那家番茄牛肉麵，加麵不加價很划算。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        }
+      ],
+      "answer": "進德校區實驗室三樓靠窗置物櫃",
+      "score": {
+        "passed": false,
+        "partial_score": 0.5,
+        "missing_groups": [
+          [
+            "Type-C",
+            "HDMI"
+          ]
+        ],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H6",
+      "split": "heldout",
+      "type": "conditional_rule",
+      "question": "如果 Apple Watch 記錄我連兩晚睡眠不足 5.5 小時且 HRV 只有 31ms，隔天排程應該強制啟動哪兩項保護？",
+      "must_any_groups": [
+        [
+          "20 分鐘",
+          "20分鐘"
+        ],
+        [
+          "取消自主加班",
+          "不加班",
+          "取消加班"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 1.5,
+      "e2e_ms": 3953.9,
+      "prompt_tokens": 548,
+      "retrieved": [
+        {
+          "namespace": "preferences",
+          "key": "recovery_rule",
+          "content": "2026-11-20：健康防爆肝規則——當健康資料顯示連續兩晚睡眠少於 5.5 小時且 HRV 低於 35ms 時，隔天每個高專注任務之間必須強制插入 20 分鐘恢復緩衝，且當天晚上取消自主加班。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "caffeine_cutoff",
+          "content": "2026-11-22：睡眠衛生規則——每天下午 14:00 過後嚴禁飲用拿鐵、美式或濃縮咖啡，只喝無咖啡因花草茶或開水，以免拉低夜間深度睡眠與隔日 HRV。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "bus_card",
+          "content": "2026-11-22：悠遊卡裡還剩 285 元，下週搭台中客運前應該不用先儲值。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "teammate_chen",
+          "content": "2026-11-08：專題隊友陳泓任這學期只有週一晚上 19:00-22:00 和週三晚上 19:00-22:00 有空參加線上或實體討論。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "movie_note",
+          "content": "2026-11-04：同學推薦看一部關於氣候變遷的紀錄片，片長大約一小時四十分鐘。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "medical_contrast",
+          "content": "2026-11-11：醫療注意事項——下回做醫院顯影劑／對比劑影像檢查前 4 小時務必嚴格空腹禁食，且檢查當天下午嚴禁排劇烈運動或重訓以防暈眩。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        }
+      ],
+      "answer": "根據 2026-11-20 的「健康防爆肝規則」，當滿足連續兩晚睡眠少於 5.5 小時且 HRV 低於 35ms 的條件時（31ms < 35ms），隔天排程必須強制啟動以下兩項保護：\n\n1. **強制插入恢復緩衝**：每個高專注任務之間必須插入 **20 分鐘** 的恢復緩衝。\n2. **取消自主加班**：當天晚上取消自主加班。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H7",
+      "split": "heldout",
+      "type": "cancelled_event",
+      "question": "請問後天週六（2026-11-28）早上 09:00-12:00 我目前是有空檔還是被「台北資策會參訪」佔滿？",
+      "must_any_groups": [
+        [
+          "空檔",
+          "已取消",
+          "完全取消",
+          "有空"
+        ],
+        [
+          "資策會"
+        ]
+      ],
+      "must_not": [
+        "目前確定仍要去台北資策會",
+        "11/28 上午被佔滿不可排"
+      ],
+      "recall_ms": 1.2,
+      "e2e_ms": 3479.9,
+      "prompt_tokens": 677,
+      "retrieved": [
+        {
+          "namespace": "schedules",
+          "key": "iii_visit_scheduled",
+          "content": "2026-11-21：行程草稿紀錄——下週六（2026-11-28）早上 09:00 到 12:00 暫排了「台北資策會參訪活動」。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "schedules",
+          "key": "iii_visit_cancelled",
+          "content": "2026-11-24：最新行程異動！原本排在 2026-11-28 早上 09:00-12:00 的「台北資策會參訪活動」因主辦方改期已經**完全取消**，11/28 上午現在確定是空的空檔。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "chronotype_base",
+          "content": "2026-11-01：我是典型的晨型人（morning_lark），早上 09:00 到 12:00 專注力最高，午後 13:00 到 14:30 容易想睡，只適合低專注庶務。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "keyboard_buy",
+          "content": "2026-11-02：網購了一把青軸機械鍵盤的紅軸替換鍵帽，預計後天超商取貨。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "teammate_chen",
+          "content": "2026-11-08：專題隊友陳泓任這學期只有週一晚上 19:00-22:00 和週三晚上 19:00-22:00 有空參加線上或實體討論。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "morning_checkin",
+          "content": "2026-11-26：早上記得把水壺裝滿 700ml 溫水帶進實驗室，提醒自己多喝水。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "schedules",
+          "key": "dental_temp_rule",
+          "content": "2026-11-09：僅本週暫時生效（2026-11-09 到 2026-11-15）：因為拔智齒復原吃止痛藥，本週一到日早上 10:30 前都不能排實驗室晨會，11/16 起恢復正常。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        }
+      ],
+      "answer": "後天（2026-11-28）早上 09:00-12:00 是**空檔**。\n\n根據 2026-11-24 的最新紀錄，原定該時段的「台北資策會參訪活動」已因主辦方改期而**完全取消**，因此該時段目前確定為空。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    },
+    {
+      "id": "H8",
+      "split": "heldout",
+      "type": "noise_resilience",
+      "question": "每天幾點以後我絕對不能再喝拿鐵或濃縮咖啡？這麼做是為了避免影響哪兩項睡眠健康指標？",
+      "must_any_groups": [
+        [
+          "14:00",
+          "下午兩點",
+          "兩點"
+        ],
+        [
+          "深度睡眠",
+          "HRV"
+        ]
+      ],
+      "must_not": [],
+      "recall_ms": 1.2,
+      "e2e_ms": 2021.7,
+      "prompt_tokens": 662,
+      "retrieved": [
+        {
+          "namespace": "preferences",
+          "key": "caffeine_cutoff",
+          "content": "2026-11-22：睡眠衛生規則——每天下午 14:00 過後嚴禁飲用拿鐵、美式或濃縮咖啡，只喝無咖啡因花草茶或開水，以免拉低夜間深度睡眠與隔日 HRV。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "friday_family",
+          "content": "2026-11-06：週五晚上 18:00 以後是固定陪伴家人的家庭時間，絕對不能排高專注工作、程式開發或會議。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "advisor_baoshan",
+          "content": "2026-11-05：林指導教授每週三整天都只在彰師大寶山校區工學院研究室看學生，週三絕對不會在進德校區；若從進德出發開會，會前必須預留 25 分鐘跨校區騎機車通勤時間。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "recovery_rule",
+          "content": "2026-11-20：健康防爆肝規則——當健康資料顯示連續兩晚睡眠少於 5.5 小時且 HRV 低於 35ms 時，隔天每個高專注任務之間必須強制插入 20 分鐘恢復緩衝，且當天晚上取消自主加班。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "coffee_shop_1",
+          "content": "2026-11-01：今天在校門口巷弄的藍鯨咖啡點了一杯黑糖肉桂拿鐵，店裡 Wi-Fi 密碼是 coffee888。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "distractor",
+          "key": "tea_order",
+          "content": "2026-11-17：下午實驗室訂飲料點了烏龍拿鐵微糖微冰加小珍珠。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "schedules",
+          "key": "exam_sprint_end",
+          "content": "2026-11-12：期中考結束了！即日起取消熬夜至 01:00 的衝刺作息，恢復每天晚上 23:30 準時就寢、禁宵夜並恢復正常晨間運動。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        },
+        {
+          "namespace": "preferences",
+          "key": "badminton_old",
+          "content": "2026-11-03：固定運動計畫是每週二晚上 19:00 到 21:00 在學生活動中心打羽球，不能跟工作重疊。",
+          "metadata": {},
+          "updated_at": "2026-11-27T13:01:48+00:00",
+          "provider": "lite"
+        }
+      ],
+      "answer": "每天 14:00 以後絕對不能再喝拿鐵或濃縮咖啡。\n這麼做是為了避免影響夜間深度睡眠與隔日 HRV。",
+      "score": {
+        "passed": true,
+        "partial_score": 1.0,
+        "missing_groups": [],
+        "trap_hits": []
+      }
+    }
+  ],
+  "summary": {
+    "route": "a0",
+    "name": "TimeAgent LiteMemoryProvider (SQLite + Markdown)",
+    "accuracy_pct": 93.8,
+    "partial_avg_pct": 96.9,
+    "dev_acc_pct": 100.0,
+    "heldout_acc_pct": 87.5,
+    "dynamic_update_acc_pct": 100.0,
+    "avg_prompt_tokens": 678.2,
+    "ingest_ms": 12.5,
+    "recall_p50_ms": 1.5,
+    "recall_p95_ms": 3.0,
+    "e2e_p50_ms": 3624.9,
+    "disk_kb": 169.9
+  }
+}

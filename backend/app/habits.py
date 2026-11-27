@@ -6,7 +6,7 @@ import sqlite3
 from collections import Counter
 from typing import Any
 
-from . import config, repo
+from . import repo
 from .memory.adapters import get_memory_provider
 
 
@@ -58,9 +58,9 @@ def compute_habit_profile(conn: sqlite3.Connection) -> dict[str, Any]:
             chronotype = str(json.loads(pref_row["metadata_json"]).get("chronotype", "balanced"))
         except (TypeError, ValueError):
             chronotype = "balanced"
-    elif getattr(config.settings, "memory_provider", "lite") != "lite":
+    else:
         try:
-            hits = get_memory_provider(conn).recall("生理節律 作息 chronotype 早起 夜貓", namespace="preferences", limit=3)
+            hits = get_memory_provider(conn).recall("生理節律 作息 chronotype 早起 晨型 夜貓", namespace="preferences", limit=3)
             for h in hits:
                 meta_ct = (h.metadata or {}).get("chronotype")
                 if meta_ct in ("morning", "night", "balanced"):
