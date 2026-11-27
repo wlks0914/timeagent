@@ -1,13 +1,28 @@
 # TimeAgent 真實服務稽核與實測報告（Real Services Audit）
 
-**測試日期**：2026-11-26  
-**測試主機**：`test-mac`（macOS arm64、16GB RAM、Python 3.12，`uv` 沙盒環境）  
-**推論閘道**：本機 macOS 伺服器透過 SSH 反向通道 `127.0.0.1:18000 -> 127.0.0.1:8000` 連接 `oMLX`（無狀態推論服務）  
-**隔離邊界**：全程未轉發本機 OpenViking 1933 埠，測試資料與 SQLite 皆隔離於 `test-mac` `/tmp/real_services_run/`；所有原始測試過程與輸出留存於 [raw_traces/real_services/](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/real_services/)。
+**最新 v2.3 實測日期**：2026-11-27（[raw_traces/real_services_v2/](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/real_services_v2/)）  
+**歷史 v2.2 基線日期**：2026-11-26（`test-mac` + 本地 `oMLX` `Qwen3.8-27B-oQ8h-mtp:nothink` / `Qwen3-ASR-1.7B`，[raw_traces/real_services/](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/real_services/)）  
+**v2.3 測試環境**：本機 macOS arm64、Python 3.12，`uv` 沙盒隔離 `/tmp/real_services_v2/`；遠端公開 OpenAI 相容端點 `https://mm.ncut.edu.tw/api/v1`（文字／VLM：`up/mistral-small-4`，語音：`up/whisper-1`；未寫入任何原始金鑰至程式庫或報告）  
+**隔離邊界**：全程未觸碰 OpenViking 1933 埠或使用者 `~/.timeagent`。
 
 ---
 
-## 一、全系統真實服務 vs 虛擬／降級／鍵控模組盤點表
+## 零、v2.3 新一輪真實服務端到端驗證摘要（2026-11-27）
+
+| 步驟 | 實測項目 | v2.3 實測結果（`up/mistral-small-4` + `up/whisper-1`） | 端到端耗時 | 原始佐證檔案 |
+|---|---|---|---|---|
+| Step 0 | 模型註冊與連線探測 | Text `up/mistral-small-4` 與 ASR `up/whisper-1` Ping 皆 `ok=true` | Text `226 ms` / ASR `573 ms` | [00_model_setup_and_ping.json](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/real_services_v2/00_model_setup_and_ping.json) |
+| Step 1 | 自然語言抽取 + 閘門 | 完整句與缺結束時間句均觸發 `needs_info` 反問保護（註：`up/mistral-small-4` 對完整句回傳 `end_at: null`，系統安全攔截未誤寫入） | `66,149.6 ms` / `17,298.2 ms` | [01_text_ingest.json](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/real_services_v2/01_text_ingest.json) |
+| Step 2 | 活動海報截圖 VLM 擷取 | 準確辨識 `2026 全國 AI 專題複賽行前說明會`（`2026-12-03 13:30`，彰師大教學大樓 302 室，`conf=0.98`，`needs_info`） | `287.0 ms` | [02_poster_input.png](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/real_services_v2/02_poster_input.png) · [02_image_vlm_ingest.json](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/real_services_v2/02_image_vlm_ingest.json) |
+| Step 3 | 真實國語音檔 ASR + 抽取 | `Meijia` 16kHz WAV（`142,928 B`）合成成功；送 `up/mistral-small-4` 抽取時遇上游限流 HTTP `400 / 429`（無可用部署冷卻中），如實保留失敗紀錄 | `3,515.6 ms` | [03_voice_input.wav](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/real_services_v2/03_voice_input.wav) · [03_voice_asr_ingest.json](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/real_services_v2/03_voice_asr_ingest.json) |
+| Step 4 | AI WBS 拆解 + CP-SAT 求解 | 模型產出含自我相依（`depends_on_index=5`）觸發安全回退至 4 項 DAG WBS，由 CP-SAT 無衝突排入並建立 **v2 快照 `#1`** | WBS `8,384.1 ms` / CP-SAT `27.8 ms`（求解 `24 ms`） | [04_ai_wbs_decompose_and_cpsat.json](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/real_services_v2/04_ai_wbs_decompose_and_cpsat.json) |
+| Step 5 | 公開 `.ics` + 週期課表去重 | iCloud 台灣節日 `.ics` 解壓 `57,331 B`（略過 67 筆全天事件）；`RRULE` 展開 3 週重複寫入冪等（`4 -> 7 -> 7`） | HTTPS `220.5 ms` | [05_public_tw_holidays.ics](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/real_services_v2/05_public_tw_holidays.ics) · [05_real_ics_import_and_dedup.json](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/real_services_v2/05_real_ics_import_and_dedup.json) |
+| Step 6 | 真實感測 + Watch + PNG + ICS | Open-Meteo（`彰化縣 陰天 11% 20.3°C`）+ OSRM（`16.94 km / 23 min`）；Watch 睡眠 `6.0h` 精力 `64/100`；圖卡 `73,075 B`；雙版本 `.ics`（`2,015 B` / 隱私遮罩 `1,513 B`） | Context Sync `2,237.3 ms` | [06_real_sensors_health_png_ics.json](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/real_services_v2/06_real_sensors_health_png_ics.json) · [06_status_card.png](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/real_services_v2/06_status_card.png) |
+| Step 7 | SQLite 完整狀態與匯出檢視 | 完整保留 v2 快照 JSON（含 `events`、`event_meta`、`project_tasks`）與加密遮罩匯出 | — | [07_final_sqlite_dump.json](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/real_services_v2/07_final_sqlite_dump.json) · [06_exported_privacy.ics](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/real_services_v2/06_exported_privacy.ics) |
+
+---
+
+## 一、全系統真實服務 vs 虛擬／降級／鍵控模組盤點表（v2.2 基線）
 
 | 模組／功能 | 稽核前狀態（預設無金鑰／舊實作） | 實質升級後狀態（Commit 2 + Commit 3） | 實測驗證結論 |
 |---|---|---|---|

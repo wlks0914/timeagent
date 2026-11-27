@@ -1,13 +1,26 @@
-# TimeAgent 跨 Harness 相容性實測報告（Local `oMLX 27B:nothink` 驅動）
+# TimeAgent 跨 Harness 相容性實測報告（Local `oMLX 27B:nothink` ＆ v2.3 NCUT Relay）
 
-**實測日期**：2026-11-26  
-**實測主機**：`test-mac`（macOS arm64、16GB RAM、Python 3.12，`uv` 沙盒環境）  
-**統一推論模型**：本機 `oMLX` 服務（經 `ssh -R 18000:127.0.0.1:8000` 轉發）載入 **`Qwen3.8-27B-oQ8h-mtp:nothink`**  
-**測試策略**：全部採獨立 `/tmp/` 沙盒環境變數（`CODEX_HOME`、`PI_CODING_AGENT_DIR`、`CLAUDE_CONFIG_DIR`）＋獨立 SQLite (`TP_DB_PATH`)＋獨立記憶目錄 (`TP_MEMORY_DIR`)，**嚴格隔離主力機記憶與設定**；全數採用循序執行避免本地 GPU 搶佔；所有失敗重試與成功過程之原始紀錄皆完整保留於 [raw_traces/multi_harness/](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/multi_harness/)。
+**v2.2 基線實測**：2026-11-26（`test-mac` + 本地 `oMLX Qwen3.8-27B-oQ8h-mtp:nothink`，[raw_traces/multi_harness/](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/multi_harness/)）  
+**v2.3 新一輪 5-Harness 實測**：2026-11-27（`v23_run1`，統一對接公開 OpenAI 相容端點 `https://mm.ncut.edu.tw/api/v1` + `up/mistral-small-4`，[raw_traces/multi_harness_v2/](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/multi_harness_v2/)）  
+**測試策略**：全部採獨立 `/tmp/` 沙盒環境變數（`CODEX_HOME`、`PI_CODING_AGENT_DIR`、`CLAUDE_CONFIG_DIR`、`HERMES_HOME`、`DSH_HOME`）＋獨立 SQLite (`TP_DB_PATH`)＋獨立記憶目錄 (`TP_MEMORY_DIR`)，**嚴格隔離主力機記憶與設定**；全數循序執行，所有失敗重試與成功過程原始紀錄皆完整保留。
 
 ---
 
-## 一、五大 AI Harness 總體實測矩陣
+## 零、v2.3 五大 Harness 新一輪實測總覽（`v23_run1`｜`up/mistral-small-4`）
+
+本輪將五大 Harness 統一切換至 `https://mm.ncut.edu.tw/api/v1`（`up/mistral-small-4`），同步驗證 **v2 原子快照（`snapshot_v2_verified`）**、**嚴格兩段式確認卡閘門**與 **CJK `LiteMemoryProvider` v2 記憶召回**，各平台實測分數與真實摩擦如下：
+
+| Harness 平台 | 版本 | v23_run1 實測結果 | 核心驗證與真實摩擦說明（100% 誠實紀錄） | 原始追蹤 |
+|---|---|---:|---|---|
+| **DSH (Cordis)** | `0.2.2-rc.5` | **7 / 9** | 通過 Turn 1 零寫入與反問、Turn 2 釘選寫入（展現 `strict_two_step_card_gate = True`）、Turn 3 WBS DAG 建立、`snapshot_v2_verified = True`、Turn 4 CJK 記憶寫入與 `doctor` 健康；Turn 3 `solve_schedule_cpsat` 與 `.ics` 匯出未完成。 | [dsh/v23_run1](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/multi_harness_v2/dsh/v23_run1/) |
+| **Hermes Agent** | `v0.23.2` | **3 / 9** | 通過 Turn 1 零寫入與反問、`snapshot_v2_verified = True` 與 `doctor` 健康；Turn 2 起未能完成事件確認與後續流程。 | [hermes/v23_run1](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/multi_harness_v2/hermes/v23_run1/) |
+| **Codex CLI** | `codex-cli 0.172.0` | **2 / 9** | `turn1_zero_db_write` 與 `doctor_healthy` 通過；NCUT Relay 僅提供 `/v1/chat/completions` 而未提供 `/v1/responses`（HTTP 404），且新版 Codex CLI 不再支援 `wire_api="chat"`。 | [codex/v23_run1](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/multi_harness_v2/codex/v23_run1/) |
+| **Claude Code** | `2.1.332` | **2 / 9** | `turn1_zero_db_write` 與 `doctor_healthy` 通過；NCUT Relay 未提供 Anthropic `/v1/messages` 相容端點（HTTP 404）。 | [claude/v23_run1](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/multi_harness_v2/claude/v23_run1/) |
+| **Pi Coding Agent** | `0.73.1` | `timed_out_turn1_360s` | `up/mistral-small-4` 呼叫 `stage_event_draft` 時傳入 `end_time: null`，導致工具呼叫錯誤並於 Turn 1 達 360s 逾時。 | [pi/v23_run1](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/multi_harness_v2/pi/v23_run1/) |
+
+---
+
+## 一、v2.2 本地 `oMLX 27B:nothink` 五大 AI Harness 全通過基線矩陣
 
 | Harness 平台 | 版本 / 測試日期 | 接入協定與安裝方式 (`timeagent install`) | LLM API 協定 (`127.0.0.1:18000`) | 總耗時（本輪 4+ 輪 E2E） | 評測結果 | 原始追蹤檔案 |
 |---|---|---|---|---:|:---:|---|

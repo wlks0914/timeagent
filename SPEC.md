@@ -86,7 +86,7 @@
 
 1. **多前置匯流資料模型**：`project` ＋ `project_task`（含 `estimated_minutes`、`actual_minutes`、`energy_level`、`priority`、`depends_on_task_id`、`deadline_at`、`scheduled_event_id`）＋ **`project_task_dep`**（`(task_id, depends_on_task_id)` 複合主鍵多前置匯流表，完整表達平行與匯流型 DAG）。
 2. **結構化拓撲檢核**：透過 `create_structured_wbs` 在寫入資料庫前驗證索引合法性並偵測依賴環路（DAG Cycle Detection），確保無環拓撲依賴。
-3. **統一求解（Unified CP-SAT）**：個人既定行程與尚未完成之專案子任務在同一個時間軸聯合求解（預設作息窗 `07:00–23:00`；個人事件 5 分鐘格點，專案任務 15 分鐘主網格＋5 分鐘對齊事件邊界）；嚴格滿足 `end(前置任務) <= start(後置任務)` 與 `Guard` 零刪除不變量。
+3. **統一求解（Unified CP-SAT）**：個人既定行程與尚未完成之專案子任務在同一個時間軸聯合求解（預設作息窗 `07:00–23:00`；個人事件 5 分鐘格點，專案任務 15 分鐘主網格＋5 分鐘對齊事件邊界）；支援 `deterministic_time_s` 自適應決定性預算（`<= 30` 項任務維持 `0.20 s`，`> 30` 項大型 DAG 擴展為 `min(2.40, round(0.015 * n, 3))`）；嚴格滿足 `end(前置任務) <= start(後置任務)` 與 `Guard` 零刪除不變量（通過 103 項 pytest 與 `--exhaustive` 100% 公開基準：`NATURAL PLAN 1,000/1,000`、`PSPLIB 960/960`、`SCHEDBench 400/400` 求解及 `run_public_llm_e2e.py` 端到端對照）。
 4. **連鎖風險預警（Cascade Risk Alert）**：當突發事件（暴雨塞車、睡眠不足、臨時插入行程）導致上游任務無法排入或超過 `deadline_at` 時，自動沿相依圖向後追蹤 `downstream_impacted` 下游任務鏈，產生嚴重度分類、延遲原因與可執行處置建議。
 
 ---

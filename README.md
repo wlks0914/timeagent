@@ -87,10 +87,10 @@ uv run timeagent install --target antigravity
 - **300-DPI 論文圖表與組裝腳本**：`docs/reports/figures/`（`fig1_architecture.png`–`fig4_workflow_demo.png`）、[scripts/generate_report_figures.py](scripts/generate_report_figures.py)、[scripts/build_competition_reports.py](scripts/build_competition_reports.py)、[scripts/build_ieee_study_guide.py](scripts/build_ieee_study_guide.py)
 
 ### 3. 單元測試與五大基準測試
-- **單元與整合測試（`backend/tests/`）**：**100 項 pytest** 全數通過，涵蓋 MCP 工具、鑽石閘門、零刪除守門、v2 快照回滾、CJK BM25 召回、DAG 相依、`.ics` 互通與 8 平台 CLI 安裝。
+- **單元與整合測試（`backend/tests/`）**：**103 項 pytest** 全數通過，涵蓋 MCP 工具、鑽石閘門、零刪除守門、v2 快照回滾、CJK BM25 召回、DAG 相依（含 60 任務多前置與大型資料集解析）、`.ics` 互通與 8 平台 CLI 安裝。
 - **五大基準腳本、報告與原始紀錄（`benchmarks/` 與 `benchmarks/results/`）**：
   1. **內部 24 情境雙切分五輪基準**：[run_benchmark.py](benchmarks/run_benchmark.py) ｜ [EXPERIMENT_LOG.md](benchmarks/EXPERIMENT_LOG.md)（Overall `98.39`、Hard Gate `7/7`、3 連跑 SHA256 一致）
-  2. **外部三大公開論文資料集**：[public_benchmarks.py](benchmarks/public_benchmarks.py) ｜ [PUBLIC_BENCHMARK_REPORT.md](benchmarks/PUBLIC_BENCHMARK_REPORT.md)（`NATURAL PLAN` 1,000/1,000、`PSPLIB j30` 60 題、`SCHEDBench` 400 解析／50 抽樣）
+  2. **外部三大公開論文資料集（100% 無抽樣全量 ＋ Live LLM 端到端）**：[public_benchmarks.py](benchmarks/public_benchmarks.py) ｜ [run_public_llm_e2e.py](benchmarks/run_public_llm_e2e.py) ｜ [PUBLIC_BENCHMARK_REPORT.md](benchmarks/PUBLIC_BENCHMARK_REPORT.md)（`NATURAL PLAN` 1,000/1,000、`PSPLIB` 960/960 (`480 j30 + 480 j60`)、`SCHEDBench` 400/400 `RCPSP-SM`，以及 Live LLM `NL -> MCP/CP-SAT` 對照）
   3. **七大本機記憶路線（`a0` ＋ `a–f`）**：[run_memory_routes_af.py](benchmarks/run_memory_routes_af.py) ｜ [MEMORY_ROUTES_AF_REPORT.md](benchmarks/MEMORY_ROUTES_AF_REPORT.md)（含 `a0 v2` CJK BM25 `16/16` 召回、`93.8%` Raw Acc）
   4. **五大 AI Agent Harness 實機驗證**：[run_multi_harness_omlx.py](benchmarks/run_multi_harness_omlx.py) ｜ [MULTI_HARNESS_OMLX_REPORT.md](benchmarks/MULTI_HARNESS_OMLX_REPORT.md) ＋ [DSH_COMPATIBILITY_REPORT.md](benchmarks/DSH_COMPATIBILITY_REPORT.md)
   5. **真實外部服務與端側模型稽核**：[run_real_services_check.py](benchmarks/run_real_services_check.py) ｜ [REAL_SERVICES_AUDIT.md](benchmarks/REAL_SERVICES_AUDIT.md)
@@ -116,12 +116,15 @@ uv run timeagent install --target antigravity
 cd backend
 uv sync --python 3.12 --group dev
 
-# 1. 全套自動化單元與整合測試（100 passed）
+# 1. 全套自動化單元與整合測試（103 passed）
 uv run pytest -q
 
 # 2. 內部 24 情境（12 Dev + 12 Held-out）完整評測
 uv run python ../benchmarks/run_benchmark.py --split all
 
-# 3. 外部三大公開學術資料集完整驗證（NATURAL PLAN / PSPLIB j30 / SCHEDBench）
-uv run python ../benchmarks/public_benchmarks.py
+# 3. 外部三大公開學術資料集 100% 全量驗證（NATURAL PLAN / PSPLIB 960 / SCHEDBench 400）
+uv run python ../benchmarks/public_benchmarks.py --exhaustive
+
+# 4. Live LLM 端到端自然語言 -> MCP/CP-SAT 公開基準對照
+uv run python ../benchmarks/run_public_llm_e2e.py --omlx-v1 https://mm.ncut.edu.tw/api/v1 --model-id up/mistral-small-4
 ```

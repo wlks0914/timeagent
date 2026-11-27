@@ -142,7 +142,7 @@ ALL_22_PAPERS_ROWS = [
      "CP-SAT `AddNoOverlap` ＋ 釘選時段 ＋ Horizon 硬窗"],
     ["[3] SCHEDBench", "Sharma & Sharma, EMNLP 2026 Findings, arXiv:2608.00991", "純 LLM 失效基準",
      "評估 13 款主流 LLM 在 400 筆 RCPSP-SM / 1,132 實例上，對調自然語言約束敘述順序即造成硬違規顯著上升",
-     "內部順序不變性配對實驗＋公開基準（400/400 解析、50/50 重編碼不變）"],
+     "內部順序不變性配對實驗＋公開基準（400/400 解析與全量求解：j60–j120 全排入 100/100）"],
     ["[4] Agentic CP Modeling", "Sánchez-Fernández et al., arXiv:2610.10184 (2026)", "LLM＋CP-SAT 混合",
      "單次 LLM 直寫 CP 求解碼成功率僅 14.8%，導入 Multi-Agent＋MCP 查文件升至 59.3%（低複雜度 80.6%），緊耦合仍困難",
      "確立「預建參數化 CP-SAT 核心」路線，拒讓 LLM 臨場手寫數學模型"],
@@ -245,8 +245,8 @@ def build_sections() -> list[tuple[str, list[Block]]]:
             "dropped precedence constraints, destructive rescheduling, and non-deterministic schedule jitter under dense multi-task pressure. "
             "We present TimeAgent, a host-LLM-first, zero-deletion deterministic plugin implemented over 20 Model Context Protocol (MCP) tools and three portable Agent Skills. "
             "TimeAgent decouples semantic intent extraction (delegated to host LLMs) from combinatorial schedule synthesis (solved deterministically via Google OR-Tools CP-SAT with Critical Path Method pruning, physiological energy lookup constraints, and DARC-inspired bottleneck diagnostics). "
-            "Verified across 100 automated unit tests, TimeAgent achieves an overall score of 98.39/100 (7/7 hard safety gates, p95 = 80 ms, three-run SHA-256 bit-identical reproducibility) on our 24-scenario internal benchmark. "
-            "On public academic suites, TimeAgent achieves 1.000 hard feasibility across 1,000 NATURAL PLAN instances (vs. 0.599 for dataset Gemini-1.5-Pro 5-shot baselines), 1.000 DAG feasibility and determinism across 60 PSPLIB j30 instances, and 1.000 canonical relabel invariance across 50 SCHEDBench problems."
+            "Verified across 103 automated unit tests, TimeAgent achieves an overall score of 98.39/100 (7/7 hard safety gates, p95 = 80 ms, three-run SHA-256 bit-identical reproducibility) on our 24-scenario internal benchmark. "
+            "On exhaustive 100% public academic suites, TimeAgent achieves 1.000 hard feasibility across 1,000/1,000 NATURAL PLAN instances (vs. 0.599 for dataset Gemini-1.5-Pro 5-shot baselines), 1.000 DAG feasibility and two-run determinism across all 960/960 PSPLIB instances (480 j30 + 480 j60), and 0.9625 full-schedule feasibility (1.000 on j60/j90/j120) with 1.000 two-run determinism across all 400/400 SCHEDBench RCPSP-SM problems."
         ),
         P("**Index Terms** — Constraint Programming (CP-SAT), Deterministic Scheduling, Model Context Protocol (MCP), Zero-Deletion Safety Guard, Physiological Energy Modeling, Critical Path Method, Personal Time Management."),
     ]
@@ -295,7 +295,7 @@ def build_sections() -> list[tuple[str, list[Block]]]:
         P(
             "第二層更深入的追問是：「既然純 LLM 算不準，那讓 Agent 自己現場寫一段 Python OR-Tools 程式執行不就好了？」"
             "arXiv:2610.10184（Agentic CP Modeling）[4] 與 Elsevier *Journal of Manufacturing Systems*（FJSP-E2E）[6] 對此給出致命反證：**讓 LLM 臨場手寫 CP-SAT 程式碼，單次呼叫成功率僅 `14.8%`**；就算外掛多代理除錯＋MCP API 文件檢索，整體可執行率也只來到 `59.3%`，對資源緊耦合問題依然極易失敗；而 FJSP-E2E [6] 透過 72 題專家診斷樣本更顯示，以微調（SFT）硬記 CP-SAT 語法的小模型成功率只有 **`4.2%`**，且只看最終完工時間目標值往往會掩蓋「漏寫行事曆窗格或轉場緩衝」的靜默錯誤。"
-            "因此，TimeAgent 堅定採取 IEEE ICRA 2026 [9] 與 RAS 2026 [7] 驗證有效的 **「LLM Parameterization（契約式參數化預建模型）」**：數學約束圖（CP-SAT 核心）由工程與運籌人員預先寫死並經 `100` 項測試＋診斷欄位（FJSP-E2E 精神）全面封裝；LLM 只負責填寫強型別 MCP 工具參數（任務拆解、優先權、截止日與精力級別）與轉譯 DARC [5] Deterministic Checker 回傳的瓶頸原因。搭配 Microsoft Research `'I Want It That Way'` [8] 的發現（逾 **70%** 偏好是在使用者看到第一版排程後才浮現），我們的「初排 → 檢視缺口 → 快照微調重排」完全順應人類決策心理。"
+            "因此，TimeAgent 堅定採取 IEEE ICRA 2026 [9] 與 RAS 2026 [7] 驗證有效的 **「LLM Parameterization（契約式參數化預建模型）」**：數學約束圖（CP-SAT 核心）由工程與運籌人員預先寫死並經 `103` 項測試＋診斷欄位（FJSP-E2E 精神）全面封裝；LLM 只負責填寫強型別 MCP 工具參數（任務拆解、優先權、截止日與精力級別）與轉譯 DARC [5] Deterministic Checker 回傳的瓶頸原因。搭配 Microsoft Research `'I Want It That Way'` [8] 的發現（逾 **70%** 偏好是在使用者看到第一版排程後才浮現），我們的「初排 → 檢視缺口 → 快照微調重排」完全順應人類決策心理。"
         ),
         H3("C. 主軸三：個人生理節律、隱私投影與信任校準設計 [10]–[13]"),
         P(
@@ -322,7 +322,7 @@ def build_sections() -> list[tuple[str, list[Block]]]:
 
     sec3 = [
         P(
-            "本節完整呈現 `backend/app/` 中已實作並通過 100 項單元測試與 24 情境基準驗證的確定性數學模型。所有符號、常數與參數均直接對應 `pm_planner.py`、`guard.py`、`snapshot.py`、`rescheduler.py`、`habits.py`、`privacy.py` 與 `memory/lite.py` 原始碼。"
+            "本節完整呈現 `backend/app/` 中已實作並通過 103 項單元測試與 24 情境基準驗證的確定性數學模型。所有符號、常數與參數均直接對應 `pm_planner.py`、`guard.py`、`snapshot.py`、`rescheduler.py`、`habits.py`、`privacy.py` 與 `memory/lite.py` 原始碼。"
         ),
         H3("A. 聯合排程變數定義與離散格點（Time Discretization & Decision Variables）"),
         P(
@@ -375,7 +375,7 @@ def build_sections() -> list[tuple[str, list[Block]]]:
         ),
         H3("E. 位元重現決定性參數、動態擴展切換、情境同步與隱私保護"),
         UL(
-            "**三維位元決定性鎖定（Deterministic Solver Contract）**：所有呼叫強制設定 `random_seed = 42`、`num_search_workers = 1` 與 `cp_model_probing_level = 0`（徹底消除執行緒競速），時間上限 `max_deterministic_time = 0.20`；當規劃天數 ≤ 4 且任務數 ≤ 10 時採絕對最優 `relative_gap_limit = 0.0`；進入中大型專案（`horizon_days > 4` 或 `len(tasks) > 10`）時自動啟用 `relative_gap_limit = 0.002` 與 `max_presolve_iterations = 1` 兼顧精度與毫秒回應。",
+            "**三維位元決定性鎖定與自適應大型 DAG 預算（Deterministic Solver Contract）**：所有呼叫強制設定 `random_seed = 42`、`num_search_workers = 1` 與 `cp_model_probing_level = 0`（徹底消除執行緒競速）；`solve_unified_schedule` 支援 `deterministic_time_s` 自適應預算——當可排程任務數 `<= 30` 時維持 `max_deterministic_time = 0.20`（確保內部 24 情境與 `j30` 雜湊完全不變），當 `> 30` 項大型 DAG 時依確定性公式 `min(2.40, round(0.015 * n, 3))` 擴展（`60` 項 `0.90 s`、`90` 項 `1.35 s`、`120` 項 `1.80 s`，`max_time_in_seconds >= 30.0 s`）。當規劃天數 ≤ 4 且任務數 ≤ 10 時採絕對最優 `relative_gap_limit = 0.0`；進入中大型專案（`horizon_days > 4` 或 `len(tasks) > 10`）時自動啟用 `relative_gap_limit = 0.002` 與 `max_presolve_iterations = 1` 兼顧精度與回應。",
             "**天氣與地點轉場緩衝（`rescheduler.py`）**：僅當系統設定之即時氣象回傳降雨機率 `rain_prob >= 70%` 且事件具備非空地點 `location` 時，才疊加 `+10` 分鐘外出降雨緩衝與有效路況預估延誤；無金鑰且無外部資訊時安全回退未知狀態不亂編數字。",
             "**原子雙向快照 v2 與不覆寫新建行程（`snapshot.py`）**：v2 快照同時備份並還原 `event`、`event_meta` 與 `project_task` 排程狀態（`status` / `scheduled_event_id`），並向下相容舊版清單格式；執行 `snapshot.restore` 時會先建立 `undo_to` 快照支援雙向撤銷復原，精準移除快照後由求解器自動產生且未釘選的 `[專案]` 事件以避免重複排入，同時保留快照後使用者手動新建之個人或已釘選行程（`kept_newer_event_ids`）。",
             "**對外隱私遮罩（`privacy.py`）**：對外查詢空忙時段僅合併輸出忙碌區間；公開 `.ics` 匯出可啟用類別遮罩模式，將敏感個人標題強制隱藏為 `[分類] 忙`。"
@@ -388,7 +388,7 @@ def build_sections() -> list[tuple[str, list[Block]]]:
         ),
         H3("A. 軟體工程驗證與決定性重現測試（Unit Tests & Bit-Exact Repro）"),
         P(
-            "全系統後端共計 **100 項自動化單元／整合測試（`uv run pytest -q`，耗時 `5.91 s` 全數通過）** 與 `uv lock --check` 相依鎖定驗證一致通過，覆蓋欄位閘門反問、零刪除守門例外拋出、Fernet 加密儲存、Apple Watch 多階段睡眠區間去重、RFC 5545 `RRULE` 週期展開冪等寫入、MCP 20 工具契約與雙模架構 CLI 安裝。進一步針對內部 24 情境連跑三次重現測試（[repro_3run_summary.json](file:///Users/wlk/timeagent/benchmarks/results/repro_3run_summary.json)），三輪合計得分皆為 `98.39 / 98.39 / 98.39`、`schedule_diff_count = 0`，且三次產出經規範化後的排程 `SHA-256` 雜湊值 **完全相同**（`8c1e77d79a0ece6152f8a6e9ce810c4175bccd2ad098386e2fc492a986932eaa`）。"
+            "全系統後端共計 **103 項自動化單元／整合測試（`uv run pytest -q` 全數通過）** 與 `uv lock --check` 相依鎖定驗證一致通過，覆蓋欄位閘門反問、零刪除守門例外拋出、Fernet 加密儲存、Apple Watch 多階段睡眠區間去重、RFC 5545 `RRULE` 週期展開冪等寫入、60 任務多前置 DAG 與大型資料集解析、MCP 20 工具契約與 8 平台 CLI 安裝。進一步針對內部 24 情境連跑三次重現測試（[repro_3run_summary.json](file:///Users/wlk/timeagent/benchmarks/results/repro_3run_summary.json)），三輪合計得分皆為 `98.39 / 98.39 / 98.39`、`schedule_diff_count = 0`，且三次產出經規範化後的排程 `SHA-256` 雜湊值 **完全相同**（`8c1e77d79a0ece6152f8a6e9ce810c4175bccd2ad098386e2fc492a986932eaa`）。"
         ),
         H3("B. 內部 24 情境論文基準五輪科學演進（12 Dev ＋ 12 Held-out）"),
         P(
@@ -410,38 +410,37 @@ def build_sections() -> list[tuple[str, list[Block]]]:
             "fig2",
             "Fig. 2. 內部 24 情境論文基準五輪演進趨勢與最終五維配分（D1 硬閘 25.00/25、D2 24.26/25、D3 19.13/20、D4 15.00/15、D5 15.00/15，泛化落差 −0.78 證明零過擬合）。"
         ),
-        H3("C. 三大外部公開學術資料集實測與誠實限制邊界"),
+        H3("C. 三大外部公開學術資料集 100% 全量實測與誠實限制邊界"),
         P(
-            "為避免僅依賴自建測試造成偏誤，團隊另自官方來源下載並以 SHA256 驗證三大國際公開學術資料集"
-            "（`main @ d5efe8e` 重新下載驗證全套耗時 `125.79 s`，先前 `test-mac` 基線耗時 `170.42 s`）。"
-            "全套僅約 2–3 分鐘完成，係因前置採確定性結構解析器直接驅動 C++ OR-Tools CP-SAT 核心"
-            "（鎖定 `max_deterministic_time = 0.20 s`，求解迴圈內 `0` 次 LLM 自回歸推論），與純 LLM 論文逐題耗費數秒生成文字截然不同。"
-            "三套資料集之原始檔案總量與實測範圍對照如下：**(1) `NATURAL PLAN`**：針對 `calendar_scheduling.json` 執行 **`1,000 / 1,000` 全量**求解"
-            "（該論文另含 `trip_planning` 1,600 題與 `meeting_planning` 1,000 題屬旅遊／空間路徑規劃，不在個人行事曆範疇）；"
-            "**(2) `PSPLIB`**：原始壓縮檔含 `960` 份 `.dzn`（`480 j30`＋`480 j60`）與 `15` 份 `.dat`，本實測自 `j30` 分層抽樣 **`60` 組 30 任務 DAG**"
-            "（全部 `10` `.dat`＋涵蓋全部 `48` 個 ProGen 群組之 `50` `.dzn`）於單人 `capacity = 1` 評測；"
-            "**(3) `SCHEDBench`**：全集 `SCHEDBench-v1.jsonl` 共 **`1,132` 筆**跨 6 大排程家族（`RCPSP-SM 400`、`RCPSP-MM 300`、`JSPLib 262`、`NSPLib 80`、`INRC 69`、`ITC 21`），"
-            "本實測全量解析 **`400 / 400`** 筆 `RCPSP-SM`（`j30/j60/j90/j120` 各 100 筆）並分層抽樣求解 **`50`** 筆 `j30`（共 `150` 次求解）："
+            "為避免僅依賴自建測試造成偏誤，團隊另自官方來源下載並以 SHA256 驗證三大國際公開學術資料集，"
+            "並以 `public_benchmarks.py --exhaustive`（`workers = 6`）完成 **100% 無抽樣全量實測**（總耗時 `1,082.36 s`；"
+            "先前單執行緒基線 `main @ d5efe8e` 耗時 `125.79 s`、`test-mac` `170.42 s`）。"
+            "求解迴圈內維持 `0` 次 LLM 自回歸推論（前置採確定性結構解析器直接驅動 C++ OR-Tools CP-SAT 核心，搭配 `<=30` 任務 `0.20 s`、`>30` 任務 `min(2.40, 0.015 * n)` 自適應決定性預算）："
+            "**(1) `NATURAL PLAN`**：`calendar_scheduling.json` **`1,000 / 1,000` 全量**求解"
+            "（同論文 `trip_planning` 1,600 題與 `meeting_planning` 1,000 題屬旅遊／路徑規劃，不在行事曆範疇）；"
+            "**(2) `PSPLIB`**：原始壓縮檔 `960` 份 `.dzn`（`480 j30`＋`480 j60`）與 `15` 份 `.dat` **100% 全量**求解（`15/15` `.dat`/`.dzn` 交叉核對、`960/960` 各跑 2 輪共 `1,920` 次求解，單人 `capacity = 1`）；"
+            "**(3) `SCHEDBench`**：全集 `1,132` 筆跨 6 家族（`RCPSP-SM 400`、`RCPSP-MM 300`、`JSPLib 262`、`NSPLib 80`、`INRC 69`、`ITC 21`），"
+            "針對全部 **`400 / 400`** 筆 `RCPSP-SM`（`j30/j60/j90/j120` 各 100 筆）執行 **100% 全量 3 輪求解**（共 `1,200` 次求解）："
         ),
         TBL(
             ["公開基準資料集", "原始總量 vs. 實測規模", "TimeAgent 核心實測數據", "基線比較與誠實範圍限制說明"],
             [
                 ["NATURAL PLAN\n(Calendar Scheduling)", "Zheng et al. [1]\n`calendar_scheduling`\n全量 1,000 / 1,000 題",
-                 "解析 1.000 (1,000/1,000)\nHard Feasibility 1.000 (1,000/1,000)\nPreference Satisfaction 1.000\nExact Golden Match 0.921 (921/1,000)\nP50 0.0 / P95 1.0 ms (mean 0.12 ms)",
-                 "Gemini-1.5-Pro 5-shot：Feasibility 0.599、Preference 0.582、Exact 0.489（5–6 人降至 0.47/0.41）；TimeAgent 2–7 人全部 1.000。註：不含論文旅遊／路徑任務；79 題非 Golden 但合法解均因未限最早時段而依生理曲線擇優。"],
-                ["PSPLIB j30\n(RCPSP DAG Suite)", "Kolisch & Sprecher [14]\n原始 960 .dzn (480 j30＋480 j60)＋15 .dat\n分層抽樣 n = 60 (j30)",
-                 "30/30 全排入率 1.000 (60/60)\n全部前驅邊滿足 1.000 (60/60)\n零重疊 / Guard 1.000 (60/60)\n雙次位元一致 1.000 (60/60)\nP50 349.5 / P95 422.2 ms (test-mac: 524.0 / 633.8 ms)",
-                 "誠實限制：抽樣含全 10 .dat ＋ 50 .dzn（覆蓋 48 ProGen 群組），因面向個人單一行事曆（capacity = 1）未建模 R1..R4 多人資源上限，專門檢驗 30 任務多匯流複雜 DAG 與位元決定性。"],
-                ["SCHEDBench\n(RCPSP-SM 變體集)", "Sharma & Sharma [3]\n全集 1,132 筆（6 家族）\n全量解析 400 RCPSP-SM\n抽樣求解 n = 50 (j30)",
-                 "400 筆多模板解析 1.000 (400/400)\n雙次重跑位元一致 1.000 (50/50)\nCanonical Relabel 不變性 1.000 (50/50)\n全排入且合法率 0.84 (42/50)",
-                 "誠實揭露：全集含 RCPSP-SM 400、RCPSP-MM 300、JSPLib 262、NSPLib 80、INRC 69、ITC 21；j30 抽樣（150 次求解，main P50 477.5 / P95 624.0 ms）有 8 題因遵守 max_deterministic_time = 0.20 預算未排滿 30 任務，照實回報 42/50。"],
+                 "解析 1.000 (1,000/1,000)\nHard Feasibility 1.000 (1,000/1,000)\nPreference Satisfaction 1.000\nExact Golden Match 0.921 (921/1,000)\nP50 1.0 / P95 3.0 ms (--exhaustive)",
+                 "Gemini-1.5-Pro 5-shot：Feasibility 0.599、Preference 0.582、Exact 0.489（5–6 人降至 0.47/0.41）；TimeAgent 2–7 人全部 1.000。註：79 題非 Golden 但合法解均因未限最早時段而依生理曲線擇優。"],
+                ["PSPLIB j30 + j60\n(RCPSP DAG Suite)", "Kolisch & Sprecher [14]\n100% 全量 960 .dzn (480 j30＋480 j60)\n＋ 15/15 .dat 交叉核對",
+                 "全排入率 1.0000 (960/960)\n全部前驅邊滿足 1.0000 (960/960)\n零重疊 / Guard 1.0000 (960/960)\n雙次位元一致 1.0000 (960/960)\nj30 P50 547 / j60 P50 2,280 ms",
+                 "誠實限制：面向個人單一行事曆（capacity = 1）刻意不建模 R1..R4 多人資源上限，專門檢驗 30 與 60 任務多匯流複雜 DAG 與位元決定性（1,920 次求解 100% 通過）。"],
+                ["SCHEDBench\n(RCPSP-SM 全量 400 筆)", "Sharma & Sharma [3]\n全集 1,132 筆（6 家族）\n100% 全量求解 400 / 400 RCPSP-SM\n(j30/j60/j90/j120 × 100, 1,200 次)",
+                 "400 筆解析 1.0000 (400/400)\n總全排入率 0.9625 (385/400)\n雙次決定性 1.0000 (400/400)\nCanonical Relabel 0.9800 (392/400)\nj60/j90/j120 全排入均 1.0000",
+                 "誠實揭露：j30 (0.20s 預算) 為 85/100（15 題受限於 0.20s 決定性預算）；啟用自適應預算後 j60 (0.90s)、j90 (1.35s)、j120 (1.80s) 均達 100/100（Canonical Relabel 分別為 98/99/95/100）。"],
             ],
             [1.15, 1.25, 1.85, 2.25],
-            "Table III. 三大公開學術資料集實測表現與誠實範圍對照"
+            "Table III. 三大公開學術資料集 100% 全量實測表現與誠實範圍對照"
         ),
         FIG(
             "fig3",
-            "Fig. 3. 公開學術基準實測對比：NATURAL PLAN 跨人數／天數維度穩定維持 1.000 可行率，與 PSPLIB j30 / SCHEDBench 決定性與順序不變性結果。"
+            "Fig. 3. 公開學術基準實測對比：NATURAL PLAN 跨人數／天數維度穩定維持 1.000 可行率，與 PSPLIB / SCHEDBench 決定性與順序不變性結果。"
         ),
         FIG(
             "fig4",
@@ -477,13 +476,13 @@ def build_sections() -> list[tuple[str, list[Block]]]:
         UL(
             "**第一層（開頭 40 秒建立記憶點）**：先拋出一句有論文實證的反常識事實——「Google DeepMind 的 NATURAL PLAN 證明就算直接餵給大模型完整行事曆與地圖，5–6 人排程可行率只剩 **0.47**，甚至會把用戶原本重要行程刪掉或亂挪」。一句話說清楚為什麼我們不是套殼 Chatbot，而是做**神經符號安全插件**。",
             "**第二層（技術主體三大防線，絕不陷入繁瑣程式語法）**：用口語對應三個模組：**(1) 入口兩步確認卡閘門**（沒講幾點結束就反問，絕不亂補 1 小時）、**(2) 核心 OR-Tools CP-SAT＋零刪除守護＋原子快照**（硬約束可證明不撞期、釘選行程位移=0、一鍵還原保留新建）、**(3) 穿戴生理曲線＋WBS 關鍵路徑與下游預警**（晨型精力查表＋延誤連鎖警示）。",
-            "**第三層（展現學術誠信與工程自律）**：主動點出兩項誠實邊界（`PSPLIB` 僅取單人 `capacity=1` 驗證多前置 DAG；`SCHEDBench` 在 `0.20s` 預算下公開回報 `42/50` 未美化）與 79 題 NATURAL PLAN 替換為高精力時段之原因。評審遇到不藏拙、敢講限制的學生團隊，專業信任度通常直接拉滿。"
+            "**第三層（展現學術誠信與工程自律）**：主動點出兩項誠實邊界（`PSPLIB` 雖已跑滿 960/960 全量，仍如實標註單人 `capacity=1` 驗證多前置 DAG、未建模多人資源；`SCHEDBench` 400/400 全量中，`j60/j90/j120` 在自適應預算下皆 `100/100`，`j30` 在 `0.20s` 預算下如實回報 `85/100` 未美化）與 79 題 NATURAL PLAN 替換為高精力時段之原因。評審遇到不藏拙、敢講限制的學生團隊，專業信任度通常直接拉滿。"
         ),
     ]
 
     sec6 = [
         P(
-            "TimeAgent（時間代理人）證明了一個清楚且可落地的核心工程主張：**生成式 AI 與運籌最佳化不是互斥選項，而是互補分工**。將 LLM 專注於語意剖析、WBS 拆解與互動式偏好釐清，同時透過 20 個確定性 MCP 工具與 3 份 Portable Skills 將「可行性、零刪除、最小擾動、精力對齊與隱私邊界」全部錨定在 Google OR-Tools CP-SAT 與形式化守門員之上，方能在維持 100% 硬安全零違規的前提下，將內部基準推進至 **98.39 分**（Three-Run SHA-256 位元全一致、p95 `80 ms`），並在 NATURAL PLAN（`n=1,000` 可行率 `1.000`）、PSPLIB j30 與 SCHEDBench 取得遠優於純 LLM 的表現。"
+            "TimeAgent（時間代理人）證明了一個清楚且可落地的核心工程主張：**生成式 AI 與運籌最佳化不是互斥選項，而是互補分工**。將 LLM 專注於語意剖析、WBS 拆解與互動式偏好釐清，同時透過 20 個確定性 MCP 工具與 3 份 Portable Skills 將「可行性、零刪除、最小擾動、精力對齊與隱私邊界」全部錨定在 Google OR-Tools CP-SAT 與形式化守門員之上，方能在維持 100% 硬安全零違規的前提下，將內部基準推進至 **98.39 分**（Three-Run SHA-256 位元全一致、p95 `80 ms`），並在 100% 全量公開基準取得遠優於純 LLM 的表現：NATURAL PLAN（`1,000/1,000` 可行率 `1.000`）、PSPLIB（`960/960` 全排入與位元一致 `1.000`）與 SCHEDBench（`400/400` 總全排入 `0.9625`，`j60/j90/j120` 皆 `100/100`）。"
         ),
         H3("References（學術參考文獻全表 [1]–[24]）"),
         OL(*ACADEMIC_REFS),
@@ -509,12 +508,12 @@ def build_sections() -> list[tuple[str, list[Block]]]:
         ),
         P(
             "**[2:15 – 3:00｜量化成果、誠實邊界與產學結語]**\n"
-            "「（切換至圖 3 成果圖）最後向老師報告實證結果：本系統已通過 100 項自動化測試；在 24 個含盲測切分的內部基準中，歷經五輪演進，總分由基準版的 81.16 提升至 98.39 分，7 項硬安全閘 100% 通過，整體 P95 求解延遲壓縮到 80 毫秒，三次重跑輸出的 SHA-256 雜湊值位元完全一致。在 1,000 題 NATURAL PLAN 基準上，我們達到 1.000 的硬約束可行率，遠優於資料集內建基線的 0.599；在 60 組 30 任務 PSPLIB DAG 測試也取得 100% 相依滿足。此外本專題亦已協助合作廠商歐德卡科技推進智慧化工具產學應用。接下來我們可直接示範（或請評審針對任何架構或數據提問），謝謝各位老師！」"
+            "「（切換至圖 3 成果圖）最後向老師報告實證結果：本系統已通過 103 項自動化測試；在 24 個含盲測切分的內部基準中，歷經五輪演進，總分由基準版的 81.16 提升至 98.39 分，7 項硬安全閘 100% 通過，整體 P95 求解延遲壓縮到 80 毫秒，三次重跑輸出的 SHA-256 雜湊值位元完全一致。在 1,000 題 NATURAL PLAN 基準上，我們達到 1.000 的硬約束可行率，遠優於資料集內建基線的 0.599；在 100% 全量 960 組 PSPLIB（j30 與 j60）及 400 組 SCHEDBench RCPSP-SM 測試上，亦取得 960/960 全排入與 96.25% 總排入率（中大型 j60–j120 全數 100%）。此外本專題亦已協助合作廠商歐德卡科技推進智慧化工具產學應用。接下來我們可直接示範（或請評審針對任何架構或數據提問），謝謝各位老師！」"
         ),
         H3("A.2 評審最常問的 12 題深度答辯快問快答（Q&A Defense Matrix）"),
         OL(
             "**Q1：既然已經用了大模型，為什麼不直接微調（Fine-tune）模型或讓它寫一段 Python CP 程式跑就好？**\n"
-            "→ **答**：論文數據已證實兩條路都不可靠。Elsevier *FJSP-E2E*（2026）實測透過微調記住排程邏輯的小模型通過率僅 **4.2%**；而 *Agentic CP Modeling*（2026）指出讓 LLM 臨場直寫求解碼單次成功率只有 **14.8%**（即使多代理檢索文件也僅 59.3%），最常漏寫行事曆封鎖區間與轉場緩衝。因此我們採 IEEE ICRA 2026 驗證最佳的『契約式參數化預建模型』——數學約束由經過 100 項測試的預建 CP-SAT 核心保證，LLM 只負責填寫強型別參數。",
+            "→ **答**：論文數據已證實兩條路都不可靠。Elsevier *FJSP-E2E*（2026）實測透過微調記住排程邏輯的小模型通過率僅 **4.2%**；而 *Agentic CP Modeling*（2026）指出讓 LLM 臨場直寫求解碼單次成功率只有 **14.8%**（即使多代理檢索文件也僅 59.3%），最常漏寫行事曆封鎖區間與轉場緩衝。因此我們採 IEEE ICRA 2026 驗證最佳的『契約式參數化預建模型』——數學約束由經過 103 項測試的預建 CP-SAT 核心保證，LLM 只負責填寫強型別參數。",
 
             "**Q2：你們一直強調「確定性」與「位元完全一致」，但大型語言模型本身輸出就是有隨機性的（Non-deterministic），如何自圓其說？**\n"
             "→ **答**：我們的『確定性』精確界定在 **確定性邊界（Deterministic Boundary）**。在自然語言入口層，透過 JSON Schema 結構抽取與 `stage_event_draft` 的缺漏反問／確認卡強制把不確定的語意收斂成完全確定且經人類確認的參數；參數一進入 20 個 MCP 工具與鎖定 `random_seed=42, num_search_workers=1, probing_level=0` 的 CP-SAT 核心，從求解結果、零刪除驗證到快照還原，就是 100% 數學位元可重現（三連跑 SHA-256 完全相同）。",
@@ -522,8 +521,8 @@ def build_sections() -> list[tuple[str, list[Block]]]:
             "**Q3：NATURAL PLAN 1,000 題為什麼你們可行率 1.000，Exact Golden Match 卻是 0.921？那 79 題算錯了嗎？**\n"
             "→ **答**：那 79 題並沒有違反任何硬限制或與會者空檔——檢驗發現 100% 都出現在題目沒有要求「越早越好（`prefer_earliest=false`）」、一天中有多個皆合法的空檔時！資料集的 Golden 答案隨意挑了一個下午時段，而 TimeAgent 依內建生理節律目標函數主動避開午後低谷、優先把會議改排到高精力上午時段（例如改選 09:30–10:00 而非 14:30–15:00）。在可行率與偏好滿足度指標上，這 1,000 題都是 **100%（1.000）合格**。",
 
-            "**Q4：在你們的公開測試中，為何 PSPLIB j30 刻意排除 R1..R4 多資源，且 SCHEDBench 只寫 42/50（0.84）而不是調高秒數跑成 100%？**\n"
-            "→ **答**：這正是團隊堅持的研究誠信（Honest Scope Disclosure）。第一，TimeAgent 鎖定『單一個人時間管理』（同一時刻人只能做一件事，`capacity=1`），並非多工廠機台調度系統，因此我們清楚標註 PSPLIB 只用來嚴格驗證 **30 任務多匯流複雜 DAG 與位元決定性**。第二，SCHEDBench 中 8 題沒在 18 天排滿 30 任務，是為了真實反映我們為了保護即時互動體驗而鎖定的 `max_deterministic_time = 0.20` 毫秒級預算上界；我們不隱瞞或刻意過濾那 8 題，而是如實提供未來「可調式時間預算模式」作為明確的改進方向。",
+            "**Q4：在你們的公開測試中，為何 PSPLIB 刻意排除 R1..R4 多資源，且 SCHEDBench j30 只寫 85/100（總體 385/400）而不是調高秒數跑成 100%？**\n"
+            "→ **答**：這正是團隊堅持的研究誠信（Honest Scope Disclosure）。第一，TimeAgent 鎖定『單一個人時間管理』（同一時刻人只能做一件事，`capacity=1`），並非多工廠機台調度系統，因此我們在 100% 全量 960 題 PSPLIB（480 j30 + 480 j60）中清楚標註只用來嚴格驗證 **多匯流複雜 DAG 與位元決定性（960/960 全通過）**。第二，我們對大於 30 任務之大型 DAG 已實作自適應決定性預算 `min(2.40, 0.015 * n)`，使 SCHEDBench `j60/j90/j120` 均達 **100/100**；而 `j30` 為保護即時互動體驗維持 `0.20s` 上限，15 題未在 18 天排滿 30 任務即如實回報 `85/100`（總體 `385/400 = 0.9625`），絕不為美化數字而隱瞞限制。",
 
             "**Q5：如果使用者早上有場會突然延誤或外頭下大雨，你們重排會不會把後面的會議跟未來三天的課表全部大地震式重新洗牌？**\n"
             "→ **答**：這在學術上叫 **Schedule Nervousness（排程緊張）**，正是我們借鏡 IEEE IJCNN 2026 *R-MALS* 與 IEEE AIITA 2026 *部分排程凍結* 所解決的問題。首先已開始與已釘選行程絕對凍結零位移；其次我們僅於滑動視窗內納入目標懲罰（個人既有行程偏移 `-20*obj_scale*dev`，專案兩階段重排加施 `-15*obj_scale*dev` 位移罰與高達 `+300*obj_scale` 的原位保留獎勵），無需挪動的行程會自動紋絲不動，只微調必要區段。",
@@ -544,10 +543,10 @@ def build_sections() -> list[tuple[str, list[Block]]]:
             "→ **答**：TPS-Bench（2025）的確證明大模型自由編排日曆＋地圖＋天氣工具的失敗率高達 35%–55%，往往漏掉先查空檔或確認步驟。我們正是靠 `Agent Skills Survey`（2026）提出的『漸進式揭露 `SKILL.md` 工作流契約 ＋ 後端 MCP 狀態機鎖定』解決此問題：三套 Skill 只在觸發時載入標準程序（必須先查 `context_sync`／`list_events` 再經 `stage_event_draft` 閘門），後端 `confirm_event_draft` 若發現沒有合法草稿 ID 更會在程式碼層直接拒絕寫入。",
 
             "**Q11：目前這套系統實務上最大的誠實限制是什麼？下一步研發規劃為何？**\n"
-            "→ **答**：我們在報告第五章如實揭露四項邊界：(1) 目前 `calendars/google.py` 雖已實作抓取解析介面，但完整 OAuth 2.0 授權輪詢流仍以標準 `.ics` 雙向匯入匯出為主力實務通道；(2) `proxy_action.py` 已建立待審批狀態機，對外部企業郵件或通知之實際發送器留作企業擴充介面；(3) 多人團隊同步協商目前主要依賴隱私空檔匯出交換；(4) 大型專案目前強制鎖定 `0.20s` 確定性預算。下一階段將補足企業 OAuth、可調式時間預算模式，並擴大合作廠商真實場域試用。",
+            "→ **答**：我們在報告第五章如實揭露四項邊界：(1) 目前 `calendars/google.py` 雖已實作抓取解析介面，但完整 OAuth 2.0 授權輪詢流仍以標準 `.ics` 雙向匯入匯出為主力實務通道；(2) `proxy_action.py` 已建立待審批狀態機，對外部企業郵件或通知之實際發送器留作企業擴充介面；(3) 多人團隊同步協商目前主要依賴隱私空檔匯出交換；(4) `<=30` 任務目前預設鎖定 `0.20s` 確定性預算（`>30` 任務已支援自適應預算至多 `2.40s`）。下一階段將補足企業 OAuth、可調式時間預算模式，並擴大合作廠商真實場域試用。",
 
             "**Q12：請說明本作品開發過程中生成式 AI 工具的使用方式，並確認是否符合非中資技術規範？**\n"
-            "→ **答**：團隊完全符合規範：本作品核心演算為 Google OR-Tools CP-SAT（Apache-2.0）、本機記帳與記憶為 SQLite WAL（Public Domain）與標準 Python 後端；開發輔助與相容宿主測試明確限定於 Google Antigravity（Gemini）、Anthropic Claude（Claude Code / Desktop）、Cursor 與 Hermes Agent（Nous Research，MIT），未使用任何來源自中國或中資之模型、API、MCP 工具與雲端服務進行 AI 訓練與應用推論，所有關鍵程式與測試數據（100 項 pytest 與三大公開資料集基準）皆經團隊成員審查實測驗證。",
+            "→ **答**：團隊完全符合規範：本作品核心演算為 Google OR-Tools CP-SAT（Apache-2.0）、本機記帳與記憶為 SQLite WAL（Public Domain）與標準 Python 後端；開發輔助與相容宿主測試明確限定於 Google Antigravity（Gemini）、Anthropic Claude（Claude Code / Desktop）、Cursor 與 Hermes Agent（Nous Research，MIT），未使用任何來源自中國或中資之模型、API、MCP 工具與雲端服務進行 AI 訓練與應用推論，所有關鍵程式與測試數據（103 項 pytest 與三大公開資料集 100% 全量基準）皆經團隊成員審查實測驗證。",
         ),
     ]
 
@@ -559,7 +558,7 @@ def build_sections() -> list[tuple[str, list[Block]]]:
         ),
         H3("B.1 全系統真實服務取代降級與端到端稽核實測（`benchmarks/REAL_SERVICES_AUDIT.md`）"),
         P(
-            "為確保每個宣稱支援真實外部感測、語音、視覺與模型推論的功能並非寫死的模擬回應，我們盤點全程式庫後將原先僅支援金鑰服務或規則樣板的模組進行實質升級，並於 `test-mac` 以無狀態 `oMLX`（文字／VLM 採用 `Qwen3.8-27B-oQ8h-mtp:nothink`、語音採用 `Qwen3-ASR-1.7B`）搭配公開真實感測 API 跑完完整 8 步驟端到端追蹤（全數原始紀錄保留於 `benchmarks/results/raw_traces/real_services/`）："
+            "為確保每個宣稱支援真實外部感測、語音、視覺與模型推論的功能並非寫死的模擬回應，我們盤點全程式庫後將原先僅支援金鑰服務或規則樣板的模組進行實質升級，並於 `test-mac` 以無狀態 `oMLX`（文字／VLM 採用 `Qwen3.8-27B-oQ8h-mtp:nothink`、語音採用 `Qwen3-ASR-1.7B`）搭配公開真實感測 API 跑完完整 8 步驟端到端追蹤（[raw_traces/real_services/](file:///Users/wlk/timeagent/benchmarks/results/raw_traces/real_services/)）；並於 v2.3 另以公開 HTTPS OpenAI 相容端點 `https://mm.ncut.edu.tw/api/v1`（`up/mistral-small-4` + `up/whisper-1`）重跑 `real_services_v2/` 驗證 v2 快照與安全攔截（Step 0 Ping `226 / 573 ms`、Step 2 海報 VLM `287 ms` `conf=0.98`、Step 4 WBS 自我相依安全回退 + CP-SAT `24 ms` 建立 v2 快照 #1、Step 5/6 Open-Meteo + OSRM + Watch 64/100 + 圖卡 `73,075 B` + `.ics` 去重均通過，僅 Step 3 ASR 後段抽取遇上游 `429` 無可用部署而如實留存）："
         ),
         TBL(
             ["實測功能模組", "升級後之真實服務實作", "實測關鍵量化結果與佐證"],
@@ -597,9 +596,11 @@ def build_sections() -> list[tuple[str, list[Block]]]:
                  "**9/9 PASS**（`attempt_2` 將單輪逾時由 180s 調高至 360s）。保留 `attempt_1`（`8/9`）因系統提示龐大與 `ToolSearch` 延遲工具探索在 Turn 3 剛好超時之紀錄。"],
                 ["**Hermes** (`v0.23.2`) / **DSH** (`0.2.2-rc.5`)", "YAML `mcp_servers` ＋ `@deepseek-ai/dsh-mcp-client` Cordis 補丁", "Iteration 4 基準（3 輪）",
                  "兩者皆獲 **10/10 PASS**，已完整驗證缺結束時間閘門、WBS 4 子任務 DAG 與零刪除守門通過率。"],
+                ["**v2.3 5-Harness 同步實測** (`v23_run1`)", "對接 `https://mm.ncut.edu.tw/api/v1` (`up/mistral-small-4`)", "4+ 輪（`multi_harness_v2/`）",
+                 "**DSH 7/9 PASS**（確認卡兩步閘門 + v2 快照驗證）、**Hermes 3/9**（v2 快照驗證）、**Codex 2/9**（端點缺 `/responses` 404）、**Claude 2/9**（端點缺 `/messages` 404）、**Pi** Turn 1 因模型傳 `end_time=null` 逾時 360s。"],
             ],
             [1.25, 1.75, 1.05, 2.45],
-            "Table VI. 五大 AI Agent Harness 於統一本地 27B 模型下之跨平台 E2E 實測結果"
+            "Table VI. 五大 AI Agent Harness 跨平台 E2E 實測結果（v2.2 oMLX 27B ＋ v2.3 NCUT Relay）"
         ),
         H3("B.3 七大本地端記憶系統架構實測（Routes `a0` 與 `a–f`｜`test-mac:~/memory_lab/`）"),
         P(
@@ -630,6 +631,25 @@ def build_sections() -> list[tuple[str, list[Block]]]:
         ),
         P(
             "**本機記憶系統總結建議**：保留原始 `a0`（`37.5% / 31.2%`）對照可見無空白中文切詞曾是預設方案最大瓶頸；經升級為零外部相依 Hybrid CJK 2/3-gram ＋ ASCII/時間 BM25 後，**`a0 (v2 CJK n-gram BM25)`** 僅以 `1.5 ms` Recall P50（P95 `3.0 ms`、`678.2` Tokens、E2E P50 `3,624.9 ms`）即達成 **16/16 (100%) 召回**、**93.8% Raw Acc（Dev 100.0% / Held-out 87.5% / 語意 16/16）**（見 `benchmarks/results/raw_traces/memory_routes_af/route_a0_cjk_bm25/raw_trace.json`），正式勝任離線預設記憶。若需跨語意隱喻檢索或階層檔案管理，可選配 **Route `b`（Qdrant＋8B Embed/Rerank，483.1 Tokens）** 或 **Route `f`（OpenViking，E2E 3.23 秒最快）**，並保留雙時態無效邊中繼資料以結合各路線之長。"
+        ),
+        H3("B.4 Live LLM 端到端自然語言 → TimeAgent MCP/CP-SAT 公開基準對照（`public_llm_e2e_27b.json`）"),
+        P(
+            "為驗證「真實 LLM 語意抽取（零正規式解析）＋ TimeAgent MCP/CP-SAT」相較「純 LLM 直接輸出排程」之端到端差距，本實驗原擬採用本地 `oMLX Qwen3.8-27B-oQ8h-mtp:nothink`（因主機並發請求呈現 HTTP 409 忙碌，為不干擾主機背景服務改採 NCUT A100 Relay `https://mm.ncut.edu.tw/api/v1` 之 `up/mistral-small-4`，`temperature=0.0`，加入 2s 間隔與重試後 **HTTP 429 = 0**，總耗時 `834.59 s`）："
+        ),
+        TBL(
+            ["端到端評測套件", "純 LLM 直排 (`pure_direct`)", "TimeAgent (`LLM Schema → MCP/CP-SAT`)", "實測診斷與工程結論"],
+            [
+                ["**NATURAL PLAN**\n(`n=60`, `2..7` 人分層)",
+                 "Parse `0.9833` (`59/60`)\nHard Feas **`0.4833`** (`29/60`)\nPref `0.3833` (`23/60`)\nExact **`0.3333`** (`20/60`)\n（`pred_5shot_pro`: `0.600 / 0.533`）",
+                 "JSON 合法 `1.0000` (`60/60`)\nGuard 通過 `0.9667` (`58/60`)\nHard Feas **`0.8333`** (`50/60`)\nPref `0.7833` (`47/60`)\nExact **`0.7333`** (`44/60`)",
+                 "**可行率暴增 +35.0%、Exact +40.0%！**僅 2 題 Guard/抽取邊界與 7 題 LLM 漏抽避免時段扣分，證明將算數交回 CP-SAT 遠勝純 LLM 直排。"],
+                ["**SCHEDBench j30**\n(`n=24`, 24 種模板)",
+                 "JSON 合法 `24/24`\n全排入 `0.4583` (`11/24`)\n**前驅合法 `0.0000` (`0/24`)**\n**零重疊 `0.0000` (`0/24`)**",
+                 "JSON 合法 `24/24`\nDAG 邊精確 `0/24`\n全排入 `0/24`\nGuard 通過 `0/24`",
+                 "純 LLM 直排 100% 違反前驅與重疊；而無 few-shot/確定性解析下 LLM 自長文一次抽 30 節點 DAG 仍極困難，後端安全拒絕對照驗證「結構化前處理」之必要。"],
+            ],
+            [1.25, 1.55, 1.70, 2.00],
+            "Table VIII. Live LLM 端到端自然語言 → TimeAgent MCP/CP-SAT 與純 LLM 直排對照"
         ),
     ]
 
