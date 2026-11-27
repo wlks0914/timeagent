@@ -411,20 +411,32 @@ def build_sections() -> list[tuple[str, list[Block]]]:
             "Fig. 2. 內部 24 情境論文基準五輪演進趨勢與最終五維配分（D1 硬閘 25.00/25、D2 24.26/25、D3 19.13/20、D4 15.00/15、D5 15.00/15，泛化落差 −0.78 證明零過擬合）。"
         ),
         H3("C. 三大外部公開學術資料集實測與誠實限制邊界"),
+        P(
+            "為避免僅依賴自建測試造成偏誤，團隊另自官方來源下載並以 SHA256 驗證三大國際公開學術資料集"
+            "（`main @ d5efe8e` 重新下載驗證全套耗時 `125.79 s`，先前 `test-mac` 基線耗時 `170.42 s`）。"
+            "全套僅約 2–3 分鐘完成，係因前置採確定性結構解析器直接驅動 C++ OR-Tools CP-SAT 核心"
+            "（鎖定 `max_deterministic_time = 0.20 s`，求解迴圈內 `0` 次 LLM 自回歸推論），與純 LLM 論文逐題耗費數秒生成文字截然不同。"
+            "三套資料集之原始檔案總量與實測範圍對照如下：**(1) `NATURAL PLAN`**：針對 `calendar_scheduling.json` 執行 **`1,000 / 1,000` 全量**求解"
+            "（該論文另含 `trip_planning` 1,600 題與 `meeting_planning` 1,000 題屬旅遊／空間路徑規劃，不在個人行事曆範疇）；"
+            "**(2) `PSPLIB`**：原始壓縮檔含 `960` 份 `.dzn`（`480 j30`＋`480 j60`）與 `15` 份 `.dat`，本實測自 `j30` 分層抽樣 **`60` 組 30 任務 DAG**"
+            "（全部 `10` `.dat`＋涵蓋全部 `48` 個 ProGen 群組之 `50` `.dzn`）於單人 `capacity = 1` 評測；"
+            "**(3) `SCHEDBench`**：全集 `SCHEDBench-v1.jsonl` 共 **`1,132` 筆**跨 6 大排程家族（`RCPSP-SM 400`、`RCPSP-MM 300`、`JSPLib 262`、`NSPLib 80`、`INRC 69`、`ITC 21`），"
+            "本實測全量解析 **`400 / 400`** 筆 `RCPSP-SM`（`j30/j60/j90/j120` 各 100 筆）並分層抽樣求解 **`50`** 筆 `j30`（共 `150` 次求解）："
+        ),
         TBL(
-            ["公開基準資料集", "對應論文與樣本規模", "TimeAgent 核心實測數據", "基線比較與誠實範圍限制說明"],
+            ["公開基準資料集", "原始總量 vs. 實測規模", "TimeAgent 核心實測數據", "基線比較與誠實範圍限制說明"],
             [
-                ["NATURAL PLAN\n(Calendar Scheduling)", "Zheng et al. [1]\n全量 n = 1,000",
-                 "解析 1.000 (1,000/1,000)\nHard Feasibility 1.000 (1,000/1,000)\nPreference Satisfaction 1.000\nExact Golden Match 0.921 (921/1,000)\nP50 0.0 ms / P95 1.0 ms / Max 3.0 ms",
-                 "Gemini-1.5-Pro 5-shot：Feasibility 0.599、Preference 0.582、Exact 0.489（5–6 人降至 0.47/0.41）；TimeAgent 2–7 人全部 1.000。註：前端採確定性結構解析器；79 題非 Golden 但合法解均是因未指定最早時段時改依生理曲線擇優。"],
-                ["PSPLIB j30\n(RCPSP DAG Suite)", "Kolisch & Sprecher\nAutomated PR [14]\nn = 60（各 30 任務）",
-                 "30/30 全排入率 1.000 (60/60)\n全部前驅邊滿足 1.000 (60/60)\n零重疊 / Guard 1.000 (60/60)\n雙次位元一致 1.000 (60/60)\nP50 524.0 ms / P95 633.8 ms",
-                 "誠實限制：TimeAgent 面向個人單一行事曆（capacity = 1），本試驗未建立 PSPLIB 多資源容量上限 R1..R4，專門嚴格檢驗 30 任務多匯流複雜 DAG 滿足率與位元決定性。"],
-                ["SCHEDBench\n(RCPSP-SM 變體集)", "Sharma & Sharma [3]\n解析 n = 400\n求解抽樣 n = 50 (j30)",
-                 "400 筆多模板句型解析 1.000 (400/400)\n雙次重跑位元一致 1.000 (50/50)\n重命名＋亂序重編碼不變性 1.000 (50/50)\n全排入且合法率 0.84 (42/50)",
-                 "誠實揭露：8 題未能在 18 天搜尋空間內排滿 30 任務，主因為遵守 max_deterministic_time = 0.20 毫秒級運算預算限制（P50 697 ms / P95 730.4 ms）；未經人工篩除照實回報 42/50。"],
+                ["NATURAL PLAN\n(Calendar Scheduling)", "Zheng et al. [1]\n`calendar_scheduling`\n全量 1,000 / 1,000 題",
+                 "解析 1.000 (1,000/1,000)\nHard Feasibility 1.000 (1,000/1,000)\nPreference Satisfaction 1.000\nExact Golden Match 0.921 (921/1,000)\nP50 0.0 / P95 1.0 ms (mean 0.12 ms)",
+                 "Gemini-1.5-Pro 5-shot：Feasibility 0.599、Preference 0.582、Exact 0.489（5–6 人降至 0.47/0.41）；TimeAgent 2–7 人全部 1.000。註：不含論文旅遊／路徑任務；79 題非 Golden 但合法解均因未限最早時段而依生理曲線擇優。"],
+                ["PSPLIB j30\n(RCPSP DAG Suite)", "Kolisch & Sprecher [14]\n原始 960 .dzn (480 j30＋480 j60)＋15 .dat\n分層抽樣 n = 60 (j30)",
+                 "30/30 全排入率 1.000 (60/60)\n全部前驅邊滿足 1.000 (60/60)\n零重疊 / Guard 1.000 (60/60)\n雙次位元一致 1.000 (60/60)\nP50 349.5 / P95 422.2 ms (test-mac: 524.0 / 633.8 ms)",
+                 "誠實限制：抽樣含全 10 .dat ＋ 50 .dzn（覆蓋 48 ProGen 群組），因面向個人單一行事曆（capacity = 1）未建模 R1..R4 多人資源上限，專門檢驗 30 任務多匯流複雜 DAG 與位元決定性。"],
+                ["SCHEDBench\n(RCPSP-SM 變體集)", "Sharma & Sharma [3]\n全集 1,132 筆（6 家族）\n全量解析 400 RCPSP-SM\n抽樣求解 n = 50 (j30)",
+                 "400 筆多模板解析 1.000 (400/400)\n雙次重跑位元一致 1.000 (50/50)\nCanonical Relabel 不變性 1.000 (50/50)\n全排入且合法率 0.84 (42/50)",
+                 "誠實揭露：全集含 RCPSP-SM 400、RCPSP-MM 300、JSPLib 262、NSPLib 80、INRC 69、ITC 21；j30 抽樣（150 次求解，main P50 477.5 / P95 624.0 ms）有 8 題因遵守 max_deterministic_time = 0.20 預算未排滿 30 任務，照實回報 42/50。"],
             ],
-            [1.15, 1.15, 1.85, 2.35],
+            [1.15, 1.25, 1.85, 2.25],
             "Table III. 三大公開學術資料集實測表現與誠實範圍對照"
         ),
         FIG(

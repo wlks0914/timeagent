@@ -202,15 +202,18 @@ DIM_ROWS = [
 ]
 
 PUBLIC_ROWS = [
-    ["NATURAL PLAN Calendar Scheduling（Google DeepMind，arXiv:2406.04520）", "全量 n = 1,000",
-     "解析成功 1000/1000（1.000）；Hard Feasibility 1.000（1000/1000）；Preference Satisfaction 1.000；Exact Golden Match 0.921（921/1000）；P50 0.0 ms／P95 1.0 ms／Max 3.0 ms",
-     "資料集內建 Gemini-1.5-Pro 5-shot：Hard Feasibility 0.599、Preference 0.582、Exact Match 0.489；5–6 人會議可行率降至 0.47／0.41，TimeAgent 2–7 人全程 1.000。79 題非 golden 但為依生理精力曲線擇優之合法解"],
-    ["PSPLIB j30（arXiv:2609.03754；R-ConstraintBench arXiv:2508.15204）", "n = 60 組 30 任務 DAG",
-     "30/30 全排入率 1.000（60/60）；全前驅邊 start(v) ≥ end(u) 1.000（60/60）；零重疊 1.000；雙次位元一致 1.000（60/60）；P50 524.0 ms／P95 633.8 ms",
-     "單人行事曆 capacity = 1，不建模 R1..R4 多人資源；驗證 DAG 相依與決定性，而非求解原題最短工期"],
-    ["SCHEDBench（arXiv:2608.00991）", "400 筆 RCPSP-SM；抽樣 50 筆 j30",
-     "400 筆句型解析成功 1.000（400/400）；雙次決定性 1.000（50/50）；重命名＋亂序重編碼不變性 1.000（50/50）；全排入率 0.84（42/50）",
-     "如實揭露：8 題受限於 max_deterministic_time = 0.20 之決定性時間預算未能全數排入"],
+    ["NATURAL PLAN Calendar Scheduling（Google DeepMind，arXiv:2406.04520）",
+     "calendar_scheduling 全量 1,000 / 1,000 筆",
+     "解析成功 1000/1000（1.000）；Hard Feasibility 1.000（1000/1000）；Preference Satisfaction 1.000；Exact Golden Match 0.921（921/1000）；P50 0.0 ms／P95 1.0 ms／Mean 0.12 ms（test-mac 0.33 ms）",
+     "同論文 trip_planning（1,600）與 meeting_planning（1,000）屬旅遊／路徑規劃不屬本任務。對照內建 Gemini-1.5-Pro 5-shot：Feasibility 0.599、Preference 0.582、Exact 0.489（5–6 人降至 0.47／0.41）；79 題非 golden 但為依生理曲線擇優之合法解"],
+    ["PSPLIB j30（arXiv:2609.03754；R-ConstraintBench arXiv:2508.15204）",
+     "原始歸檔 960 .dzn（480 j30＋480 j60）＋15 .dat；分層抽樣 60 組 j30（10 .dat＋50 .dzn 覆蓋 48 ProGen 群組）",
+     "30/30 全排入率 1.000（60/60）；全前驅邊 start(v) ≥ end(u) 1.000（60/60）；零重疊 1.000；雙次位元一致 1.000（60/60）；P50 349.5 ms／P95 422.2 ms（test-mac 524.0／633.8 ms）",
+     "單人行事曆 capacity = 1，不建模 R1..R4 多人資源；專門驗證 30 任務多匯流 DAG 相依與決定性，而非求解原題最短工期"],
+    ["SCHEDBench（arXiv:2608.00991）",
+     "全集 1,132 筆（6 家族）；全量解析 400 筆 RCPSP-SM（j30–j120 各 100），分層抽樣求解 50 筆 j30（150 次求解）",
+     "400 筆句型解析成功 1.000（400/400）；雙次決定性 1.000（50/50）；Canonical Relabel 不變性 1.000（50/50）；全排入率 0.84（42/50）；P50 477.5 ms／P95 624.0 ms（test-mac 697.0／730.4 ms）",
+     "全集另含 RCPSP-MM 300、JSPLib 262、NSPLib 80、INRC 69、ITC 21。如實揭露：8 題受限於 max_deterministic_time = 0.20 決定性時間預算未能全數排入"],
 ]
 
 PAPER_REFS = [
@@ -246,9 +249,9 @@ DISCLOSURE_ROWS = [
     ["後端套件", "click、python-dotenv、cryptography、tzdata、Pillow", "開源社群", "BSD-3-Clause／Apache-2.0／MIT-CMU", "timeagent CLI、環境設定、本機加密、時區與圖卡繪製"],
     ["後端套件（選配）", "OpenAI Python SDK", "OpenAI（美國）", "Apache-2.0", "選配之 OpenAI 相容端點用戶端；預設 lite 模式不呼叫任何雲端模型"],
     ["測試與文件", "pytest、python-docx、Pillow", "開源社群", "MIT／MIT-CMU", "100 項自動化測試、報告書組裝與 300-DPI 圖表繪製"],
-    ["公開資料集", "NATURAL PLAN（Calendar Scheduling）", "Google DeepMind（美國）", "依原始 GitHub 發布條款", "僅作學術評測（n = 1,000），未再散布原始資料"],
-    ["公開資料集", "PSPLIB j30", "Kolisch & Sprecher（德國）", "學術研究公開使用", "僅作學術評測（n = 60），未再散布原始資料"],
-    ["公開資料集", "SCHEDBench", "論文作者（arXiv:2608.00991）", "依原始發布條款", "僅作學術評測（400 筆解析、50 筆求解），未再散布原始資料"],
+    ["公開資料集", "NATURAL PLAN（Calendar Scheduling）", "Google DeepMind（美國）", "依原始 GitHub 發布條款", "僅作學術評測（calendar_scheduling 全量 1,000 / 1,000），未再散布原始資料"],
+    ["公開資料集", "PSPLIB j30", "Kolisch & Sprecher（德國）", "學術研究公開使用", "僅作學術評測（自 480 j30＋480 j60 分層抽樣 n = 60），未再散布原始資料"],
+    ["公開資料集", "SCHEDBench", "論文作者（arXiv:2608.00991）", "依原始發布條款", "僅作學術評測（全集 1,132 筆中全量解析 400 筆 RCPSP-SM、抽樣求解 50 筆 j30），未再散布原始資料"],
 ]
 
 
@@ -372,9 +375,13 @@ def ai_chapters() -> dict[str, list[Block]]:
         TBL(["評分維度", "得分", "關鍵指標"], DIM_ROWS, [1.6, 1.0, 4.3], "表 5　run_04 五大維度得分"),
         P("決定性重現：連續 3 次獨立重跑，schedule_diff_count = 0、score_diff_max = 0.0，三次輸出之 SHA256 雜湊完全相同。"),
         H2("（三）外部公開論文資料集實測"),
-        P("為避免「自己出題自己考」，本團隊另以 3 個公開論文資料集於測試機（macOS arm64、Python 3.12、OR-Tools 9.15）實測。"
-          "所有自然語言題目皆先轉為結構化約束後交由 TimeAgent CP-SAT 核心求解，以下如實陳述前置條件與誠實邊界："),
-        TBL(["資料集", "規模", "TimeAgent 實測結果", "對照與誠實邊界"], PUBLIC_ROWS, [1.5, 0.9, 2.3, 2.2], "表 6　公開論文資料集實測"),
+        P("為避免「自己出題自己考」，本團隊另自官方網址下載並驗證 3 個公開論文資料集（macOS arm64、Python 3.12、OR-Tools 9.15；"
+          "main 全套重新下載驗證耗時 125.79 s，先前 test-mac 基線耗時 170.42 s）。全套僅需約 2–3 分鐘完成，係因前置採用確定性解析器直接進入 C++ OR-Tools CP-SAT 核心"
+          "（max_deterministic_time = 0.20 s，求解迴圈內 0 次 LLM 推論呼叫），不同於純 LLM 論文逐題耗費數秒進行自回歸生成。"
+          "各資料集原始歸檔總量與實測範疇分別為：NATURAL PLAN calendar_scheduling 全量 1,000 / 1,000 筆；"
+          "PSPLIB 原始歸檔含 960 份 .dzn（480 j30＋480 j60）與 15 份 .dat，分層抽樣 60 組 j30（10 .dat＋50 .dzn 覆蓋 48 個 ProGen 群組）；"
+          "SCHEDBench 全集共 1,132 筆跨 6 家族，本實測全量解析 400 筆 RCPSP-SM 並抽樣求解 50 筆 j30（150 次求解）："),
+        TBL(["資料集", "原始總量與實測規模", "TimeAgent 實測結果", "對照與誠實邊界"], PUBLIC_ROWS, [1.35, 1.35, 2.15, 2.05], "表 6　公開論文資料集實測"),
         FIG("fig3"),
         H2("（四）端到端操作示範"),
         FIG("fig4"),
@@ -395,9 +402,8 @@ def ai_chapters() -> dict[str, list[Block]]:
           "插件化設計讓同一套核心可在 Google Antigravity、Claude Code／Claude Desktop、Cursor 與 Hermes Agent 中重複使用，資料保存在使用者本機。"),
         H2("（二）限制與誠實邊界"),
         UL(
-            "SCHEDBench 抽樣 50 題中有 8 題受限於 max_deterministic_time = 0.20 之決定性預算未全數排入（全排入率 0.84），屬「以決定性換取時間上限」之設計取捨。",
-            "PSPLIB 實測採單人行事曆 capacity = 1，未建模 R1..R4 多人可再生資源，因此不宣稱求得原題最短工期。",
-            "自然語言轉結構化約束之品質仰賴宿主 LLM；本系統以確認卡閘門與 needs_info 反問降低誤解風險，但無法完全消除。",
+            "資料集範疇與抽樣邊界：NATURAL PLAN 僅評測與行事曆直接相關之 calendar_scheduling（全量 1,000 / 1,000；同論文 trip_planning 1,600 與 meeting_planning 1,000 屬旅遊與空間路徑規劃）；PSPLIB 自 960 份 .dzn（480 j30＋480 j60）＋15 份 .dat 分層抽樣 60 組 j30，且採單人行事曆 capacity = 1、未建模 R1..R4 多人可再生資源；SCHEDBench 全集 1,132 筆跨 6 家族中全量解析 400 筆 RCPSP-SM 並抽樣求解 50 筆 j30（其中 8 題受限於 max_deterministic_time = 0.20 預算未全數排入，全排入率 0.84，屬「以決定性換取時間上限」之設計取捨）。",
+            "自然語言轉結構化約束之品質仰賴宿主 LLM；本系統以確認卡閘門與 needs_info 反問降低誤解風險，且公開基準前置由確定性解析器完成轉換。",
             "目前評測以基準資料集與團隊自測為主，尚未進行大規模真實使用者長期研究。",
         ),
         H2("（三）未來建議"),
@@ -475,9 +481,9 @@ NCUE_R26_ITEMS = [
     "軟體品質：100 項 pytest 自動化測試全數通過。",
     "內部 24 情境基準（12 Dev＋12 Held-out）：run_00 81.16 → run_01 89.34 → run_02 95.69 → run_03 96.00 → run_04 98.39/100；Hard Gate 7/7 PASS；D1 25.00／D2 24.26／D3 19.13／D4 15.00／D5 15.00；Overall P50 16 ms、P95 80 ms。",
     "決定性重現：連續 3 次獨立重跑 schedule_diff_count = 0、score_diff_max = 0.0、SHA256 全相同。",
-    "NATURAL PLAN（n = 1,000）：Hard Feasibility 1.000、Preference Satisfaction 1.000、Exact Golden Match 0.921；對照 Gemini-1.5-Pro 5-shot 0.599／0.582／0.489；P95 1.0 ms。",
-    "PSPLIB j30（n = 60）：全排入 1.000、全前驅邊成立 1.000、零重疊 1.000、雙次位元一致 1.000；P95 633.8 ms（capacity = 1，不建模多人資源）。",
-    "SCHEDBench（400 筆）：句型解析 1.000；抽樣 50 筆決定性 1.000、重編碼不變性 1.000、全排入率 0.84（8 題受決定性預算限制）。",
+    "NATURAL PLAN（n = 1,000 / 1,000）：Hard Feasibility 1.000、Preference Satisfaction 1.000、Exact Golden Match 0.921；對照 Gemini-1.5-Pro 5-shot 0.599／0.582／0.489；P95 1.0 ms。",
+    "PSPLIB j30（自 480 j30＋480 j60＋15 .dat 分層抽樣 n = 60）：全排入 1.000、全前驅邊成立 1.000、零重疊 1.000、雙次位元一致 1.000；P95 422.2 ms（main）／633.8 ms（test-mac）（capacity = 1，不建模多人資源）。",
+    "SCHEDBench（全集 1,132 筆 6 家族；全量解析 400 筆 RCPSP-SM、抽樣求解 50 筆 j30）：句型解析 1.000、決定性 1.000、Canonical Relabel 不變性 1.000、全排入率 0.84（8 題受決定性預算限制）。",
     "競賽與產學：報名 2026 全國 AI 專題創意競賽（審查中）；協助歐德卡科技有限公司申請產學合作相關計畫。",
 ]
 

@@ -48,26 +48,31 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8088 --env-file ../.env
 ## 三、掛載 MCP Server 與 Portable Skills 到 Hermes
 
 ### 本機 `stdio`（Hermes 與 TimeAgent 跑在同一台 Mac，推薦）
-在 Hermes 的設定（`~/.hermes/config.yaml`）加入 MCP Server（共 9 個工具，含 `export_ics_file`）：
+建議直接執行 `cd /Users/wlk/timeagent/backend && uv run timeagent install --target hermes`，可自動同步 Portable Skills 至 `~/.hermes/skills/` 與常駐規範至 `~/.hermes/AGENTS.md`，並印出帶真實絕對路徑的設定。
+
+或在 Hermes 設定檔（`~/.hermes/config.yaml`）手動加入 MCP Server（**共 20 個確定性工具**，含 `export_ics_file`、`snapshot_restore`、`memory_recall_and_save` 等）：
 
 ```yaml
-mcpServers:
-  timeportal:
-    command: uv
+mcp_servers:
+  timeagent:
+    command: "/Users/wlk/.local/bin/uv"   # 可改為 `which uv` 之實際絕對路徑
     args:
-      - --directory
-      - /Users/wlk/timeagent/backend
-      - run
-      - python
-      - -m
-      - app.mcp_server
+      - "--directory"
+      - "/Users/wlk/timeagent/backend"
+      - "run"
+      - "timeagent-mcp"
+    enabled: true
     env:
-      TP_DB_PATH: /Users/wlk/timeagent/data/timeportal.db
+      TP_DB_PATH: "~/.timeagent/timeagent.db"
       TP_TIMEZONE: Asia/Taipei
-      TP_MEMORY_PROVIDER: openviking   # 個人自用可切為 openviking；全國賽展示請維持 lite
+      TP_MEMORY_PROVIDER: lite   # 預設 lite（Hybrid CJK BM25，100% 本地合規）；個人自用可切為 openviking
 ```
 
-同時專案根目錄下的 `.agents/skills/` 已提供 3 份 Portable Skills（`time-assistant-pipeline`、`pm-partner-wbs`、`habit-memory-curator`）。
+同時專案根目錄下的 `skills/`（與 `.agents/skills/` 同步）已提供 3 份 Portable Skills（`time-assistant-pipeline`、`pm-partner-wbs`、`habit-memory-curator`），請確保複製至 `~/.hermes/skills/`：
+
+```bash
+mkdir -p ~/.hermes/skills && cp -R /Users/wlk/timeagent/skills/* ~/.hermes/skills/
+```
 
 ---
 
