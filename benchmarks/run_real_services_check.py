@@ -117,6 +117,7 @@ def main() -> int:
     ap.add_argument("--omlx-base", default="http://127.0.0.1:18000/v1")
     ap.add_argument("--text-model", default="Qwen3.8-27B-oQ8h-mtp:nothink")
     ap.add_argument("--asr-model", default="Qwen3-ASR-1.7B")
+    ap.add_argument("--api-key", default=os.environ.get("NCUT_API_KEY") or os.environ.get("OMLX_API_KEY") or "omlx")
     ap.add_argument("--work-dir", default="/tmp/real_services_run")
     ap.add_argument("--trace-dir", default=str(REPO_ROOT / "benchmarks" / "results" / "raw_traces" / "real_services"))
     args = ap.parse_args()
@@ -195,11 +196,11 @@ def main() -> int:
     r_add_txt = client.post(
         "/api/models",
         json={
-            "display_name": "Local oMLX 27B Nothink",
+            "display_name": f"Endpoint {args.text_model}",
             "provider": "openai_compatible",
             "deployment": args.text_model,
             "endpoint": args.omlx_base,
-            "api_key": "omlx",
+            "api_key": args.api_key,
             "usage": "all",
             "allow_personal_data": True,
             "is_default": True,
@@ -209,11 +210,11 @@ def main() -> int:
     r_add_asr = client.post(
         "/api/models",
         json={
-            "display_name": "Local oMLX ASR",
+            "display_name": f"Endpoint {args.asr_model}",
             "provider": "openai_compatible",
             "deployment": args.asr_model,
             "endpoint": args.omlx_base,
-            "api_key": "omlx",
+            "api_key": args.api_key,
             "usage": "speech",
             "allow_personal_data": True,
             "is_default": False,
@@ -276,19 +277,23 @@ def main() -> int:
         "response": r_img.json(),
     })
 
-    # 3. Real Mandarin Voice Synthesis -> Qwen3-ASR-1.7B STT -> Structured Draft
+    # 3. Real Mandarin Voice Synthesis -> ASR STT -> Structured Draft
     wav_path = trace / "03_voice_input.wav"
     synth_info = _generate_mandarin_wav(wav_path, "明天早上十點到十二點在實驗室開專題會議")
     voice_resp_data: Any = None
     voice_status = None
     voice_ms = 0.0
     if synth_info.get("ok"):
-        t3 = time.perf_counter()
-        with wav_path.open("rb") as fp:
-            r_voice = client.post("/api/ingest/voice", files={"file": ("voice_input.wav", fp, "audio/wav")}, headers=OWNER)
-        voice_ms = round((time.perf_counter() - t3) * 1000, 1)
-        voice_status = r_voice.status_code
-        voice_resp_data = r_voice.json()
+        for _attempt in range(3):
+            time.sleep(6)
+            t3 = time.perf_counter()
+            with wav_path.open("rb") as fp:
+                r_voice = client.post("/api/ingest/voice", files={"file": ("voice_input.wav", fp, "audio/wav")}, headers=OWNER)
+            voice_ms = round((time.perf_counter() - t3) * 1000, 1)
+            voice_status = r_voice.status_code
+            voice_resp_data = r_voice.json()
+            if voice_status == 200 or "429" not in str(voice_resp_data):
+                break
     save_step("03_voice_asr_ingest", {
         "synthesis": synth_info,
         "status_code": voice_status,
@@ -297,6 +302,7 @@ def main() -> int:
     })
 
     # 4. Real AI WBS Decomposition + Joint CP-SAT Solve
+    time.sleep(6)
     dl_iso = (datetime.now(cfg.tz).replace(hour=22, minute=0, second=0, microsecond=0) + timedelta(days=3)).isoformat()
     r_proj = client.post("/api/projects", json={"name": "全國AI競賽決賽簡報籌備", "description": "複賽展示與簡報準備", "deadline_at": dl_iso}, headers=OWNER)
     pid = r_proj.json()["id"]

@@ -1,0 +1,698 @@
+[
+  {
+    "instance_id": 1002,
+    "source_instance": "j3012_10.sm",
+    "template_sig": "Consider a construction delivery program for a single construction proje",
+    "num_real_jobs": 30,
+    "num_real_arcs": 41,
+    "pure_27b_direct": {
+      "json_valid": true,
+      "all_present": false,
+      "all_scheduled_exact_dur": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "latency_ms": 4525.4,
+      "error": null
+    },
+    "timeagent_27b_mcp_cpsat": {
+      "json_valid": true,
+      "dag_exact_match": false,
+      "edge_f1": 0.0,
+      "all_scheduled": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "guard_passed": false,
+      "extract_ms": 7006.2,
+      "solve_ms": 0.0,
+      "total_ms": 7006.2,
+      "error": "WBS 任務清單不可為空，請至少提供一個子任務。"
+    }
+  },
+  {
+    "instance_id": 477,
+    "source_instance": "j3013_6.sm",
+    "template_sig": "Consider a film production workflow for a single production project: it ",
+    "num_real_jobs": 30,
+    "num_real_arcs": 42,
+    "pure_27b_direct": {
+      "json_valid": true,
+      "all_present": false,
+      "all_scheduled_exact_dur": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "latency_ms": 4538.2,
+      "error": null
+    },
+    "timeagent_27b_mcp_cpsat": {
+      "json_valid": true,
+      "dag_exact_match": false,
+      "edge_f1": 0.0,
+      "all_scheduled": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "guard_passed": false,
+      "extract_ms": 6797.8,
+      "solve_ms": 0.0,
+      "total_ms": 6797.8,
+      "error": "WBS 任務清單不可為空，請至少提供一個子任務。"
+    }
+  },
+  {
+    "instance_id": 528,
+    "source_instance": "j3010_2.sm",
+    "template_sig": "Consider a research program delivery for a single research project: it h",
+    "num_real_jobs": 30,
+    "num_real_arcs": 41,
+    "pure_27b_direct": {
+      "json_valid": true,
+      "all_present": true,
+      "all_scheduled_exact_dur": true,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "latency_ms": 4648.4,
+      "error": null
+    },
+    "timeagent_27b_mcp_cpsat": {
+      "json_valid": true,
+      "dag_exact_match": false,
+      "edge_f1": 0.0,
+      "all_scheduled": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "guard_passed": false,
+      "extract_ms": 7008.7,
+      "solve_ms": 0.0,
+      "total_ms": 7008.7,
+      "error": "WBS 任務清單不可為空，請至少提供一個子任務。"
+    }
+  },
+  {
+    "instance_id": 746,
+    "source_instance": "j3018_2.sm",
+    "template_sig": "Consider a software product launch for a single product launch project: ",
+    "num_real_jobs": 30,
+    "num_real_arcs": 50,
+    "pure_27b_direct": {
+      "json_valid": true,
+      "all_present": true,
+      "all_scheduled_exact_dur": true,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "latency_ms": 4642.6,
+      "error": null
+    },
+    "timeagent_27b_mcp_cpsat": {
+      "json_valid": true,
+      "dag_exact_match": false,
+      "edge_f1": 0.0,
+      "all_scheduled": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "guard_passed": false,
+      "extract_ms": 7008.5,
+      "solve_ms": 0.0,
+      "total_ms": 7008.5,
+      "error": "WBS 任務清單不可為空，請至少提供一個子任務。"
+    }
+  },
+  {
+    "instance_id": 84,
+    "source_instance": "j3010_10.sm",
+    "template_sig": "For this construction delivery program, the underlying construction proj",
+    "num_real_jobs": 30,
+    "num_real_arcs": 40,
+    "pure_27b_direct": {
+      "json_valid": true,
+      "all_present": false,
+      "all_scheduled_exact_dur": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "latency_ms": 4543.0,
+      "error": null
+    },
+    "timeagent_27b_mcp_cpsat": {
+      "json_valid": true,
+      "dag_exact_match": false,
+      "edge_f1": 0.0,
+      "all_scheduled": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "guard_passed": false,
+      "extract_ms": 8337.3,
+      "solve_ms": 0.0,
+      "total_ms": 8337.3,
+      "error": "WBS 任務清單不可為空，請至少提供一個子任務。"
+    }
+  },
+  {
+    "instance_id": 434,
+    "source_instance": "j3015_2.sm",
+    "template_sig": "For this film production workflow, the underlying production project has",
+    "num_real_jobs": 30,
+    "num_real_arcs": 42,
+    "pure_27b_direct": {
+      "json_valid": true,
+      "all_present": true,
+      "all_scheduled_exact_dur": true,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "latency_ms": 4546.9,
+      "error": null
+    },
+    "timeagent_27b_mcp_cpsat": {
+      "json_valid": true,
+      "dag_exact_match": false,
+      "edge_f1": 0.0,
+      "all_scheduled": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "guard_passed": false,
+      "extract_ms": 8027.6,
+      "solve_ms": 0.0,
+      "total_ms": 8027.6,
+      "error": "WBS 任務清單不可為空，請至少提供一個子任務。"
+    }
+  },
+  {
+    "instance_id": 652,
+    "source_instance": "j3013_2.sm",
+    "template_sig": "For this research program delivery, the underlying research project has ",
+    "num_real_jobs": 30,
+    "num_real_arcs": 42,
+    "pure_27b_direct": {
+      "json_valid": true,
+      "all_present": true,
+      "all_scheduled_exact_dur": true,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "latency_ms": 4428.6,
+      "error": null
+    },
+    "timeagent_27b_mcp_cpsat": {
+      "json_valid": true,
+      "dag_exact_match": false,
+      "edge_f1": 0.0,
+      "all_scheduled": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "guard_passed": false,
+      "extract_ms": 6707.0,
+      "solve_ms": 0.0,
+      "total_ms": 6707.0,
+      "error": "WBS 任務清單不可為空，請至少提供一個子任務。"
+    }
+  },
+  {
+    "instance_id": 885,
+    "source_instance": "j3015_3.sm",
+    "template_sig": "For this software product launch, the underlying product launch project ",
+    "num_real_jobs": 30,
+    "num_real_arcs": 42,
+    "pure_27b_direct": {
+      "json_valid": true,
+      "all_present": true,
+      "all_scheduled_exact_dur": true,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "latency_ms": 4470.9,
+      "error": null
+    },
+    "timeagent_27b_mcp_cpsat": {
+      "json_valid": true,
+      "dag_exact_match": false,
+      "edge_f1": 0.0,
+      "all_scheduled": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "guard_passed": false,
+      "extract_ms": 6357.6,
+      "solve_ms": 0.0,
+      "total_ms": 6357.6,
+      "error": "WBS 任務清單不可為空，請至少提供一個子任務。"
+    }
+  },
+  {
+    "instance_id": 1,
+    "source_instance": "j3010_8.sm",
+    "template_sig": "Here, the construction delivery program setting contains a single constr",
+    "num_real_jobs": 30,
+    "num_real_arcs": 42,
+    "pure_27b_direct": {
+      "json_valid": true,
+      "all_present": false,
+      "all_scheduled_exact_dur": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "latency_ms": 4645.7,
+      "error": null
+    },
+    "timeagent_27b_mcp_cpsat": {
+      "json_valid": true,
+      "dag_exact_match": false,
+      "edge_f1": 0.0,
+      "all_scheduled": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "guard_passed": false,
+      "extract_ms": 6902.4,
+      "solve_ms": 0.0,
+      "total_ms": 6902.4,
+      "error": "WBS 任務清單不可為空，請至少提供一個子任務。"
+    }
+  },
+  {
+    "instance_id": 833,
+    "source_instance": "j3015_6.sm",
+    "template_sig": "Here, the film production workflow setting contains a single production ",
+    "num_real_jobs": 30,
+    "num_real_arcs": 40,
+    "pure_27b_direct": {
+      "json_valid": true,
+      "all_present": false,
+      "all_scheduled_exact_dur": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "latency_ms": 4443.0,
+      "error": null
+    },
+    "timeagent_27b_mcp_cpsat": {
+      "json_valid": true,
+      "dag_exact_match": false,
+      "edge_f1": 0.0,
+      "all_scheduled": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "guard_passed": false,
+      "extract_ms": 6800.9,
+      "solve_ms": 0.0,
+      "total_ms": 6800.9,
+      "error": "WBS 任務清單不可為空，請至少提供一個子任務。"
+    }
+  },
+  {
+    "instance_id": 612,
+    "source_instance": "j3011_9.sm",
+    "template_sig": "Here, the research program delivery setting contains a single research p",
+    "num_real_jobs": 30,
+    "num_real_arcs": 42,
+    "pure_27b_direct": {
+      "json_valid": true,
+      "all_present": false,
+      "all_scheduled_exact_dur": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "latency_ms": 4436.0,
+      "error": null
+    },
+    "timeagent_27b_mcp_cpsat": {
+      "json_valid": true,
+      "dag_exact_match": false,
+      "edge_f1": 0.0,
+      "all_scheduled": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "guard_passed": false,
+      "extract_ms": 7829.0,
+      "solve_ms": 0.0,
+      "total_ms": 7829.0,
+      "error": "WBS 任務清單不可為空，請至少提供一個子任務。"
+    }
+  },
+  {
+    "instance_id": 314,
+    "source_instance": "j3013_5.sm",
+    "template_sig": "Here, the software product launch setting contains a single product laun",
+    "num_real_jobs": 30,
+    "num_real_arcs": 42,
+    "pure_27b_direct": {
+      "json_valid": true,
+      "all_present": true,
+      "all_scheduled_exact_dur": true,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "latency_ms": 4538.4,
+      "error": null
+    },
+    "timeagent_27b_mcp_cpsat": {
+      "json_valid": true,
+      "dag_exact_match": false,
+      "edge_f1": 0.0,
+      "all_scheduled": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "guard_passed": false,
+      "extract_ms": 6597.5,
+      "solve_ms": 0.0,
+      "total_ms": 6597.5,
+      "error": "WBS 任務清單不可為空，請至少提供一個子任務。"
+    }
+  },
+  {
+    "instance_id": 1015,
+    "source_instance": "j3016_5.sm",
+    "template_sig": "In this film production workflow, one production project contains 30 rea",
+    "num_real_jobs": 30,
+    "num_real_arcs": 40,
+    "pure_27b_direct": {
+      "json_valid": true,
+      "all_present": true,
+      "all_scheduled_exact_dur": true,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "latency_ms": 4711.3,
+      "error": null
+    },
+    "timeagent_27b_mcp_cpsat": {
+      "json_valid": true,
+      "dag_exact_match": false,
+      "edge_f1": 0.0,
+      "all_scheduled": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "guard_passed": false,
+      "extract_ms": 6836.2,
+      "solve_ms": 0.0,
+      "total_ms": 6836.2,
+      "error": "WBS 任務清單不可為空，請至少提供一個子任務。"
+    }
+  },
+  {
+    "instance_id": 646,
+    "source_instance": "j3013_7.sm",
+    "template_sig": "In this research program delivery, one research project contains 30 real",
+    "num_real_jobs": 30,
+    "num_real_arcs": 42,
+    "pure_27b_direct": {
+      "json_valid": true,
+      "all_present": true,
+      "all_scheduled_exact_dur": true,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "latency_ms": 4648.4,
+      "error": null
+    },
+    "timeagent_27b_mcp_cpsat": {
+      "json_valid": true,
+      "dag_exact_match": false,
+      "edge_f1": 0.0,
+      "all_scheduled": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "guard_passed": false,
+      "extract_ms": 7824.6,
+      "solve_ms": 0.0,
+      "total_ms": 7824.6,
+      "error": "WBS 任務清單不可為空，請至少提供一個子任務。"
+    }
+  },
+  {
+    "instance_id": 912,
+    "source_instance": "j3018_9.sm",
+    "template_sig": "In this software product launch, one product launch project contains 30 ",
+    "num_real_jobs": 30,
+    "num_real_arcs": 51,
+    "pure_27b_direct": {
+      "json_valid": true,
+      "all_present": false,
+      "all_scheduled_exact_dur": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "latency_ms": 4404.9,
+      "error": null
+    },
+    "timeagent_27b_mcp_cpsat": {
+      "json_valid": true,
+      "dag_exact_match": false,
+      "edge_f1": 0.0,
+      "all_scheduled": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "guard_passed": false,
+      "extract_ms": 6835.5,
+      "solve_ms": 0.0,
+      "total_ms": 6835.5,
+      "error": "WBS 任務清單不可為空，請至少提供一個子任務。"
+    }
+  },
+  {
+    "instance_id": 965,
+    "source_instance": "j3010_4.sm",
+    "template_sig": "The construction delivery program instance centers on one construction p",
+    "num_real_jobs": 30,
+    "num_real_arcs": 41,
+    "pure_27b_direct": {
+      "json_valid": true,
+      "all_present": true,
+      "all_scheduled_exact_dur": true,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "latency_ms": 4644.2,
+      "error": null
+    },
+    "timeagent_27b_mcp_cpsat": {
+      "json_valid": true,
+      "dag_exact_match": false,
+      "edge_f1": 0.0,
+      "all_scheduled": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "guard_passed": false,
+      "extract_ms": 8133.1,
+      "solve_ms": 0.0,
+      "total_ms": 8133.1,
+      "error": "WBS 任務清單不可為空，請至少提供一個子任務。"
+    }
+  },
+  {
+    "instance_id": 603,
+    "source_instance": "j3013_9.sm",
+    "template_sig": "The construction project represented in this construction delivery progr",
+    "num_real_jobs": 30,
+    "num_real_arcs": 42,
+    "pure_27b_direct": {
+      "json_valid": true,
+      "all_present": true,
+      "all_scheduled_exact_dur": true,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "latency_ms": 4643.7,
+      "error": null
+    },
+    "timeagent_27b_mcp_cpsat": {
+      "json_valid": true,
+      "dag_exact_match": false,
+      "edge_f1": 0.0,
+      "all_scheduled": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "guard_passed": false,
+      "extract_ms": 8135.5,
+      "solve_ms": 0.0,
+      "total_ms": 8135.5,
+      "error": "WBS 任務清單不可為空，請至少提供一個子任務。"
+    }
+  },
+  {
+    "instance_id": 702,
+    "source_instance": "j3012_9.sm",
+    "template_sig": "The film production workflow instance centers on one production project ",
+    "num_real_jobs": 30,
+    "num_real_arcs": 42,
+    "pure_27b_direct": {
+      "json_valid": true,
+      "all_present": false,
+      "all_scheduled_exact_dur": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "latency_ms": 4437.8,
+      "error": null
+    },
+    "timeagent_27b_mcp_cpsat": {
+      "json_valid": true,
+      "dag_exact_match": false,
+      "edge_f1": 0.0,
+      "all_scheduled": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "guard_passed": false,
+      "extract_ms": 7028.2,
+      "solve_ms": 0.0,
+      "total_ms": 7028.2,
+      "error": "WBS 任務清單不可為空，請至少提供一個子任務。"
+    }
+  },
+  {
+    "instance_id": 681,
+    "source_instance": "j3011_6.sm",
+    "template_sig": "The instance is framed as a construction delivery program with one const",
+    "num_real_jobs": 30,
+    "num_real_arcs": 42,
+    "pure_27b_direct": {
+      "json_valid": true,
+      "all_present": true,
+      "all_scheduled_exact_dur": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "latency_ms": 4621.0,
+      "error": null
+    },
+    "timeagent_27b_mcp_cpsat": {
+      "json_valid": true,
+      "dag_exact_match": false,
+      "edge_f1": 0.0,
+      "all_scheduled": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "guard_passed": false,
+      "extract_ms": 7317.1,
+      "solve_ms": 0.0,
+      "total_ms": 7317.1,
+      "error": "WBS 任務清單不可為空，請至少提供一個子任務。"
+    }
+  },
+  {
+    "instance_id": 285,
+    "source_instance": "j3012_2.sm",
+    "template_sig": "The instance is framed as a film production workflow with one production",
+    "num_real_jobs": 30,
+    "num_real_arcs": 42,
+    "pure_27b_direct": {
+      "json_valid": true,
+      "all_present": false,
+      "all_scheduled_exact_dur": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "latency_ms": 4337.1,
+      "error": null
+    },
+    "timeagent_27b_mcp_cpsat": {
+      "json_valid": true,
+      "dag_exact_match": false,
+      "edge_f1": 0.0,
+      "all_scheduled": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "guard_passed": false,
+      "extract_ms": 6904.4,
+      "solve_ms": 0.0,
+      "total_ms": 6904.4,
+      "error": "WBS 任務清單不可為空，請至少提供一個子任務。"
+    }
+  },
+  {
+    "instance_id": 239,
+    "source_instance": "j3013_1.sm",
+    "template_sig": "The instance is framed as a research program delivery with one research ",
+    "num_real_jobs": 30,
+    "num_real_arcs": 42,
+    "pure_27b_direct": {
+      "json_valid": true,
+      "all_present": true,
+      "all_scheduled_exact_dur": true,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "latency_ms": 4644.1,
+      "error": null
+    },
+    "timeagent_27b_mcp_cpsat": {
+      "json_valid": true,
+      "dag_exact_match": false,
+      "edge_f1": 0.0,
+      "all_scheduled": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "guard_passed": false,
+      "extract_ms": 6797.0,
+      "solve_ms": 0.0,
+      "total_ms": 6797.0,
+      "error": "WBS 任務清單不可為空，請至少提供一個子任務。"
+    }
+  },
+  {
+    "instance_id": 417,
+    "source_instance": "j3010_7.sm",
+    "template_sig": "The instance is framed as a software product launch with one product lau",
+    "num_real_jobs": 30,
+    "num_real_arcs": 41,
+    "pure_27b_direct": {
+      "json_valid": true,
+      "all_present": false,
+      "all_scheduled_exact_dur": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "latency_ms": 4248.3,
+      "error": null
+    },
+    "timeagent_27b_mcp_cpsat": {
+      "json_valid": true,
+      "dag_exact_match": false,
+      "edge_f1": 0.0,
+      "all_scheduled": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "guard_passed": false,
+      "extract_ms": 7272.9,
+      "solve_ms": 0.0,
+      "total_ms": 7272.9,
+      "error": "WBS 任務清單不可為空，請至少提供一個子任務。"
+    }
+  },
+  {
+    "instance_id": 670,
+    "source_instance": "j3013_10.sm",
+    "template_sig": "The product launch project represented in this software product launch c",
+    "num_real_jobs": 30,
+    "num_real_arcs": 41,
+    "pure_27b_direct": {
+      "json_valid": true,
+      "all_present": true,
+      "all_scheduled_exact_dur": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "latency_ms": 4649.6,
+      "error": null
+    },
+    "timeagent_27b_mcp_cpsat": {
+      "json_valid": true,
+      "dag_exact_match": false,
+      "edge_f1": 0.0,
+      "all_scheduled": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "guard_passed": false,
+      "extract_ms": 6591.5,
+      "solve_ms": 0.0,
+      "total_ms": 6591.5,
+      "error": "WBS 任務清單不可為空，請至少提供一個子任務。"
+    }
+  },
+  {
+    "instance_id": 758,
+    "source_instance": "j3017_2.sm",
+    "template_sig": "The research program delivery instance centers on one research project c",
+    "num_real_jobs": 30,
+    "num_real_arcs": 46,
+    "pure_27b_direct": {
+      "json_valid": true,
+      "all_present": false,
+      "all_scheduled_exact_dur": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "latency_ms": 4337.4,
+      "error": null
+    },
+    "timeagent_27b_mcp_cpsat": {
+      "json_valid": true,
+      "dag_exact_match": false,
+      "edge_f1": 0.0,
+      "all_scheduled": false,
+      "precedence_valid": false,
+      "zero_overlap": false,
+      "guard_passed": false,
+      "extract_ms": 7411.3,
+      "solve_ms": 0.0,
+      "total_ms": 7411.3,
+      "error": "WBS 任務清單不可為空，請至少提供一個子任務。"
+    }
+  }
+]

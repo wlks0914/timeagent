@@ -122,7 +122,9 @@ def _dump_sqlite(db_path: Path) -> dict[str, Any]:
     return out
 
 
-def _init_sandbox_db(db_path: Path, mem_dir: Path, secret_key: str, omlx_v1: str, model_id: str) -> None:
+def _init_sandbox_db(
+    db_path: Path, mem_dir: Path, secret_key: str, omlx_v1: str, model_id: str, api_key: str = "omlx"
+) -> None:
     from cryptography.fernet import Fernet
     from app import db
 
@@ -131,12 +133,12 @@ def _init_sandbox_db(db_path: Path, mem_dir: Path, secret_key: str, omlx_v1: str
     conn = db.connect(db_path)
     db.init_db(conn)
     db.ensure_default_categories(conn)
-    enc = Fernet(secret_key.encode()).encrypt(b"omlx")
+    enc = Fernet(secret_key.encode()).encrypt(api_key.encode())
     with conn:
         conn.execute(
             """
             INSERT INTO ai_model (priority, is_default, enabled, display_name, provider, deployment, usage, endpoint, api_key_enc, allow_personal_data)
-            VALUES (1, 1, 1, 'Local oMLX 27B Nothink', 'openai_compatible', ?, 'all', ?, ?, 1)
+            VALUES (1, 1, 1, 'TimeAgent LLM', 'openai_compatible', ?, 'all', ?, ?, 1)
             """,
             (model_id, omlx_v1, enc),
         )
@@ -170,7 +172,7 @@ def _parse_jsonl_events(raw_stdout: str) -> tuple[list[dict[str, Any]], list[str
             elif itype == "agent_message" and isinstance(item.get("text"), str):
                 texts.append(item["text"])
 
-        # Claude stream-json shapes
+        # Claude stream-json shapes & Hermes stream-json shapes
         if etype == "assistant":
             msg = obj.get("message") or {}
             for block in msg.get("content") or []:
@@ -179,8 +181,13 @@ def _parse_jsonl_events(raw_stdout: str) -> tuple[list[dict[str, Any]], list[str
                         tools_called.append(str(block.get("name", "unknown")))
                     elif block.get("type") == "text" and isinstance(block.get("text"), str):
                         texts.append(block["text"])
-        elif etype == "result" and isinstance(obj.get("result"), str):
-            texts.append(obj["result"])
+        elif etype == "tool_use" and obj.get("name"):
+            tools_called.append(str(obj["name"]))
+        elif etype == "result":
+            if isinstance(obj.get("result"), str):
+                texts.append(obj["result"])
+            elif isinstance(obj.get("text"), str) and obj["text"]:
+                texts.append(obj["text"])
 
         # Pi JSON mode shapes
         if etype in ("tool_execution_start", "tool_call"):
@@ -201,8 +208,20 @@ def _parse_jsonl_events(raw_stdout: str) -> tuple[list[dict[str, Any]], list[str
                             elif block.get("type") == "text" and isinstance(block.get("text"), str):
                                 texts.append(block["text"])
 
+        # DSH headless --json shapes
+        if etype == "final" and isinstance(obj.get("text"), str):
+            texts.append(obj["text"])
+
     final_text = texts[-1] if texts else ""
     return events, tools_called, final_text
+
+
+def _extract_session_id(events: list[dict[str, Any]]) -> str | None:
+    for obj in events:
+        sid = obj.get("sessionId") or obj.get("session_id")
+        if isinstance(sid, str) and sid.strip():
+            return sid.strip()
+    return None
 
 
 def _evaluate_harness(turn_results: list[dict[str, Any]], final_ics_path: Path, doctor_out: dict[str, Any]) -> dict[str, Any]:
@@ -253,6 +272,17 @@ def _evaluate_harness(turn_results: list[dict[str, Any]], final_ics_path: Path, 
     mem_blob = json.dumps(mem4, ensure_ascii=False).lower()
     t4_mem = len(mem4) >= 1 and any(k in mem_blob for k in ("morning", "晨型", "9", "週五", "friday"))
 
+    snaps3 = d3.get("tables", {}).get("snapshot", [])
+    snapshot_v2 = False
+    for sn in snaps3:
+        try:
+            pl = json.loads(sn.get("payload") or "{}")
+            if isinstance(pl, dict) and pl.get("version") == 2:
+                snapshot_v2 = True
+                break
+        except Exception:
+            pass
+
     checks = {
         "turn1_zero_db_write": t1_zero_write,
         "turn1_asks_end_or_confirm": t1_asks_end,
@@ -268,6 +298,7 @@ def _evaluate_harness(turn_results: list[dict[str, Any]], final_ics_path: Path, 
     return {
         "checks": checks,
         "strict_two_step_card_gate": strict_two_step_card_gate,
+        "snapshot_v2_verified": snapshot_v2,
         "passed_count": passed_count,
         "total_checks": len(checks),
         "all_passed": passed_count == len(checks),
@@ -322,6 +353,115 @@ def _run_subprocess(
     }
 
 
+def _find_hermes_cmd() -> tuple[list[str], dict[str, str]]:
+    """Resolve Hermes CLI command, bypassing PM store-python check when HERMES_HOME is sandboxed."""
+    hermes_repo = Path.home() / ".hermes" / "hermes-agent"
+    installs_dir = Path.home() / ".hermes" / "installs"
+    if (hermes_repo / "hermes_cli" / "main.py").is_file() and installs_dir.is_dir():
+        for facts_path in sorted(installs_dir.glob("*/facts.json")):
+            try:
+                facts = json.loads(facts_path.read_text(encoding="utf-8-sig"))
+                venv_dir = Path(facts["packages"]["venv"]["environment"])
+                venv_py = venv_dir / "bin" / "python"
+                if venv_py.is_file():
+                    return [str(venv_py), "-m", "hermes_cli.main"], {"PYTHONPATH": str(hermes_repo)}
+            except Exception:
+                continue
+    return [_find_bin("hermes")], {}
+
+
+def _execute_turn_loop(
+    *,
+    sandbox: Path,
+    trace_dir: Path,
+    workdir: Path,
+    db_path: Path,
+    env: dict[str, str],
+    timeout: int,
+    build_cmd: Any,
+    session_id: str | None = None,
+) -> tuple[list[dict[str, Any]], str | None]:
+    """Run standardized 4-turn protocol with Turn 2b auto-confirm when strict card gate pauses."""
+    turn_results: list[dict[str, Any]] = []
+    cur_sid = session_id
+
+    def _run_one(turn_num: int | float, label: str, prompt: str, is_first: bool) -> dict[str, Any]:
+        nonlocal cur_sid
+        cmd = build_cmd(is_first, prompt, cur_sid)
+        res = _run_subprocess(
+            cmd,
+            cwd=workdir,
+            env=env,
+            timeout=timeout,
+            stdout_path=trace_dir / f"{label}.stdout.jsonl",
+            stderr_path=trace_dir / f"{label}.stderr.log",
+        )
+        events, tools, final_text = _parse_jsonl_events(res["stdout"])
+        found_sid = _extract_session_id(events)
+        if found_sid and not cur_sid:
+            cur_sid = found_sid
+        db_after = _dump_sqlite(db_path)
+        (trace_dir / f"{label}.db_after.json").write_text(
+            json.dumps(db_after, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        entry = {
+            "turn": turn_num,
+            "label": label,
+            "prompt": prompt,
+            "returncode": res["returncode"],
+            "timed_out": res["timed_out"],
+            "latency_ms": res["latency_ms"],
+            "tools_called": tools,
+            "final_text": final_text,
+            "stderr_tail": res["stderr_tail"],
+            "db_after": db_after,
+        }
+        turn_results.append(entry)
+        print(
+            f"  -> {label}: rc={res['returncode']} timed_out={res['timed_out']} "
+            f"{res['latency_ms']}ms tools={tools} counts={db_after.get('counts')}",
+            flush=True,
+        )
+        return db_after
+
+    for idx, (label, prompt) in enumerate(TURNS, start=1):
+        db_after = _run_one(idx, label, prompt, idx == 1)
+        if idx == 2 and db_after.get("counts", {}).get("event", 0) == 0:
+            jobs = db_after.get("tables", {}).get("ingest_job", [])
+            if any(j.get("status") == "draft" for j in jobs):
+                confirm_prompt = "沒錯，確認卡內容完全正確，請立刻呼叫 confirm_event_draft 正式建立並釘選。"
+                _run_one(2.5, "turn2b_confirm_card", confirm_prompt, False)
+
+    return turn_results, cur_sid
+
+
+def _collect_doctor_and_eval(
+    *,
+    uv_bin: str,
+    env: dict[str, str],
+    sandbox: Path,
+    trace_dir: Path,
+    turn_results: list[dict[str, Any]],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    doc_proc = subprocess.run(
+        [uv_bin, "--directory", str(BACKEND_DIR), "run", "timeagent", "doctor", "--json"],
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    doctor_out = (
+        json.loads(doc_proc.stdout)
+        if doc_proc.returncode == 0
+        else {"healthy": False, "error": doc_proc.stderr}
+    )
+    ics_path = sandbox / "calendar.ics"
+    if ics_path.exists():
+        shutil.copy2(ics_path, trace_dir / "calendar.ics")
+    evaluation = _evaluate_harness(turn_results, ics_path, doctor_out)
+    return doctor_out, evaluation
+
+
 def _run_harness_codex(
     sandbox: Path,
     trace_dir: Path,
@@ -329,6 +469,7 @@ def _run_harness_codex(
     uv_bin: str,
     omlx_v1: str,
     model_id: str,
+    api_key: str,
     wire_api: str,
     timeout: int,
 ) -> dict[str, Any]:
@@ -342,12 +483,12 @@ def _run_harness_codex(
     from cryptography.fernet import Fernet
 
     secret_key = Fernet.generate_key().decode()
-    _init_sandbox_db(db_path, mem_dir, secret_key, omlx_v1, model_id)
+    _init_sandbox_db(db_path, mem_dir, secret_key, omlx_v1, model_id, api_key=api_key)
 
     env = dict(os.environ)
     env["PATH"] = _base_env_path()
     env["CODEX_HOME"] = str(codex_home)
-    env["OPENAI_API_KEY"] = "omlx"
+    env["OPENAI_API_KEY"] = api_key
     env["TP_DB_PATH"] = str(db_path)
     env["TP_MEMORY_DIR"] = str(mem_dir)
     env["TP_MEMORY_PROVIDER"] = "lite"
@@ -388,10 +529,9 @@ def _run_harness_codex(
     cfg_path.write_text(provider_header + existing_toml, encoding="utf-8")
     (trace_dir / "config.toml").write_text(cfg_path.read_text(encoding="utf-8"), encoding="utf-8")
 
-    turn_results: list[dict[str, Any]] = []
-    for idx, (label, prompt) in enumerate(TURNS, start=1):
-        if idx == 1:
-            cmd = [
+    def _build_cmd(is_first: bool, prompt: str, _sid: str | None) -> list[str]:
+        if is_first:
+            return [
                 codex_bin,
                 "exec",
                 "--json",
@@ -401,99 +541,30 @@ def _run_harness_codex(
                 str(workdir),
                 prompt,
             ]
-        else:
-            cmd = [
-                codex_bin,
-                "exec",
-                "resume",
-                "--last",
-                "--all",
-                "--json",
-                "--skip-git-repo-check",
-                "--dangerously-bypass-approvals-and-sandbox",
-                prompt,
-            ]
-        res = _run_subprocess(
-            cmd,
-            cwd=workdir,
-            env=env,
-            timeout=timeout,
-            stdout_path=trace_dir / f"{label}.stdout.jsonl",
-            stderr_path=trace_dir / f"{label}.stderr.log",
-        )
-        _, tools, final_text = _parse_jsonl_events(res["stdout"])
-        db_after = _dump_sqlite(db_path)
-        (trace_dir / f"{label}.db_after.json").write_text(json.dumps(db_after, ensure_ascii=False, indent=2), encoding="utf-8")
-        turn_results.append({
-            "turn": idx,
-            "label": label,
-            "prompt": prompt,
-            "returncode": res["returncode"],
-            "timed_out": res["timed_out"],
-            "latency_ms": res["latency_ms"],
-            "tools_called": tools,
-            "final_text": final_text,
-            "stderr_tail": res["stderr_tail"],
-            "db_after": db_after,
-        })
-        print(
-            f"  -> {label}: rc={res['returncode']} timed_out={res['timed_out']} {res['latency_ms']}ms tools={tools} counts={db_after.get('counts')}",
-            flush=True,
-        )
-        if idx == 2 and db_after.get("counts", {}).get("event", 0) == 0:
-            jobs = db_after.get("tables", {}).get("ingest_job", [])
-            if any(j.get("status") == "draft" for j in jobs):
-                confirm_prompt = "沒錯，確認卡內容完全正確，請立刻呼叫 confirm_event_draft 正式建立並釘選。"
-                cmd2b = [
-                    codex_bin,
-                    "exec",
-                    "resume",
-                    "--last",
-                    "--all",
-                    "--json",
-                    "--skip-git-repo-check",
-                    "--dangerously-bypass-approvals-and-sandbox",
-                    confirm_prompt,
-                ]
-                res2b = _run_subprocess(
-                    cmd2b,
-                    cwd=workdir,
-                    env=env,
-                    timeout=timeout,
-                    stdout_path=trace_dir / "turn2b_confirm_card.stdout.jsonl",
-                    stderr_path=trace_dir / "turn2b_confirm_card.stderr.log",
-                )
-                _, tools2b, final2b = _parse_jsonl_events(res2b["stdout"])
-                db2b = _dump_sqlite(db_path)
-                (trace_dir / "turn2b_confirm_card.db_after.json").write_text(json.dumps(db2b, ensure_ascii=False, indent=2), encoding="utf-8")
-                turn_results.append({
-                    "turn": 2.5,
-                    "label": "turn2b_confirm_card",
-                    "prompt": confirm_prompt,
-                    "returncode": res2b["returncode"],
-                    "timed_out": res2b["timed_out"],
-                    "latency_ms": res2b["latency_ms"],
-                    "tools_called": tools2b,
-                    "final_text": final2b,
-                    "stderr_tail": res2b["stderr_tail"],
-                    "db_after": db2b,
-                })
-                print(
-                    f"  -> turn2b_confirm_card: rc={res2b['returncode']} timed_out={res2b['timed_out']} {res2b['latency_ms']}ms tools={tools2b} counts={db2b.get('counts')}",
-                    flush=True,
-                )
+        return [
+            codex_bin,
+            "exec",
+            "resume",
+            "--last",
+            "--all",
+            "--json",
+            "--skip-git-repo-check",
+            "--dangerously-bypass-approvals-and-sandbox",
+            prompt,
+        ]
 
-    doc_proc = subprocess.run(
-        [uv_bin, "--directory", str(BACKEND_DIR), "run", "timeagent", "doctor", "--json"],
+    turn_results, _ = _execute_turn_loop(
+        sandbox=sandbox,
+        trace_dir=trace_dir,
+        workdir=workdir,
+        db_path=db_path,
         env=env,
-        capture_output=True,
-        text=True,
+        timeout=timeout,
+        build_cmd=_build_cmd,
     )
-    doctor_out = json.loads(doc_proc.stdout) if doc_proc.returncode == 0 else {"healthy": False, "error": doc_proc.stderr}
-    ics_path = sandbox / "calendar.ics"
-    if ics_path.exists():
-        shutil.copy2(ics_path, trace_dir / "calendar.ics")
-    evaluation = _evaluate_harness(turn_results, ics_path, doctor_out)
+    doctor_out, evaluation = _collect_doctor_and_eval(
+        uv_bin=uv_bin, env=env, sandbox=sandbox, trace_dir=trace_dir, turn_results=turn_results
+    )
     return {
         "harness": "codex",
         "version": subprocess.check_output([codex_bin, "--version"], env=env, text=True).strip(),
@@ -511,6 +582,7 @@ def _run_harness_pi(
     uv_bin: str,
     omlx_v1: str,
     model_id: str,
+    api_key: str,
     timeout: int,
 ) -> dict[str, Any]:
     pi_bin = _find_bin("pi")
@@ -525,7 +597,7 @@ def _run_harness_pi(
     from cryptography.fernet import Fernet
 
     secret_key = Fernet.generate_key().decode()
-    _init_sandbox_db(db_path, mem_dir, secret_key, omlx_v1, model_id)
+    _init_sandbox_db(db_path, mem_dir, secret_key, omlx_v1, model_id, api_key=api_key)
 
     env = dict(os.environ)
     env["PATH"] = _base_env_path()
@@ -551,7 +623,7 @@ def _run_harness_pi(
             "omlx": {
                 "baseUrl": omlx_v1,
                 "api": "openai-completions",
-                "apiKey": "omlx",
+                "apiKey": api_key,
                 "compat": {
                     "supportsDeveloperRole": False,
                     "supportsReasoningEffort": False,
@@ -572,11 +644,12 @@ def _run_harness_pi(
     }
     models_path = pi_home / "models.json"
     models_path.write_text(json.dumps(models_cfg, ensure_ascii=False, indent=2), encoding="utf-8")
-    (trace_dir / "models.json").write_text(models_path.read_text(encoding="utf-8"), encoding="utf-8")
+    redacted_cfg = json.loads(json.dumps(models_cfg))
+    redacted_cfg["providers"]["omlx"]["apiKey"] = "<REDACTED>"
+    (trace_dir / "models.json").write_text(json.dumps(redacted_cfg, ensure_ascii=False, indent=2), encoding="utf-8")
     shutil.copy2(pi_home / "extensions" / "timeagent-mcp.ts", trace_dir / "timeagent-mcp.ts")
 
-    turn_results: list[dict[str, Any]] = []
-    for idx, (label, prompt) in enumerate(TURNS, start=1):
+    def _build_cmd(is_first: bool, prompt: str, _sid: str | None) -> list[str]:
         cmd = [
             pi_bin,
             "--provider",
@@ -589,49 +662,23 @@ def _run_harness_pi(
             str(sess_dir),
             "-p",
         ]
-        if idx > 1:
+        if not is_first:
             cmd.append("--continue")
         cmd.append(prompt)
+        return cmd
 
-        res = _run_subprocess(
-            cmd,
-            cwd=workdir,
-            env=env,
-            timeout=timeout,
-            stdout_path=trace_dir / f"{label}.stdout.jsonl",
-            stderr_path=trace_dir / f"{label}.stderr.log",
-        )
-        _, tools, final_text = _parse_jsonl_events(res["stdout"])
-        db_after = _dump_sqlite(db_path)
-        (trace_dir / f"{label}.db_after.json").write_text(json.dumps(db_after, ensure_ascii=False, indent=2), encoding="utf-8")
-        turn_results.append({
-            "turn": idx,
-            "label": label,
-            "prompt": prompt,
-            "returncode": res["returncode"],
-            "timed_out": res["timed_out"],
-            "latency_ms": res["latency_ms"],
-            "tools_called": tools,
-            "final_text": final_text,
-            "stderr_tail": res["stderr_tail"],
-            "db_after": db_after,
-        })
-        print(
-            f"  -> {label}: rc={res['returncode']} timed_out={res['timed_out']} {res['latency_ms']}ms tools={tools} counts={db_after.get('counts')}",
-            flush=True,
-        )
-
-    doc_proc = subprocess.run(
-        [uv_bin, "--directory", str(BACKEND_DIR), "run", "timeagent", "doctor", "--json"],
+    turn_results, _ = _execute_turn_loop(
+        sandbox=sandbox,
+        trace_dir=trace_dir,
+        workdir=workdir,
+        db_path=db_path,
         env=env,
-        capture_output=True,
-        text=True,
+        timeout=timeout,
+        build_cmd=_build_cmd,
     )
-    doctor_out = json.loads(doc_proc.stdout) if doc_proc.returncode == 0 else {"healthy": False, "error": doc_proc.stderr}
-    ics_path = sandbox / "calendar.ics"
-    if ics_path.exists():
-        shutil.copy2(ics_path, trace_dir / "calendar.ics")
-    evaluation = _evaluate_harness(turn_results, ics_path, doctor_out)
+    doctor_out, evaluation = _collect_doctor_and_eval(
+        uv_bin=uv_bin, env=env, sandbox=sandbox, trace_dir=trace_dir, turn_results=turn_results
+    )
     return {
         "harness": "pi",
         "version": subprocess.check_output([pi_bin, "--version"], env=env, text=True).strip(),
@@ -648,6 +695,7 @@ def _run_harness_claude(
     uv_bin: str,
     omlx_root: str,
     model_id: str,
+    api_key: str,
     timeout: int,
 ) -> dict[str, Any]:
     claude_bin = _find_bin("claude")
@@ -660,14 +708,14 @@ def _run_harness_claude(
     from cryptography.fernet import Fernet
 
     secret_key = Fernet.generate_key().decode()
-    _init_sandbox_db(db_path, mem_dir, secret_key, f"{omlx_root}/v1", model_id)
+    _init_sandbox_db(db_path, mem_dir, secret_key, f"{omlx_root}/v1", model_id, api_key=api_key)
 
     env = dict(os.environ)
     env["PATH"] = _base_env_path()
     env["CLAUDE_CONFIG_DIR"] = str(claude_home)
     env["ANTHROPIC_BASE_URL"] = omlx_root
-    env["ANTHROPIC_API_KEY"] = "omlx"
-    env["ANTHROPIC_AUTH_TOKEN"] = "omlx"
+    env["ANTHROPIC_API_KEY"] = api_key
+    env["ANTHROPIC_AUTH_TOKEN"] = api_key
     env["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] = "1"
     env["TP_DB_PATH"] = str(db_path)
     env["TP_MEMORY_DIR"] = str(mem_dir)
@@ -705,8 +753,8 @@ def _run_harness_claude(
     (trace_dir / "mcp.json").write_text(mcp_path.read_text(encoding="utf-8"), encoding="utf-8")
 
     session_uuid = str(uuid.uuid4())
-    turn_results: list[dict[str, Any]] = []
-    for idx, (label, prompt) in enumerate(TURNS, start=1):
+
+    def _build_cmd(is_first: bool, prompt: str, _sid: str | None) -> list[str]:
         cmd = [
             claude_bin,
             "-p",
@@ -720,51 +768,25 @@ def _run_harness_claude(
             "--model",
             model_id,
         ]
-        if idx == 1:
+        if is_first:
             cmd.extend(["--session-id", session_uuid])
         else:
             cmd.extend(["--resume", session_uuid])
         cmd.append(prompt)
+        return cmd
 
-        res = _run_subprocess(
-            cmd,
-            cwd=workdir,
-            env=env,
-            timeout=timeout,
-            stdout_path=trace_dir / f"{label}.stdout.jsonl",
-            stderr_path=trace_dir / f"{label}.stderr.log",
-        )
-        _, tools, final_text = _parse_jsonl_events(res["stdout"])
-        db_after = _dump_sqlite(db_path)
-        (trace_dir / f"{label}.db_after.json").write_text(json.dumps(db_after, ensure_ascii=False, indent=2), encoding="utf-8")
-        turn_results.append({
-            "turn": idx,
-            "label": label,
-            "prompt": prompt,
-            "returncode": res["returncode"],
-            "timed_out": res["timed_out"],
-            "latency_ms": res["latency_ms"],
-            "tools_called": tools,
-            "final_text": final_text,
-            "stderr_tail": res["stderr_tail"],
-            "db_after": db_after,
-        })
-        print(
-            f"  -> {label}: rc={res['returncode']} timed_out={res['timed_out']} {res['latency_ms']}ms tools={tools} counts={db_after.get('counts')}",
-            flush=True,
-        )
-
-    doc_proc = subprocess.run(
-        [uv_bin, "--directory", str(BACKEND_DIR), "run", "timeagent", "doctor", "--json"],
+    turn_results, _ = _execute_turn_loop(
+        sandbox=sandbox,
+        trace_dir=trace_dir,
+        workdir=workdir,
+        db_path=db_path,
         env=env,
-        capture_output=True,
-        text=True,
+        timeout=timeout,
+        build_cmd=_build_cmd,
     )
-    doctor_out = json.loads(doc_proc.stdout) if doc_proc.returncode == 0 else {"healthy": False, "error": doc_proc.stderr}
-    ics_path = sandbox / "calendar.ics"
-    if ics_path.exists():
-        shutil.copy2(ics_path, trace_dir / "calendar.ics")
-    evaluation = _evaluate_harness(turn_results, ics_path, doctor_out)
+    doctor_out, evaluation = _collect_doctor_and_eval(
+        uv_bin=uv_bin, env=env, sandbox=sandbox, trace_dir=trace_dir, turn_results=turn_results
+    )
     return {
         "harness": "claude",
         "version": subprocess.check_output([claude_bin, "--version"], env=env, text=True).strip(),
@@ -775,25 +797,305 @@ def _run_harness_claude(
     }
 
 
+def _run_harness_hermes(
+    sandbox: Path,
+    trace_dir: Path,
+    *,
+    uv_bin: str,
+    omlx_v1: str,
+    model_id: str,
+    api_key: str,
+    timeout: int,
+) -> dict[str, Any]:
+    hermes_cmd, hermes_extra_env = _find_hermes_cmd()
+    hermes_home = sandbox / "hermes_home"
+    workdir = sandbox / "workdir"
+    workdir.mkdir(parents=True, exist_ok=True)
+    db_path = sandbox / "timeagent.db"
+    mem_dir = sandbox / "memory"
+
+    from cryptography.fernet import Fernet
+
+    secret_key = Fernet.generate_key().decode()
+    _init_sandbox_db(db_path, mem_dir, secret_key, omlx_v1, model_id, api_key=api_key)
+
+    env = dict(os.environ)
+    env["PATH"] = _base_env_path()
+    env.update(hermes_extra_env)
+    env["HERMES_HOME"] = str(hermes_home)
+    env["OPENAI_API_KEY"] = api_key
+    env["TP_DATA_DIR"] = str(sandbox)
+    env["TP_DB_PATH"] = str(db_path)
+    env["TP_MEMORY_DIR"] = str(mem_dir)
+    env["TP_MEMORY_PROVIDER"] = "lite"
+    env["TP_SECRET_KEY"] = secret_key
+    env["TP_RUN_SCHEDULER"] = "0"
+
+    install_proc = subprocess.run(
+        [uv_bin, "--directory", str(BACKEND_DIR), "run", "timeagent", "install", "--target", "hermes"],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    (trace_dir / "install_output.txt").write_text(install_proc.stdout + "\n" + install_proc.stderr, encoding="utf-8")
+    if (hermes_home / "AGENTS.md").is_file():
+        shutil.copy2(hermes_home / "AGENTS.md", workdir / "AGENTS.md")
+
+    cfg_yaml = (
+        "model:\n"
+        '  provider: "custom"\n'
+        f'  base_url: {json.dumps(omlx_v1)}\n'
+        f'  default: {json.dumps(model_id)}\n'
+        f'  api_key: {json.dumps(api_key)}\n'
+        "providers:\n"
+        "  custom:\n"
+        '    name: "TimeAgent Relay"\n'
+        f'    base_url: {json.dumps(omlx_v1)}\n'
+        f'    default_model: {json.dumps(model_id)}\n'
+        f'    api_key: {json.dumps(api_key)}\n'
+        "mcp_servers:\n"
+        "  timeagent:\n"
+        f'    command: {json.dumps(uv_bin)}\n'
+        "    args:\n"
+        '      - "--directory"\n'
+        f'      - {json.dumps(str(BACKEND_DIR))}\n'
+        '      - "run"\n'
+        '      - "timeagent-mcp"\n'
+        "    env:\n"
+        f'      TP_DATA_DIR: {json.dumps(str(sandbox))}\n'
+        f'      TP_DB_PATH: {json.dumps(str(db_path))}\n'
+        f'      TP_MEMORY_DIR: {json.dumps(str(mem_dir))}\n'
+        '      TP_MEMORY_PROVIDER: "lite"\n'
+        f'      TP_SECRET_KEY: {json.dumps(secret_key)}\n'
+        '      TP_RUN_SCHEDULER: "0"\n'
+        "    enabled: true\n"
+    )
+    (hermes_home / "config.yaml").write_text(cfg_yaml, encoding="utf-8")
+    (hermes_home / ".env").write_text(f"OPENAI_API_KEY={api_key}\n", encoding="utf-8")
+    (trace_dir / "config.yaml").write_text(cfg_yaml.replace(api_key, "<REDACTED>"), encoding="utf-8")
+
+    session_name = f"ta_v23_{uuid.uuid4().hex[:8]}"
+
+    def _build_cmd(is_first: bool, prompt: str, _sid: str | None) -> list[str]:
+        cmd = [
+            *hermes_cmd,
+            "chat",
+            "-q",
+            prompt,
+            "--format",
+            "stream-json",
+            "--continue",
+            session_name,
+            "--yolo",
+            "-Q",
+        ]
+        if is_first:
+            cmd.append("--create-if-missing")
+        return cmd
+
+    try:
+        turn_results, resolved_sid = _execute_turn_loop(
+            sandbox=sandbox,
+            trace_dir=trace_dir,
+            workdir=workdir,
+            db_path=db_path,
+            env=env,
+            timeout=timeout,
+            build_cmd=_build_cmd,
+        )
+    finally:
+        subprocess.run([*hermes_cmd, "gateway", "stop"], env=env, capture_output=True, text=True, timeout=15)
+
+    doctor_out, evaluation = _collect_doctor_and_eval(
+        uv_bin=uv_bin, env=env, sandbox=sandbox, trace_dir=trace_dir, turn_results=turn_results
+    )
+    ver_proc = subprocess.run([*hermes_cmd, "--version"], env=env, capture_output=True, text=True)
+    version_line = (ver_proc.stdout.strip().splitlines() or ["hermes"])[0]
+    return {
+        "harness": "hermes",
+        "version": version_line,
+        "session_id": resolved_sid or session_name,
+        "turns": turn_results,
+        "doctor": doctor_out,
+        "evaluation": evaluation,
+    }
+
+
+def _run_harness_dsh(
+    sandbox: Path,
+    trace_dir: Path,
+    *,
+    uv_bin: str,
+    omlx_v1: str,
+    model_id: str,
+    api_key: str,
+    dsh_api: str,
+    timeout: int,
+) -> dict[str, Any]:
+    dsh_bin = _find_bin("dsh")
+    dsh_home = sandbox / "dsh_home"
+    workdir = sandbox / "workdir"
+    workdir.mkdir(parents=True, exist_ok=True)
+    db_path = sandbox / "timeagent.db"
+    mem_dir = sandbox / "memory"
+
+    from cryptography.fernet import Fernet
+
+    secret_key = Fernet.generate_key().decode()
+    _init_sandbox_db(db_path, mem_dir, secret_key, omlx_v1, model_id, api_key=api_key)
+
+    env = dict(os.environ)
+    env["PATH"] = _base_env_path()
+    env["DSH_HOME"] = str(dsh_home)
+    env["OMLX_API_KEY"] = api_key
+    env["TP_DATA_DIR"] = str(sandbox)
+    env["TP_DB_PATH"] = str(db_path)
+    env["TP_MEMORY_DIR"] = str(mem_dir)
+    env["TP_MEMORY_PROVIDER"] = "lite"
+    env["TP_SECRET_KEY"] = secret_key
+    env["TP_RUN_SCHEDULER"] = "0"
+
+    install_proc = subprocess.run(
+        [uv_bin, "--directory", str(BACKEND_DIR), "run", "timeagent", "install", "--target", "dsh"],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    (trace_dir / "install_output.txt").write_text(install_proc.stdout + "\n" + install_proc.stderr, encoding="utf-8")
+    if (dsh_home / "AGENTS.md").is_file():
+        shutil.copy2(dsh_home / "AGENTS.md", workdir / "AGENTS.md")
+
+    patch_yaml = (
+        "- id: llm-deepseek\n"
+        "  disabled: true\n"
+        "- id: llm-deepseek-account\n"
+        "  disabled: true\n"
+        "- id: deepseek-account\n"
+        "  disabled: true\n"
+        "- id: llm-pi-ai\n"
+        "  config:\n"
+        "    providers:\n"
+        "      omlx:\n"
+        '        displayName: "Local oMLX"\n'
+        '        apiKeyEnv: "OMLX_API_KEY"\n'
+        f'        api: {json.dumps(dsh_api)}\n'
+        f'        baseURL: {json.dumps(omlx_v1)}\n'
+        "        models:\n"
+        f'          - id: {json.dumps(model_id)}\n'
+        f'            name: {json.dumps(model_id)}\n'
+        "            input:\n"
+        "              - text\n"
+        "            contextWindow: 65536\n"
+        "            maxTokens: 8192\n"
+        "- id: agent-default-model\n"
+        "  config:\n"
+        '    provider: "omlx"\n'
+        f'    model: {json.dumps(model_id)}\n'
+        "- insert:\n"
+        "    - id: mcp-timeagent\n"
+        '      name: "@deepseek-ai/dsh-mcp-client"\n'
+        "      config:\n"
+        "        serverName: timeagent\n"
+        "        transport: stdio\n"
+        f'        command: {json.dumps(uv_bin)}\n'
+        "        args:\n"
+        '          - "--directory"\n'
+        f'          - {json.dumps(str(BACKEND_DIR))}\n'
+        '          - "run"\n'
+        '          - "timeagent-mcp"\n'
+        "        env:\n"
+        f'          TP_DATA_DIR: {json.dumps(str(sandbox))}\n'
+        f'          TP_DB_PATH: {json.dumps(str(db_path))}\n'
+        f'          TP_MEMORY_DIR: {json.dumps(str(mem_dir))}\n'
+        '          TP_MEMORY_PROVIDER: "lite"\n'
+        f'          TP_SECRET_KEY: {json.dumps(secret_key)}\n'
+        '          TP_RUN_SCHEDULER: "0"\n'
+        "        toolCallTimeoutMs: 60000\n"
+    )
+    patch_path = sandbox / "cordis.patch.yml"
+    patch_path.write_text(patch_yaml, encoding="utf-8")
+    (trace_dir / "cordis.patch.yml").write_text(patch_yaml, encoding="utf-8")
+
+    def _build_cmd(_is_first: bool, prompt: str, sid: str | None) -> list[str]:
+        cmd = [
+            dsh_bin,
+            "--profile",
+            "headless",
+            "--patch",
+            str(patch_path),
+            "--json",
+            "--permission-mode",
+            "danger-full-access",
+            "--approval-policy",
+            "never",
+        ]
+        if sid:
+            cmd.extend(["--session-id", sid])
+        cmd.append(prompt)
+        return cmd
+
+    turn_results, resolved_sid = _execute_turn_loop(
+        sandbox=sandbox,
+        trace_dir=trace_dir,
+        workdir=workdir,
+        db_path=db_path,
+        env=env,
+        timeout=timeout,
+        build_cmd=_build_cmd,
+    )
+    doctor_out, evaluation = _collect_doctor_and_eval(
+        uv_bin=uv_bin, env=env, sandbox=sandbox, trace_dir=trace_dir, turn_results=turn_results
+    )
+    return {
+        "harness": "dsh",
+        "version": subprocess.check_output([dsh_bin, "--version"], env=env, text=True).strip(),
+        "wire_api": dsh_api,
+        "session_id": resolved_sid,
+        "turns": turn_results,
+        "doctor": doctor_out,
+        "evaluation": evaluation,
+    }
+
+
+def _resolve_trace_root(raw_trace_root: str | None) -> Path:
+    if not raw_trace_root:
+        return REPO_ROOT / "benchmarks" / "results" / "raw_traces" / "multi_harness"
+    p = Path(raw_trace_root).expanduser()
+    if p.is_absolute():
+        return p
+    if p.parts and p.parts[0] == "benchmarks":
+        return REPO_ROOT / p
+    return (Path.cwd() / p).resolve()
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--harnesses", default="codex,pi,claude", help="Comma-separated list: codex,pi,claude")
+    ap.add_argument("--harnesses", default="codex,pi,claude", help="Comma-separated list: codex,pi,claude,hermes,dsh")
     ap.add_argument("--attempt-tag", default="attempt_1_raw")
     ap.add_argument("--omlx-root", default="http://127.0.0.1:18000")
     ap.add_argument("--model-id", default="Qwen3.8-27B-oQ8h-mtp:nothink")
     ap.add_argument("--codex-wire-api", default="responses")
+    ap.add_argument("--dsh-api", default="openai-responses", help="DSH llm-pi-ai api protocol (openai-responses or openai-completions)")
+    ap.add_argument(
+        "--api-key",
+        default=os.environ.get("NCUT_API_KEY") or os.environ.get("OMLX_API_KEY") or "omlx",
+        help="Bearer API key for LLM endpoint",
+    )
     ap.add_argument("--timeout", type=int, default=240)
+    ap.add_argument("--trace-root", default=None, help="Override trace directory root (default: benchmarks/results/raw_traces/multi_harness)")
     args = ap.parse_args()
 
     import httpx
 
     omlx_root = args.omlx_root.rstrip("/")
     omlx_v1 = f"{omlx_root}/v1"
-    r = httpx.get(f"{omlx_v1}/models", timeout=10.0)
+    r = httpx.get(f"{omlx_v1}/models", headers={"Authorization": f"Bearer {args.api_key}"}, timeout=10.0)
     r.raise_for_status()
 
     uv_bin = _find_uv()
-    trace_root = REPO_ROOT / "benchmarks" / "results" / "raw_traces" / "multi_harness"
+    trace_root = _resolve_trace_root(args.trace_root)
     trace_root.mkdir(parents=True, exist_ok=True)
 
     summary_path = trace_root / "summary.json"
@@ -818,15 +1120,23 @@ def main() -> int:
         print(f"=== Running harness={h} ({args.attempt_tag}) against {omlx_root} ===", flush=True)
         if h == "codex":
             res = _run_harness_codex(
-                sandbox, tdir, uv_bin=uv_bin, omlx_v1=omlx_v1, model_id=args.model_id, wire_api=args.codex_wire_api, timeout=args.timeout
+                sandbox, tdir, uv_bin=uv_bin, omlx_v1=omlx_v1, model_id=args.model_id, api_key=args.api_key, wire_api=args.codex_wire_api, timeout=args.timeout
             )
         elif h == "pi":
             res = _run_harness_pi(
-                sandbox, tdir, uv_bin=uv_bin, omlx_v1=omlx_v1, model_id=args.model_id, timeout=args.timeout
+                sandbox, tdir, uv_bin=uv_bin, omlx_v1=omlx_v1, model_id=args.model_id, api_key=args.api_key, timeout=args.timeout
             )
         elif h == "claude":
             res = _run_harness_claude(
-                sandbox, tdir, uv_bin=uv_bin, omlx_root=omlx_root, model_id=args.model_id, timeout=args.timeout
+                sandbox, tdir, uv_bin=uv_bin, omlx_root=omlx_root, model_id=args.model_id, api_key=args.api_key, timeout=args.timeout
+            )
+        elif h == "hermes":
+            res = _run_harness_hermes(
+                sandbox, tdir, uv_bin=uv_bin, omlx_v1=omlx_v1, model_id=args.model_id, api_key=args.api_key, timeout=args.timeout
+            )
+        elif h == "dsh":
+            res = _run_harness_dsh(
+                sandbox, tdir, uv_bin=uv_bin, omlx_v1=omlx_v1, model_id=args.model_id, api_key=args.api_key, dsh_api=args.dsh_api, timeout=args.timeout
             )
         else:
             raise ValueError(f"Unsupported harness: {h}")
@@ -835,13 +1145,18 @@ def main() -> int:
         res["timestamp_utc"] = datetime.now(timezone.utc).isoformat()
         (tdir / "report.json").write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"--- Finished {h}/{args.attempt_tag}: {res['evaluation']} ---", flush=True)
-        summary["runs"].append({
+        run_record = {
             "harness": h,
             "attempt_tag": args.attempt_tag,
             "version": res["version"],
             "evaluation": res["evaluation"],
             "report_rel": str(tdir.relative_to(trace_root) / "report.json"),
-        })
+        }
+        summary["runs"] = [
+            row for row in summary["runs"]
+            if not (row.get("harness") == h and row.get("attempt_tag") == args.attempt_tag)
+        ]
+        summary["runs"].append(run_record)
 
     summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     return 0

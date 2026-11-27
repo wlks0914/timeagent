@@ -1,0 +1,38 @@
+{
+  "text_model": {
+    "id": 1,
+    "priority": 1,
+    "display_name": "Endpoint up/mistral-small-4",
+    "provider": "openai_compatible",
+    "deployment": "up/mistral-small-4",
+    "usage": "all",
+    "endpoint": "https://mm.ncut.edu.tw/api/v1",
+    "enabled": true,
+    "allow_personal_data": true,
+    "is_default": true,
+    "key_hint": "…cc94"
+  },
+  "asr_model": {
+    "id": 2,
+    "priority": 2,
+    "display_name": "Endpoint up/whisper-1",
+    "provider": "openai_compatible",
+    "deployment": "up/whisper-1",
+    "usage": "speech",
+    "endpoint": "https://mm.ncut.edu.tw/api/v1",
+    "enabled": true,
+    "allow_personal_data": true,
+    "is_default": false,
+    "key_hint": "…cc94"
+  },
+  "ping_text": {
+    "ok": true,
+    "latency_ms": 226,
+    "message": "連線成功（226 ms）"
+  },
+  "ping_asr": {
+    "ok": true,
+    "latency_ms": 573,
+    "message": "連線成功（573 ms）"
+  }
+}

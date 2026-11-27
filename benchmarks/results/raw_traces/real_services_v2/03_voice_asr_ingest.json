@@ -1,0 +1,12 @@
+{
+  "synthesis": {
+    "ok": true,
+    "voice": "Meijia",
+    "bytes": 142928
+  },
+  "status_code": 400,
+  "latency_ms": 3515.6,
+  "response": {
+    "detail": "沒有可用的模型或全部失敗：Error code: 429 - No deployments available for selected model, Try again in 5 seconds. Passed model=up/mistral-small-4. pre-call-checks=False, cooldown_list=['5ad4f605f4b1c8de29371ad150ebd0a17c5fe301382ff7ece057a9b5304bd6de']"
+  }
+}

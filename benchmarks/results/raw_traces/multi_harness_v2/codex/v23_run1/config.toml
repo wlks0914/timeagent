@@ -1,0 +1,16 @@
+model = "up/mistral-small-4"
+model_provider = "omlx"
+
+[model_providers.omlx]
+name = "oMLX Local"
+base_url = "https://mm.ncut.edu.tw/api/v1"
+env_key = "OPENAI_API_KEY"
+wire_api = "chat"
+
+# --- timeagent-mcp:start ---
+[mcp_servers.timeagent]
+command = "/Users/wlk0615/.local/bin/uv"
+args = ["--directory", "/private/tmp/timeagent_v23_e2e/backend", "run", "timeagent-mcp"]
+startup_timeout_sec = 20
+env = { TP_DB_PATH = "/tmp/ta_harness_codex/timeagent.db", TP_MEMORY_DIR = "/tmp/ta_harness_codex/memory", TP_MEMORY_PROVIDER = "lite", TP_SECRET_KEY = "A98j7m5Bl0IK3V-eDTart_JGOJIFB2FNO-DMu66OoQo=", TP_RUN_SCHEDULER = "0" }
+# --- timeagent-mcp:end ---

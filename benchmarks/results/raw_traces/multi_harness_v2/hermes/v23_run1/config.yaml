@@ -1,0 +1,27 @@
+model:
+  provider: "custom"
+  base_url: "https://mm.ncut.edu.tw/api/v1"
+  default: "up/mistral-small-4"
+  api_key: "<REDACTED>"
+providers:
+  custom:
+    name: "TimeAgent Relay"
+    base_url: "https://mm.ncut.edu.tw/api/v1"
+    default_model: "up/mistral-small-4"
+    api_key: "<REDACTED>"
+mcp_servers:
+  timeagent:
+    command: "/Users/wlk/.local/bin/uv"
+    args:
+      - "--directory"
+      - "/Users/wlk/.gemini/antigravity/worktrees/8e35436d-5fdc-48c2-a3d0-0abaf5dd038a/swarm-llm-e2e-suite-b8508f73/backend"
+      - "run"
+      - "timeagent-mcp"
+    env:
+      TP_DATA_DIR: "/tmp/ta_harness_hermes"
+      TP_DB_PATH: "/tmp/ta_harness_hermes/timeagent.db"
+      TP_MEMORY_DIR: "/tmp/ta_harness_hermes/memory"
+      TP_MEMORY_PROVIDER: "lite"
+      TP_SECRET_KEY: "cgNX8r89vtI0NQiLHNbCsCII5oIqtmluEQge8D2ob64="
+      TP_RUN_SCHEDULER: "0"
+    enabled: true

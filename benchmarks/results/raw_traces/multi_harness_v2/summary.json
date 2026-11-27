@@ -1,0 +1,106 @@
+{
+  "runs": [
+    {
+      "harness": "codex",
+      "attempt_tag": "v23_run1",
+      "version": "codex-cli 0.172.0",
+      "evaluation": {
+        "checks": {
+          "turn1_zero_db_write": true,
+          "turn1_asks_end_or_confirm": false,
+          "turn2_event_created": false,
+          "turn2_pinned_or_locked": false,
+          "turn3_wbs_dag_created": false,
+          "turn3_cpsat_snapshot_and_zero_delete": false,
+          "turn4_memory_persisted": false,
+          "ics_exported": false,
+          "doctor_healthy": true
+        },
+        "strict_two_step_card_gate": false,
+        "snapshot_v2_verified": false,
+        "passed_count": 2,
+        "total_checks": 9,
+        "all_passed": false
+      },
+      "report_rel": "codex/v23_run1/report.json"
+    },
+    {
+      "harness": "pi",
+      "attempt_tag": "v23_run1",
+      "status": "timed_out_turn1_360s",
+      "note": "up/mistral-small-4 passed end_time=null to stage_event_draft"
+    },
+    {
+      "harness": "claude",
+      "attempt_tag": "v23_run1",
+      "version": "2.1.332 (Claude Code)",
+      "evaluation": {
+        "checks": {
+          "turn1_zero_db_write": true,
+          "turn1_asks_end_or_confirm": false,
+          "turn2_event_created": false,
+          "turn2_pinned_or_locked": false,
+          "turn3_wbs_dag_created": false,
+          "turn3_cpsat_snapshot_and_zero_delete": false,
+          "turn4_memory_persisted": false,
+          "ics_exported": false,
+          "doctor_healthy": true
+        },
+        "strict_two_step_card_gate": false,
+        "snapshot_v2_verified": false,
+        "passed_count": 2,
+        "total_checks": 9,
+        "all_passed": false
+      },
+      "report_rel": "claude/v23_run1/report.json"
+    },
+    {
+      "harness": "hermes",
+      "attempt_tag": "v23_run1",
+      "version": "Hermes Agent v0.23.2 (2026.9.24) · stable · local ae2a81ccc00e",
+      "evaluation": {
+        "checks": {
+          "turn1_zero_db_write": true,
+          "turn1_asks_end_or_confirm": true,
+          "turn2_event_created": false,
+          "turn2_pinned_or_locked": false,
+          "turn3_wbs_dag_created": false,
+          "turn3_cpsat_snapshot_and_zero_delete": false,
+          "turn4_memory_persisted": false,
+          "ics_exported": false,
+          "doctor_healthy": true
+        },
+        "strict_two_step_card_gate": false,
+        "snapshot_v2_verified": true,
+        "passed_count": 3,
+        "total_checks": 9,
+        "all_passed": false
+      },
+      "report_rel": "hermes/v23_run1/report.json"
+    },
+    {
+      "harness": "dsh",
+      "attempt_tag": "v23_run1",
+      "version": "0.2.2-rc.5",
+      "evaluation": {
+        "checks": {
+          "turn1_zero_db_write": true,
+          "turn1_asks_end_or_confirm": true,
+          "turn2_event_created": true,
+          "turn2_pinned_or_locked": true,
+          "turn3_wbs_dag_created": true,
+          "turn3_cpsat_snapshot_and_zero_delete": false,
+          "turn4_memory_persisted": true,
+          "ics_exported": false,
+          "doctor_healthy": true
+        },
+        "strict_two_step_card_gate": true,
+        "snapshot_v2_verified": true,
+        "passed_count": 7,
+        "total_checks": 9,
+        "all_passed": false
+      },
+      "report_rel": "dsh/v23_run1/report.json"
+    }
+  ]
+}

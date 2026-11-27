@@ -1,0 +1,18 @@
+=== DSH (Cordis Harness) (~/.dsh/skills/ + ~/.dsh/AGENTS.md) ===
+已同步 3 份 Portable Skills 至：/tmp/ta_harness_dsh/dsh_home/skills
+已冪等更新常駐規範（保留既有內容）：/tmp/ta_harness_dsh/dsh_home/AGENTS.md
+請將以下 Cordis Patch YAML 加入 ~/.dsh/profiles/desktop/cordis.patch.yml（或以 dsh --patch 掛載，將套件作用域替換為實際環境的 @-package 名稱）：
+- insert:
+    - id: mcp-timeagent
+      name: "@cordis-mcp/dsh-mcp-client"
+      config:
+        serverName: timeagent
+        transport: stdio
+        command: "/Users/wlk/.local/bin/uv"
+        args:
+          - "--directory"
+          - "/Users/wlk/.gemini/antigravity/worktrees/8e35436d-5fdc-48c2-a3d0-0abaf5dd038a/swarm-llm-e2e-suite-b8508f73/backend"
+          - "run"
+          - "timeagent-mcp"
+        toolCallTimeoutMs: 60000
+

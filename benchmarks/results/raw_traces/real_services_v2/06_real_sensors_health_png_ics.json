@@ -1,0 +1,83 @@
+{
+  "context_sync_latency_ms": 2237.3,
+  "context_sync": {
+    "synced": {
+      "weather": "ok",
+      "traffic": "ok"
+    },
+    "context": {
+      "weather": {
+        "location": "彰化縣",
+        "latitude": 24.0818,
+        "longitude": 120.5584,
+        "condition": "陰天",
+        "rain_prob": 11,
+        "current_temp_c": 20.3,
+        "min_temp_c": 20,
+        "max_temp_c": 27,
+        "provider": "open_meteo",
+        "status": "ok",
+        "fetched_at": "2026-11-27T14:19:24+00:00"
+      },
+      "traffic": {
+        "origin": "國立彰化師範大學",
+        "destination": "台中車站",
+        "travel_mode": "DRIVE",
+        "duration_minutes": 23,
+        "static_duration_minutes": 23,
+        "delay_minutes": 0,
+        "distance_km": 16.94,
+        "provider": "osrm",
+        "status": "ok",
+        "fetched_at": "2026-11-27T14:19:24+00:00"
+      }
+    }
+  },
+  "health_webhook": {
+    "status": "ok",
+    "health": {
+      "sleep_hours": 6.0,
+      "hrv_ms": 31.5,
+      "resting_hr": 77.0,
+      "steps_today": 8420,
+      "subjective_energy": 3,
+      "source_device": "iphone_apple_watch_test"
+    },
+    "energy_curve": {
+      "is_fallback": false,
+      "energy_score": 64,
+      "fatigue_level": "moderate",
+      "recovery_break_minutes": 10,
+      "hourly_curve": {
+        "0": 2,
+        "1": 2,
+        "2": 2,
+        "3": 2,
+        "4": 2,
+        "5": 2,
+        "6": 2,
+        "7": 2,
+        "8": 2,
+        "9": 3,
+        "10": 3,
+        "11": 3,
+        "12": 2,
+        "13": 1,
+        "14": 1,
+        "15": 2,
+        "16": 2,
+        "17": 2,
+        "18": 2,
+        "19": 2,
+        "20": 2,
+        "21": 1,
+        "22": 1,
+        "23": 2
+      },
+      "summary": "精力指數 64/100（疲勞度：moderate，睡眠 6.0 小時，高專注後緩衝 10 分鐘）"
+    }
+  },
+  "status_png_bytes": 73075,
+  "exported_full_ics_bytes": 2015,
+  "exported_privacy_ics_bytes": 1513
+}

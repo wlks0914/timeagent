@@ -1,0 +1,354 @@
+{
+  "category": [
+    {
+      "id": 1,
+      "name": "工作",
+      "color": "#2E6DB4",
+      "pinned": 0,
+      "allow_reschedule": 1,
+      "created_at": "2026-11-27T14:17:14+00:00"
+    },
+    {
+      "id": 2,
+      "name": "學習與專案",
+      "color": "#6B4E9B",
+      "pinned": 0,
+      "allow_reschedule": 1,
+      "created_at": "2026-11-27T14:17:14+00:00"
+    },
+    {
+      "id": 3,
+      "name": "個人與生活",
+      "color": "#1D7F6E",
+      "pinned": 0,
+      "allow_reschedule": 1,
+      "created_at": "2026-11-27T14:17:14+00:00"
+    },
+    {
+      "id": 4,
+      "name": "固定課表與會議",
+      "color": "#C44536",
+      "pinned": 1,
+      "allow_reschedule": 0,
+      "created_at": "2026-11-27T14:17:14+00:00"
+    },
+    {
+      "id": 5,
+      "name": "醫療與重要事項",
+      "color": "#B85D19",
+      "pinned": 1,
+      "allow_reschedule": 0,
+      "created_at": "2026-11-27T14:17:14+00:00"
+    },
+    {
+      "id": 6,
+      "name": "專案工作",
+      "color": "#1E4E86",
+      "pinned": 0,
+      "allow_reschedule": 1,
+      "created_at": "2026-11-27T14:19:24+00:00"
+    }
+  ],
+  "event": [
+    {
+      "id": 1,
+      "category_id": 6,
+      "source_id": null,
+      "ingest_job_id": null,
+      "external_uid": null,
+      "title": "[專案] 籌備 2026 全國 AI 專題創意競賽複賽三分鐘展示影片與技術口試簡報：目標盤點與規劃",
+      "location": null,
+      "start_at": "2026-11-28T01:00:00+00:00",
+      "end_at": "2026-11-28T02:00:00+00:00",
+      "pinned": 0,
+      "status": "active",
+      "updated_at": "2026-11-27T14:19:24+00:00"
+    },
+    {
+      "id": 2,
+      "category_id": 6,
+      "source_id": null,
+      "ingest_job_id": null,
+      "external_uid": null,
+      "title": "[專案] 籌備 2026 全國 AI 專題創意競賽複賽三分鐘展示影片與技術口試簡報：核心執行階段",
+      "location": null,
+      "start_at": "2026-11-28T02:00:00+00:00",
+      "end_at": "2026-11-28T03:30:00+00:00",
+      "pinned": 0,
+      "status": "active",
+      "updated_at": "2026-11-27T14:19:24+00:00"
+    },
+    {
+      "id": 3,
+      "category_id": 6,
+      "source_id": null,
+      "ingest_job_id": null,
+      "external_uid": null,
+      "title": "[專案] 籌備 2026 全國 AI 專題創意競賽複賽三分鐘展示影片與技術口試簡報：檢查修正與測試",
+      "location": null,
+      "start_at": "2026-11-28T07:00:00+00:00",
+      "end_at": "2026-11-28T08:00:00+00:00",
+      "pinned": 0,
+      "status": "active",
+      "updated_at": "2026-11-27T14:19:24+00:00"
+    },
+    {
+      "id": 4,
+      "category_id": 6,
+      "source_id": null,
+      "ingest_job_id": null,
+      "external_uid": null,
+      "title": "[專案] 籌備 2026 全國 AI 專題創意競賽複賽三分鐘展示影片與技術口試簡報：收尾整理與交付",
+      "location": null,
+      "start_at": "2026-11-28T13:00:00+00:00",
+      "end_at": "2026-11-28T13:45:00+00:00",
+      "pinned": 0,
+      "status": "active",
+      "updated_at": "2026-11-27T14:19:24+00:00"
+    },
+    {
+      "id": 5,
+      "category_id": 4,
+      "source_id": 1,
+      "ingest_job_id": null,
+      "external_uid": "real-rrule-course-01@2026-11-28T10:00:00+08:00",
+      "title": "人工智慧演算法專題",
+      "location": "教學大樓T402",
+      "start_at": "2026-11-28T02:00:00+00:00",
+      "end_at": "2026-11-28T04:00:00+00:00",
+      "pinned": 0,
+      "status": "active",
+      "updated_at": "2026-11-27T14:19:24+00:00"
+    },
+    {
+      "id": 6,
+      "category_id": 4,
+      "source_id": 1,
+      "ingest_job_id": null,
+      "external_uid": "real-rrule-course-01@2026-12-05T10:00:00+08:00",
+      "title": "人工智慧演算法專題",
+      "location": "教學大樓T402",
+      "start_at": "2026-12-05T02:00:00+00:00",
+      "end_at": "2026-12-05T04:00:00+00:00",
+      "pinned": 0,
+      "status": "active",
+      "updated_at": "2026-11-27T14:19:24+00:00"
+    },
+    {
+      "id": 7,
+      "category_id": 4,
+      "source_id": 1,
+      "ingest_job_id": null,
+      "external_uid": "real-rrule-course-01@2026-12-12T10:00:00+08:00",
+      "title": "人工智慧演算法專題",
+      "location": "教學大樓T402",
+      "start_at": "2026-12-12T02:00:00+00:00",
+      "end_at": "2026-12-12T04:00:00+00:00",
+      "pinned": 0,
+      "status": "active",
+      "updated_at": "2026-11-27T14:19:24+00:00"
+    }
+  ],
+  "event_meta": [
+    {
+      "event_id": 1,
+      "energy_level": "high",
+      "is_outdoor": 0,
+      "project_task_id": 1
+    },
+    {
+      "event_id": 2,
+      "energy_level": "high",
+      "is_outdoor": 0,
+      "project_task_id": 2
+    },
+    {
+      "event_id": 3,
+      "energy_level": "medium",
+      "is_outdoor": 0,
+      "project_task_id": 3
+    },
+    {
+      "event_id": 4,
+      "energy_level": "low",
+      "is_outdoor": 0,
+      "project_task_id": 4
+    }
+  ],
+  "project": [
+    {
+      "id": 1,
+      "name": "全國AI競賽決賽簡報籌備",
+      "description": "複賽展示與簡報準備",
+      "deadline_at": "2026-11-30T14:00:00+00:00",
+      "status": "active",
+      "created_at": "2026-11-27T14:19:15+00:00"
+    }
+  ],
+  "project_task": [
+    {
+      "id": 1,
+      "project_id": 1,
+      "title": "籌備 2026 全國 AI 專題創意競賽複賽三分鐘展示影片與技術口試簡報：目標盤點與規劃",
+      "estimated_minutes": 60,
+      "actual_minutes": null,
+      "energy_level": "high",
+      "priority": 5,
+      "depends_on_task_id": null,
+      "deadline_at": "2026-11-30T06:00:00+00:00",
+      "status": "scheduled",
+      "scheduled_event_id": 1,
+      "created_at": "2026-11-27T14:19:24+00:00"
+    },
+    {
+      "id": 2,
+      "project_id": 1,
+      "title": "籌備 2026 全國 AI 專題創意競賽複賽三分鐘展示影片與技術口試簡報：核心執行階段",
+      "estimated_minutes": 90,
+      "actual_minutes": null,
+      "energy_level": "high",
+      "priority": 5,
+      "depends_on_task_id": 1,
+      "deadline_at": "2026-11-30T10:00:00+00:00",
+      "status": "scheduled",
+      "scheduled_event_id": 2,
+      "created_at": "2026-11-27T14:19:24+00:00"
+    },
+    {
+      "id": 3,
+      "project_id": 1,
+      "title": "籌備 2026 全國 AI 專題創意競賽複賽三分鐘展示影片與技術口試簡報：檢查修正與測試",
+      "estimated_minutes": 60,
+      "actual_minutes": null,
+      "energy_level": "medium",
+      "priority": 4,
+      "depends_on_task_id": 2,
+      "deadline_at": "2026-11-30T12:00:00+00:00",
+      "status": "scheduled",
+      "scheduled_event_id": 3,
+      "created_at": "2026-11-27T14:19:24+00:00"
+    },
+    {
+      "id": 4,
+      "project_id": 1,
+      "title": "籌備 2026 全國 AI 專題創意競賽複賽三分鐘展示影片與技術口試簡報：收尾整理與交付",
+      "estimated_minutes": 45,
+      "actual_minutes": null,
+      "energy_level": "low",
+      "priority": 3,
+      "depends_on_task_id": 3,
+      "deadline_at": "2026-11-30T14:00:00+00:00",
+      "status": "scheduled",
+      "scheduled_event_id": 4,
+      "created_at": "2026-11-27T14:19:24+00:00"
+    }
+  ],
+  "project_task_dep": [
+    {
+      "task_id": 2,
+      "depends_on_task_id": 1
+    },
+    {
+      "task_id": 3,
+      "depends_on_task_id": 2
+    },
+    {
+      "task_id": 4,
+      "depends_on_task_id": 3
+    }
+  ],
+  "ingest_job": [
+    {
+      "id": 1,
+      "input_kind": "text",
+      "model_id": 1,
+      "status": "needs_info",
+      "result_json": "[{\"title\": \"研究室論文進度會議\", \"date\": \"2026-11-28\", \"start_time\": \"14:30:00\", \"end_time\": null, \"location\": \"研究室\", \"category_guess\": \"學習與專案\", \"confidence\": 0.95}]",
+      "question": "「研究室論文進度會議」幾點結束？",
+      "latency_ms": 66145,
+      "created_at": "2026-11-27T14:18:21+00:00"
+    },
+    {
+      "id": 2,
+      "input_kind": "text",
+      "model_id": 1,
+      "status": "needs_info",
+      "result_json": "[{\"title\": \"洗牙\", \"date\": \"2026-11-28\", \"start_time\": \"10:00:00\", \"end_time\": null, \"location\": \"牙醫診所\", \"category_guess\": \"醫療與重要事項\", \"confidence\": 0.95}]",
+      "question": "「洗牙」幾點結束？",
+      "latency_ms": 17293,
+      "created_at": "2026-11-27T14:18:39+00:00"
+    },
+    {
+      "id": 3,
+      "input_kind": "image",
+      "model_id": 1,
+      "status": "needs_info",
+      "result_json": "[{\"title\": \"2026 全國 AI 專題複賽行前說明會\", \"date\": \"2026-12-03\", \"start_time\": \"13:30:00\", \"end_time\": null, \"location\": \"國立彰化師範大學 教學大樓 302 室\", \"category_guess\": \"固定課表與會議\", \"confidence\": 0.98}]",
+      "question": "「2026 全國 AI 專題複賽行前說明會」幾點結束？",
+      "latency_ms": 282,
+      "created_at": "2026-11-27T14:18:39+00:00"
+    }
+  ],
+  "external_status": [
+    {
+      "id": 1,
+      "source": "weather",
+      "status": "ok",
+      "payload_json": "{\"location\": \"彰化縣\", \"latitude\": 24.0818, \"longitude\": 120.5584, \"condition\": \"陰天\", \"rain_prob\": 11, \"current_temp_c\": 20.3, \"min_temp_c\": 20, \"max_temp_c\": 27, \"provider\": \"open_meteo\"}",
+      "fetched_at": "2026-11-27T14:19:24+00:00"
+    },
+    {
+      "id": 2,
+      "source": "traffic",
+      "status": "ok",
+      "payload_json": "{\"origin\": \"國立彰化師範大學\", \"destination\": \"台中車站\", \"travel_mode\": \"DRIVE\", \"duration_minutes\": 23, \"static_duration_minutes\": 23, \"delay_minutes\": 0, \"distance_km\": 16.94, \"provider\": \"osrm\"}",
+      "fetched_at": "2026-11-27T14:19:24+00:00"
+    },
+    {
+      "id": 3,
+      "source": "health",
+      "status": "ok",
+      "payload_json": "{\"sleep_hours\": 6.0, \"hrv_ms\": 31.5, \"resting_hr\": 77.0, \"steps_today\": 8420, \"subjective_energy\": 3, \"source_device\": \"iphone_apple_watch_test\"}",
+      "fetched_at": "2026-11-27T14:19:26+00:00"
+    }
+  ],
+  "snapshot": [
+    {
+      "id": 1,
+      "parent_id": null,
+      "kind": "reschedule",
+      "message": "2026-11-27 22:19 情境感知 CP-SAT 重排前",
+      "restored_from": null,
+      "payload": "{\"version\": 2, \"events\": [], \"event_meta\": [], \"project_tasks\": [{\"id\": 1, \"status\": \"todo\", \"scheduled_event_id\": null}, {\"id\": 2, \"status\": \"todo\", \"scheduled_event_id\": null}, {\"id\": 3, \"status\": \"todo\", \"scheduled_event_id\": null}, {\"id\": 4, \"status\": \"todo\", \"scheduled_event_id\": null}]}",
+      "created_at": "2026-11-27T14:19:24+00:00"
+    }
+  ],
+  "ai_model": [
+    {
+      "id": 1,
+      "priority": 1,
+      "is_default": 1,
+      "enabled": 1,
+      "display_name": "Endpoint up/mistral-small-4",
+      "provider": "openai_compatible",
+      "deployment": "up/mistral-small-4",
+      "usage": "all",
+      "endpoint": "https://mm.ncut.edu.tw/api/v1",
+      "api_key_enc": "<ENCRYPTED_BLOB>",
+      "allow_personal_data": 1
+    },
+    {
+      "id": 2,
+      "priority": 2,
+      "is_default": 0,
+      "enabled": 1,
+      "display_name": "Endpoint up/whisper-1",
+      "provider": "openai_compatible",
+      "deployment": "up/whisper-1",
+      "usage": "speech",
+      "endpoint": "https://mm.ncut.edu.tw/api/v1",
+      "api_key_enc": "<ENCRYPTED_BLOB>",
+      "allow_personal_data": 1
+    }
+  ]
+}

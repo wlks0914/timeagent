@@ -1,0 +1,215 @@
+{
+  "exists": true,
+  "counts": {
+    "category": 6,
+    "event": 1,
+    "event_meta": 1,
+    "ingest_job": 2,
+    "project": 1,
+    "project_task": 4,
+    "project_task_dep": 3,
+    "snapshot": 1,
+    "memory_entry": 1
+  },
+  "tables": {
+    "category": [
+      {
+        "id": 1,
+        "name": "工作",
+        "color": "#2E6DB4",
+        "pinned": 0,
+        "allow_reschedule": 1,
+        "created_at": "2026-11-27T14:27:36+00:00"
+      },
+      {
+        "id": 2,
+        "name": "學習與專案",
+        "color": "#6B4E9B",
+        "pinned": 0,
+        "allow_reschedule": 1,
+        "created_at": "2026-11-27T14:27:36+00:00"
+      },
+      {
+        "id": 3,
+        "name": "個人與生活",
+        "color": "#1D7F6E",
+        "pinned": 0,
+        "allow_reschedule": 1,
+        "created_at": "2026-11-27T14:27:36+00:00"
+      },
+      {
+        "id": 4,
+        "name": "固定課表與會議",
+        "color": "#C44536",
+        "pinned": 1,
+        "allow_reschedule": 0,
+        "created_at": "2026-11-27T14:27:36+00:00"
+      },
+      {
+        "id": 5,
+        "name": "醫療與重要事項",
+        "color": "#B85D19",
+        "pinned": 1,
+        "allow_reschedule": 0,
+        "created_at": "2026-11-27T14:27:36+00:00"
+      },
+      {
+        "id": 6,
+        "name": "專案工作",
+        "color": "#1E4E86",
+        "pinned": 0,
+        "allow_reschedule": 1,
+        "created_at": "2026-11-27T14:28:33+00:00"
+      }
+    ],
+    "event": [
+      {
+        "id": 1,
+        "category_id": 4,
+        "source_id": null,
+        "ingest_job_id": 2,
+        "external_uid": null,
+        "title": "資工系館與指導教授討論論文",
+        "location": "資工系館",
+        "start_at": "2025-10-31T06:00:00+00:00",
+        "end_at": "2025-10-31T08:00:00+00:00",
+        "pinned": 1,
+        "status": "active",
+        "updated_at": "2026-11-27T14:28:13+00:00"
+      }
+    ],
+    "event_meta": [
+      {
+        "event_id": 1,
+        "energy_level": "medium",
+        "is_outdoor": 0,
+        "project_task_id": null
+      }
+    ],
+    "ingest_job": [
+      {
+        "id": 1,
+        "input_kind": "text",
+        "model_id": null,
+        "status": "needs_info",
+        "result_json": "[{\"title\": \"資工系館與指導教授討論論文\", \"date\": \"2025-10-31\", \"start_time\": \"14:00\", \"end_time\": null, \"location\": \"資工系館\", \"category_guess\": \"學習與專案\", \"confidence\": 1.0, \"pinned\": false, \"energy_level\": \"medium\"}]",
+        "question": "「資工系館與指導教授討論論文」幾點結束？",
+        "latency_ms": 0,
+        "created_at": "2026-11-27T14:27:41+00:00"
+      },
+      {
+        "id": 2,
+        "input_kind": "text",
+        "model_id": null,
+        "status": "confirmed",
+        "result_json": "[{\"title\": \"資工系館與指導教授討論論文\", \"date\": \"2025-10-31\", \"start_time\": \"14:00\", \"end_time\": \"16:00\", \"location\": \"資工系館\", \"category_guess\": \"固定課表與會議\", \"confidence\": 1.0, \"pinned\": true, \"energy_level\": \"medium\"}]",
+        "question": null,
+        "latency_ms": 0,
+        "created_at": "2026-11-27T14:28:02+00:00"
+      }
+    ],
+    "project": [
+      {
+        "id": 1,
+        "name": "全國AI競賽複賽Demo準備",
+        "description": "全國AI競賽複賽Demo系統製作與最後準備，11月2日後天晚上10:00截止",
+        "deadline_at": "2025-11-02T14:00:00+00:00",
+        "status": "active",
+        "created_at": "2026-11-27T14:28:26+00:00"
+      }
+    ],
+    "project_task": [
+      {
+        "id": 1,
+        "project_id": 1,
+        "title": "Demo程式碼最後整合測試",
+        "estimated_minutes": 180,
+        "actual_minutes": null,
+        "energy_level": "high",
+        "priority": 5,
+        "depends_on_task_id": null,
+        "deadline_at": "2025-11-02T10:00:00+00:00",
+        "status": "at_risk",
+        "scheduled_event_id": null,
+        "created_at": "2026-11-27T14:28:26+00:00"
+      },
+      {
+        "id": 2,
+        "project_id": 1,
+        "title": "Demo系統效能最佳化與載入測試",
+        "estimated_minutes": 120,
+        "actual_minutes": null,
+        "energy_level": "high",
+        "priority": 4,
+        "depends_on_task_id": 1,
+        "deadline_at": "2025-11-02T12:00:00+00:00",
+        "status": "at_risk",
+        "scheduled_event_id": null,
+        "created_at": "2026-11-27T14:28:26+00:00"
+      },
+      {
+        "id": 3,
+        "project_id": 1,
+        "title": "Demo系統錄影與說明文件整理",
+        "estimated_minutes": 90,
+        "actual_minutes": null,
+        "energy_level": "medium",
+        "priority": 3,
+        "depends_on_task_id": 2,
+        "deadline_at": "2025-11-02T13:30:00+00:00",
+        "status": "at_risk",
+        "scheduled_event_id": null,
+        "created_at": "2026-11-27T14:28:26+00:00"
+      },
+      {
+        "id": 4,
+        "project_id": 1,
+        "title": "Demo最終提交前確認與上傳",
+        "estimated_minutes": 30,
+        "actual_minutes": null,
+        "energy_level": "low",
+        "priority": 5,
+        "depends_on_task_id": 3,
+        "deadline_at": null,
+        "status": "at_risk",
+        "scheduled_event_id": null,
+        "created_at": "2026-11-27T14:28:26+00:00"
+      }
+    ],
+    "project_task_dep": [
+      {
+        "task_id": 2,
+        "depends_on_task_id": 1
+      },
+      {
+        "task_id": 3,
+        "depends_on_task_id": 2
+      },
+      {
+        "task_id": 4,
+        "depends_on_task_id": 3
+      }
+    ],
+    "snapshot": [
+      {
+        "id": 1,
+        "parent_id": null,
+        "kind": "reschedule",
+        "message": "2026-11-27 22:28 情境感知 CP-SAT 重排前",
+        "restored_from": null,
+        "payload": "{\"version\": 2, \"events\": [{\"id\": 1, \"category_id\": 4, \"source_id\": null, \"ingest_job_id\": 2, \"external_uid\": null, \"title\": \"資工系館與指導教授討論論文\", \"location\": \"資工系館\", \"start_at\": \"2025-10-31T06:00:00+00:00\", \"end_at\": \"2025-10-31T08:00:00+00:00\", \"pinned\": 1, \"status\": \"active\", \"updated_at\": \"2026-11-27T14:28:13+00:00\"}], \"event_meta\": [{\"event_id\": 1, \"energy_level\": \"medium\", \"is_outdoor\": 0, \"project_task_id\": null}], \"project_tasks\": [{\"id\": 1, \"status\": \"todo\", \"scheduled_event_id\": null}, {\"id\": 2, \"status\": \"todo\", \"scheduled_event_id\": null}, {\"id\": 3, \"status\": \"todo\", \"scheduled_event_id\": null}, {\"id\": 4, \"status\": \"todo\", \"scheduled_event_id\": null}]}",
+        "created_at": "2026-11-27T14:28:33+00:00"
+      }
+    ],
+    "memory_entry": [
+      {
+        "id": 1,
+        "namespace": "preferences",
+        "key": "morning_lark_chronotype",
+        "content": "使用者是晨型人（morning_lark），早上9點到12點專注力最高，週五晚上不排高專注工作",
+        "metadata_json": "{}",
+        "updated_at": "2026-11-27T14:28:44+00:00"
+      }
+    ]
+  }
+}

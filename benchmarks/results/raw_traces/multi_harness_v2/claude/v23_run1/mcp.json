@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "timeagent": {
+      "type": "stdio",
+      "command": "/Users/wlk0615/.local/bin/uv",
+      "args": [
+        "--directory",
+        "/private/tmp/timeagent_v23_e2e/backend",
+        "run",
+        "timeagent-mcp"
+      ],
+      "env": {
+        "TP_DB_PATH": "/tmp/ta_harness_claude/timeagent.db",
+        "TP_MEMORY_DIR": "/tmp/ta_harness_claude/memory",
+        "TP_MEMORY_PROVIDER": "lite",
+        "TP_SECRET_KEY": "Cms9Ni7hFF8NI1Yjm4cNV5LFgME9Pjaal9-z1MkyCRk=",
+        "TP_RUN_SCHEDULER": "0"
+      }
+    }
+  }
+}

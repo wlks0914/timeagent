@@ -1,0 +1,234 @@
+{
+  "suite": "timeagent_public_llm_e2e_27b",
+  "generated_at_utc": "2026-11-27T14:55:04.974851+00:00",
+  "environment": {
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "system": "Darwin",
+    "machine": "arm64",
+    "python_version": "3.14.7",
+    "ortools_version": "9.15.6755",
+    "git_commit": "d1d5e45",
+    "git_branch": "swarm-llm-e2e-suite-b8508f73",
+    "mode": "27b_e2e:all"
+  },
+  "omlx_v1": "https://mm.ncut.edu.tw/api/v1",
+  "model_id": "up/mistral-small-4",
+  "temperature": 0.0,
+  "regex_constraint_parsing_in_llm_path": false,
+  "elapsed_seconds": 834.59,
+  "benchmarks": {
+    "natural_plan": {
+      "benchmark": "natural_plan_calendar_scheduling_llm_e2e",
+      "raw_file": {
+        "filename": "calendar_scheduling.json",
+        "path": "/tmp/timeagent_public_cache/calendar_scheduling.json",
+        "url": "https://raw.githubusercontent.com/google-deepmind/natural-plan/main/data/calendar_scheduling.json",
+        "size_bytes": 6660095,
+        "sha256": "3f34ff275b22202e16f750560f39805860378ba30f4e15cd80cf37986bcd484d",
+        "source": "cache"
+      },
+      "evaluated_instances": 60,
+      "stratification": {
+        "num_people": {
+          "2": 10,
+          "3": 10,
+          "4": 10,
+          "5": 10,
+          "6": 10,
+          "7": 10
+        },
+        "num_days": {
+          "1": 52,
+          "2": 2,
+          "3": 2,
+          "4": 2,
+          "5": 2
+        }
+      },
+      "pred_5shot_pro": {
+        "parse_rate": 1.0,
+        "hard_feasibility_rate": 0.6,
+        "preference_satisfaction_rate": 0.6,
+        "exact_golden_match_rate": 0.5333,
+        "counts": {
+          "parsed": 60,
+          "hard": 36,
+          "pref": 36,
+          "exact": 32
+        }
+      },
+      "pure_local_27b_direct": {
+        "parse_rate": 0.9833,
+        "hard_feasibility_rate": 0.4833,
+        "preference_satisfaction_rate": 0.3833,
+        "exact_golden_match_rate": 0.3333,
+        "counts": {
+          "parsed": 59,
+          "hard": 29,
+          "pref": 23,
+          "exact": 20
+        },
+        "latency": {
+          "count": 60,
+          "p50_ms": 541.05,
+          "p95_ms": 749.0,
+          "max_ms": 30297.7,
+          "mean_ms": 954.28
+        }
+      },
+      "timeagent_27b_mcp_cpsat": {
+        "json_valid_rate": 1.0,
+        "guard_pass_rate": 0.9667,
+        "parse_rate": 0.95,
+        "hard_feasibility_rate": 0.8333,
+        "preference_satisfaction_rate": 0.7833,
+        "exact_golden_match_rate": 0.7333,
+        "counts": {
+          "json_valid": 60,
+          "guard_passed": 58,
+          "parsed": 57,
+          "hard": 50,
+          "pref": 47,
+          "exact": 44
+        },
+        "extract_latency": {
+          "count": 60,
+          "p50_ms": 3318.3,
+          "p95_ms": 5739.75,
+          "max_ms": 7624.4,
+          "mean_ms": 2632.39
+        },
+        "solve_latency": {
+          "count": 60,
+          "p50_ms": 1.0,
+          "p95_ms": 4.0,
+          "max_ms": 9.0,
+          "mean_ms": 1.38
+        },
+        "total_latency": {
+          "count": 60,
+          "p50_ms": 3319.3,
+          "p95_ms": 5743.6,
+          "max_ms": 7624.4,
+          "mean_ms": 2633.77
+        }
+      },
+      "breakdown_by_num_people": {
+        "2": {
+          "count": 10,
+          "pred_5shot_pro_hard": 0.7,
+          "pure_27b_direct_hard": 0.7,
+          "timeagent_27b_hard": 0.7,
+          "timeagent_27b_exact": 0.6
+        },
+        "3": {
+          "count": 10,
+          "pred_5shot_pro_hard": 0.7,
+          "pure_27b_direct_hard": 0.7,
+          "timeagent_27b_hard": 0.9,
+          "timeagent_27b_exact": 0.6
+        },
+        "4": {
+          "count": 10,
+          "pred_5shot_pro_hard": 0.7,
+          "pure_27b_direct_hard": 0.4,
+          "timeagent_27b_hard": 1.0,
+          "timeagent_27b_exact": 0.9
+        },
+        "5": {
+          "count": 10,
+          "pred_5shot_pro_hard": 0.8,
+          "pure_27b_direct_hard": 0.3,
+          "timeagent_27b_hard": 0.9,
+          "timeagent_27b_exact": 0.8
+        },
+        "6": {
+          "count": 10,
+          "pred_5shot_pro_hard": 0.2,
+          "pure_27b_direct_hard": 0.2,
+          "timeagent_27b_hard": 0.7,
+          "timeagent_27b_exact": 0.7
+        },
+        "7": {
+          "count": 10,
+          "pred_5shot_pro_hard": 0.5,
+          "pure_27b_direct_hard": 0.6,
+          "timeagent_27b_hard": 0.8,
+          "timeagent_27b_exact": 0.8
+        }
+      }
+    },
+    "schedbench": {
+      "benchmark": "schedbench_rcpsp_sm_j30_llm_e2e",
+      "raw_file": {
+        "filename": "SCHEDBench-v1.jsonl",
+        "path": "/tmp/timeagent_public_cache/SCHEDBench-v1.jsonl",
+        "url": "https://huggingface.co/datasets/SCHEDBench/SCHEDBench/resolve/main/SCHEDBench-v1.jsonl",
+        "size_bytes": 31529587,
+        "sha256": "c413f3c1c514decd46acbfd4b6706451c7cc58a39903264601ae64ceb50cfce2",
+        "source": "cache"
+      },
+      "evaluated_instances": 24,
+      "unique_templates_covered": 24,
+      "pure_local_27b_direct": {
+        "json_valid_rate": 1.0,
+        "all_scheduled_rate": 0.4583,
+        "precedence_validity_rate": 0.0,
+        "zero_overlap_rate": 0.0,
+        "guard_pass_rate": null,
+        "counts": {
+          "json_valid": 24,
+          "all_present": 13,
+          "all_scheduled": 11,
+          "precedence_valid": 0,
+          "zero_overlap": 0
+        },
+        "latency": {
+          "count": 24,
+          "p50_ms": 4540.7,
+          "p95_ms": 4649.42,
+          "max_ms": 4711.3,
+          "mean_ms": 4530.62
+        }
+      },
+      "timeagent_27b_mcp_cpsat": {
+        "json_valid_rate": 1.0,
+        "dag_extraction_accuracy": 0.0,
+        "dag_edge_f1_mean": 0.0,
+        "all_scheduled_rate": 0.0,
+        "precedence_validity_rate": 0.0,
+        "zero_overlap_rate": 0.0,
+        "guard_pass_rate": 0.0,
+        "counts": {
+          "json_valid": 24,
+          "dag_exact": 0,
+          "all_scheduled": 0,
+          "precedence_valid": 0,
+          "zero_overlap": 0,
+          "guard_passed": 0
+        },
+        "extract_latency": {
+          "count": 24,
+          "p50_ms": 7007.35,
+          "p95_ms": 8135.14,
+          "max_ms": 8337.3,
+          "mean_ms": 7186.16
+        },
+        "solve_latency": {
+          "count": 24,
+          "p50_ms": 0.0,
+          "p95_ms": 0.0,
+          "max_ms": 0.0,
+          "mean_ms": 0.0
+        },
+        "total_latency": {
+          "count": 24,
+          "p50_ms": 7007.35,
+          "p95_ms": 8135.14,
+          "max_ms": 8337.3,
+          "mean_ms": 7186.16
+        }
+      }
+    }
+  }
+}
