@@ -513,3 +513,87 @@ def test_7day_16task_determinism_5runs_and_sub400ms_latency():
     latencies = [ms for _, ms in runs]
     assert all(p == payloads[0] for p in payloads[1:])
     assert max(latencies) < 400
+
+
+def test_60task_multiparent_dag_adaptive_budget_and_determinism():
+    """Verify adaptive deterministic budget schedules a 60-task multi-parent DAG bit-identically."""
+    now = at(11, 7)
+
+    def _build_60_specs() -> list[dict]:
+        specs: list[dict] = []
+        energies = ("high", "medium", "low")
+        durations = (30, 45, 60, 45, 75, 30)
+        for idx in range(60):
+            deps: list[int] = []
+            if idx >= 6:
+                # Multi-parent DAG edges joining two predecessors from earlier waves
+                deps.append(idx - 6)
+                if idx % 2 == 0 and idx >= 7:
+                    deps.append(idx - 7)
+                elif idx % 3 == 1 and idx >= 8:
+                    deps.append(idx - 8)
+            specs.append(
+                {
+                    "title": f"Task-{idx:02d}",
+                    "estimated_minutes": durations[idx % len(durations)],
+                    "energy_level": energies[idx % len(energies)],
+                    "priority": 5 if idx < 20 else (4 if idx < 40 else 3),
+                    "depends_on_indices": deps,
+                }
+            )
+        return specs
+
+    specs = _build_60_specs()
+
+    def _run_once() -> bytes:
+        c = connect(":memory:")
+        init_db(c)
+        ensure_default_categories(c)
+        external.record_payload(
+            c, "health", {"sleep_hours": 7.8, "hrv_ms": 60, "subjective_energy": 4}, now
+        )
+        pid = pm_planner.create_project(c, "LargeDAG60")
+        created = pm_planner.create_structured_wbs(c, pid, specs, TZ, now)
+        tid_by_idx = [int(row["task_id"]) for row in created]
+
+        res = pm_planner.solve_unified_schedule(
+            c, TZ, now, external.latest_context(c, now), horizon_days=14
+        )
+        assert res["solved"] and res["guard_passed"]
+        assert len(res["scheduled_tasks"]) == 60
+
+        by_tid = {int(t["task_id"]): t for t in res["scheduled_tasks"]}
+        spans: list[tuple] = []
+        for idx, tid in enumerate(tid_by_idx):
+            t_res = by_tid[tid]
+            assert t_res["start_at"] is not None and t_res["end_at"] is not None
+            assert t_res["status"] == "scheduled"
+            st = repo.from_db(t_res["start_at"])
+            en = repo.from_db(t_res["end_at"])
+            assert en > st
+            spans.append((st, en))
+            for p_idx in specs[idx]["depends_on_indices"]:
+                p_end = repo.from_db(by_tid[tid_by_idx[p_idx]]["end_at"])
+                assert st >= p_end
+
+        # Verify zero overlap across all 60 scheduled intervals
+        spans.sort()
+        for k in range(1, len(spans)):
+            assert spans[k][0] >= spans[k - 1][1]
+
+        payload = json.dumps(
+            {
+                "scheduled_tasks": res["scheduled_tasks"],
+                "moves": res["moves"],
+                "risk_alerts": res["risk_alerts"],
+            },
+            ensure_ascii=False,
+            sort_keys=True,
+        ).encode("utf-8")
+        c.close()
+        return payload
+
+    p1 = _run_once()
+    p2 = _run_once()
+    assert p1 == p2
+

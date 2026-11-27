@@ -29,11 +29,13 @@ temporary databases against three external public scheduling datasets:
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import contextlib
 import hashlib
 import io
 import json
 import math
+import os
 import re
 import sqlite3
 import statistics
@@ -200,6 +202,46 @@ def _latency_summary(ms_list: list[int | float]) -> dict[str, float]:
         "max_ms": round(float(max(ms_list)), 2),
         "mean_ms": round(float(statistics.mean(ms_list)), 2),
     }
+
+
+def _resolve_workers(workers: int | None, *, exhaustive: bool) -> int:
+    """Resolve worker process count (defaults to min(6, cpu_count) under --exhaustive)."""
+    if workers is not None:
+        val = int(workers)
+        if val < 1:
+            raise ValueError(f"--workers must be >= 1, got {workers}")
+        return val
+    if exhaustive:
+        return min(6, os.cpu_count() or 4)
+    return 1
+
+
+def _map_instances(
+    worker_fn: Any,
+    items: list[Any],
+    *,
+    workers: int,
+    chunksize: int = 1,
+    progress_label: str | None = None,
+) -> list[Any]:
+    """Run `worker_fn` across items sequentially or with ProcessPoolExecutor."""
+    total = len(items)
+    if workers <= 1 or total <= 1:
+        out: list[Any] = []
+        for idx, item in enumerate(items, 1):
+            out.append(worker_fn(item))
+            if progress_label and (idx % 100 == 0 or idx == total):
+                print(f"[public-bench] {progress_label}: {idx}/{total}", file=sys.stderr)
+        return out
+
+    out = []
+    step_report = max(50, min(100, total // 5 or 1))
+    with concurrent.futures.ProcessPoolExecutor(max_workers=workers) as executor:
+        for idx, res in enumerate(executor.map(worker_fn, items, chunksize=chunksize), 1):
+            out.append(res)
+            if progress_label and (idx % step_report == 0 or idx == total):
+                print(f"[public-bench] {progress_label}: {idx}/{total}", file=sys.stderr)
+    return out
 
 
 def _hhmm_to_min(hhmm: str) -> int:
@@ -819,7 +861,30 @@ def _solve_natural_plan_with_timeagent(parsed: dict[str, Any]) -> dict[str, Any]
     }
 
 
-def run_natural_plan_benchmark(cache_dir: Path, *, smoke: bool = False) -> dict[str, Any]:
+def _eval_natural_plan_worker(pair: tuple[str, dict[str, Any]]) -> dict[str, Any]:
+    key, rec = pair
+    parsed = parse_natural_plan_prompt(rec["prompt_0shot"])
+    golden_slot = parse_deepmind_slot(rec.get("golden_plan"))
+    ta_out = _solve_natural_plan_with_timeagent(parsed)
+    pro_slot = parse_deepmind_slot(rec.get("pred_5shot_pro"))
+    return {
+        "key": key,
+        "num_days": rec["num_days"],
+        "num_people": rec["num_people"],
+        "parsed": parsed,
+        "golden_slot": golden_slot,
+        "ta_out": ta_out,
+        "pro_slot": pro_slot,
+    }
+
+
+def run_natural_plan_benchmark(
+    cache_dir: Path,
+    *,
+    smoke: bool = False,
+    exhaustive: bool = False,
+    workers: int = 1,
+) -> dict[str, Any]:
     file_meta = ensure_cached_file(NATURAL_PLAN_URL, cache_dir / NATURAL_PLAN_FILENAME)
     raw_obj = json.loads(Path(file_meta["path"]).read_text(encoding="utf-8"))
     all_items: list[tuple[str, dict[str, Any]]] = (
@@ -839,7 +904,14 @@ def run_natural_plan_benchmark(cache_dir: Path, *, smoke: bool = False) -> dict[
             if len(full_parse_errors) < 5:
                 full_parse_errors.append(f"{key}: {exc}")
 
-    eval_items = _select_natural_plan_subset(all_items, smoke=smoke)
+    eval_items = _select_natural_plan_subset(all_items, smoke=smoke and not exhaustive)
+    worker_results = _map_instances(
+        _eval_natural_plan_worker,
+        eval_items,
+        workers=workers,
+        chunksize=16 if workers > 1 else 1,
+        progress_label="natural_plan" if exhaustive else None,
+    )
     solve_ms_list: list[int] = []
 
     ta_hard_ok = 0
@@ -877,10 +949,12 @@ def run_natural_plan_benchmark(cache_dir: Path, *, smoke: bool = False) -> dict[
     )
     tiebreak_examples: list[dict[str, Any]] = []
 
-    for key, rec in eval_items:
-        parsed = parse_natural_plan_prompt(rec["prompt_0shot"])
-        golden_slot = parse_deepmind_slot(rec.get("golden_plan"))
-        ta_out = _solve_natural_plan_with_timeagent(parsed)
+    for item_res in worker_results:
+        key = item_res["key"]
+        parsed = item_res["parsed"]
+        golden_slot = item_res["golden_slot"]
+        ta_out = item_res["ta_out"]
+        pro_slot = item_res["pro_slot"]
         ta_slot = ta_out["parsed_slot"]
         solve_ms_list.append(ta_out["solve_ms"])
 
@@ -912,7 +986,6 @@ def run_natural_plan_benchmark(cache_dir: Path, *, smoke: bool = False) -> dict[
                     }
                 )
 
-        pro_slot = parse_deepmind_slot(rec.get("pred_5shot_pro"))
         if pro_slot is not None:
             pro_regex_parsed += 1
         p_hard = is_natural_plan_slot_hard_feasible(parsed, pro_slot)
@@ -927,8 +1000,8 @@ def run_natural_plan_benchmark(cache_dir: Path, *, smoke: bool = False) -> dict[
         if p_hard and not p_exact:
             pro_feasible_diff_golden += 1
 
-        dk = str(rec["num_days"])
-        pk = str(rec["num_people"])
+        dk = str(item_res["num_days"])
+        pk = str(item_res["num_people"])
         for bucket in (by_days[dk], by_people[pk]):
             bucket["count"] += 1
             bucket["ta_hard_feasible"] += int(t_hard)
@@ -954,11 +1027,12 @@ def run_natural_plan_benchmark(cache_dir: Path, *, smoke: bool = False) -> dict[
             }
         return out
 
+    mode_name = "exhaustive" if exhaustive else ("smoke" if smoke else "full")
     return {
         "benchmark": "natural_plan_calendar_scheduling",
         "paper_ref": "arXiv:2406.04520",
         "raw_file": file_meta,
-        "mode": "smoke" if smoke else "full",
+        "mode": mode_name,
         "dataset_total_instances": len(all_items),
         "dataset_prompt_parse_coverage": {
             "parsed_ok": full_parse_ok,
@@ -1149,15 +1223,116 @@ def parse_psplib_dzn(text: str, *, instance_id: str = "") -> dict[str, Any]:
     }
 
 
-def _canonical_j30_key(member_name: str) -> tuple[int, int] | None:
+def _canonical_psplib_key(member_name: str, *, scale: str) -> tuple[int, int] | None:
     base = member_name.rsplit("/", 1)[-1]
-    m_dat = re.match(r"^j30(\d+)_(\d+)\.dat$", base, re.I)
+    m_dat = re.match(rf"^{re.escape(scale)}(\d+)_(\d+)\.dat$", base, re.I)
     if m_dat:
         return int(m_dat.group(1)), int(m_dat.group(2))
-    m_dzn = re.match(r"^j30_(\d+)_(\d+)\.dzn$", base, re.I)
+    m_dzn = re.match(rf"^{re.escape(scale)}_(\d+)_(\d+)\.dzn$", base, re.I)
     if m_dzn:
         return int(m_dzn.group(1)), int(m_dzn.group(2))
     return None
+
+
+def _canonical_j30_key(member_name: str) -> tuple[int, int] | None:
+    return _canonical_psplib_key(member_name, scale="j30")
+
+
+def _psplib_horizon_days(scale: str, durations_units: list[int]) -> int:
+    """Compute deterministic calendar horizon for PSPLIB j30/j60 single-user solving."""
+    total_work_min = sum(durations_units) * 15
+    if scale == "j30":
+        return max(14, int(math.ceil(total_work_min / 720.0)) + 4)
+    if scale == "j60":
+        return max(20, int(math.ceil(total_work_min / 720.0)) + 6)
+    raise ValueError(f"Unsupported PSPLIB scale: {scale!r}")
+
+
+def _collect_psplib_members(
+    tf: tarfile.TarFile,
+    *,
+    scale: str,
+) -> tuple[dict[tuple[int, int], str], dict[tuple[int, int], str]]:
+    dat_by_key: dict[tuple[int, int], str] = {}
+    dzn_by_key: dict[tuple[int, int], str] = {}
+    dat_prefix = f"/ampl/data/{scale}"
+    dzn_dir = f"/{scale}/"
+    for member in tf.getmembers():
+        if not member.isfile():
+            continue
+        if dat_prefix in member.name and member.name.endswith(".dat"):
+            key = _canonical_psplib_key(member.name, scale=scale)
+            if key:
+                dat_by_key[key] = member.name
+        elif dzn_dir in member.name and member.name.endswith(".dzn"):
+            key = _canonical_psplib_key(member.name, scale=scale)
+            if key:
+                dzn_by_key[key] = member.name
+    return dat_by_key, dzn_by_key
+
+
+def _cross_verify_psplib_dat_vs_dzn(
+    tf: tarfile.TarFile,
+    dat_by_key: dict[tuple[int, int], str],
+    dzn_by_key: dict[tuple[int, int], str],
+    *,
+    scale: str,
+    require_match: bool = False,
+) -> int:
+    cross_checked = 0
+    for key, dat_member in sorted(dat_by_key.items()):
+        if key not in dzn_by_key:
+            if require_match:
+                raise ValueError(f"Missing matching .dzn for {scale}{key[0]}_{key[1]}.dat")
+            continue
+        inst_id = f"{scale}{key[0]}_{key[1]}"
+        dat_parsed = parse_psplib_ampl_dat(
+            tf.extractfile(dat_member).read().decode("utf-8"),  # type: ignore[union-attr]
+            instance_id=inst_id,
+        )
+        dzn_parsed = parse_psplib_dzn(
+            tf.extractfile(dzn_by_key[key]).read().decode("utf-8"),  # type: ignore[union-attr]
+            instance_id=inst_id,
+        )
+        if (
+            dat_parsed["durations_units"] != dzn_parsed["durations_units"]
+            or dat_parsed["preds_by_idx"] != dzn_parsed["preds_by_idx"]
+        ):
+            raise ValueError(f"AMPL .dat vs .dzn mismatch on {inst_id}")
+        cross_checked += 1
+    return cross_checked
+
+
+def _select_psplib_exhaustive(tf: tarfile.TarFile) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Cross-verify all .dat vs .dzn (j30 + j60) and load every .dzn instance."""
+    j30_dat, j30_dzn = _collect_psplib_members(tf, scale="j30")
+    j60_dat, j60_dzn = _collect_psplib_members(tf, scale="j60")
+
+    xcheck_j30 = _cross_verify_psplib_dat_vs_dzn(tf, j30_dat, j30_dzn, scale="j30", require_match=True)
+    xcheck_j60 = _cross_verify_psplib_dat_vs_dzn(tf, j60_dat, j60_dzn, scale="j60", require_match=True)
+
+    instances: list[dict[str, Any]] = []
+    for scale, dzn_by_key in (("j30", j30_dzn), ("j60", j60_dzn)):
+        for k in sorted(dzn_by_key.keys()):
+            raw_txt = tf.extractfile(dzn_by_key[k]).read().decode("utf-8")  # type: ignore[union-attr]
+            parsed = parse_psplib_dzn(raw_txt, instance_id=f"{scale}_{k[0]}_{k[1]}")
+            parsed["scale"] = scale
+            parsed["horizon_days"] = _psplib_horizon_days(scale, parsed["durations_units"])
+            instances.append(parsed)
+
+    return instances, {
+        "tarball_ampl_j30_dat_total": len(j30_dat),
+        "tarball_rko_j30_dzn_total": len(j30_dzn),
+        "tarball_ampl_j60_dat_total": len(j60_dat),
+        "tarball_rko_j60_dzn_total": len(j60_dzn),
+        "dat_dzn_cross_checked_j30": xcheck_j30,
+        "dat_dzn_cross_checked_j60": xcheck_j60,
+        "dat_dzn_cross_checked_total": xcheck_j30 + xcheck_j60,
+        "selected_j30_dzn": len(j30_dzn),
+        "selected_j60_dzn": len(j60_dzn),
+        "covered_j30_progen_groups": len({k[0] for k in j30_dzn}),
+        "covered_j60_progen_groups": len({k[0] for k in j60_dzn}),
+    }
 
 
 def _select_psplib_j30_sample(
@@ -1166,38 +1341,8 @@ def _select_psplib_j30_sample(
     smoke: bool,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Select deterministic stratified j30 sample from tarball and cross-check .dat vs .dzn."""
-    dat_by_key: dict[tuple[int, int], str] = {}
-    dzn_by_key: dict[tuple[int, int], str] = {}
-    for member in tf.getmembers():
-        if not member.isfile():
-            continue
-        if "/ampl/data/j30" in member.name and member.name.endswith(".dat"):
-            key = _canonical_j30_key(member.name)
-            if key:
-                dat_by_key[key] = member.name
-        elif "/j30/" in member.name and member.name.endswith(".dzn"):
-            key = _canonical_j30_key(member.name)
-            if key:
-                dzn_by_key[key] = member.name
-
-    # Cross-verify that every AMPL .dat in the tarball matches its corresponding .dzn DAG
-    cross_checked = 0
-    for key, dat_member in sorted(dat_by_key.items()):
-        if key in dzn_by_key:
-            dat_parsed = parse_psplib_ampl_dat(
-                tf.extractfile(dat_member).read().decode("utf-8"),  # type: ignore[union-attr]
-                instance_id=f"j30{key[0]}_{key[1]}",
-            )
-            dzn_parsed = parse_psplib_dzn(
-                tf.extractfile(dzn_by_key[key]).read().decode("utf-8"),  # type: ignore[union-attr]
-                instance_id=f"j30{key[0]}_{key[1]}",
-            )
-            if (
-                dat_parsed["durations_units"] != dzn_parsed["durations_units"]
-                or dat_parsed["preds_by_idx"] != dzn_parsed["preds_by_idx"]
-            ):
-                raise ValueError(f"AMPL .dat vs .dzn mismatch on j30{key[0]}_{key[1]}")
-            cross_checked += 1
+    dat_by_key, dzn_by_key = _collect_psplib_members(tf, scale="j30")
+    cross_checked = _cross_verify_psplib_dat_vs_dzn(tf, dat_by_key, dzn_by_key, scale="j30")
 
     sorted_dat_keys = sorted(dat_by_key.keys())
     if smoke:
@@ -1418,12 +1563,34 @@ def _solve_dag_instance_once(
     }
 
 
-def run_psplib_benchmark(cache_dir: Path, *, smoke: bool = False) -> dict[str, Any]:
-    file_meta = ensure_cached_file(PSPLIB_TARBALL_URL, cache_dir / PSPLIB_TARBALL_FILENAME)
-    raw_bytes = Path(file_meta["path"]).read_bytes()
-    with tarfile.open(fileobj=io.BytesIO(raw_bytes), mode="r:gz") as tf:
-        sample, sample_meta = _select_psplib_j30_sample(tf, smoke=smoke)
+def _eval_psplib_worker(inst: dict[str, Any]) -> dict[str, Any]:
+    horizon_days = int(inst.get("horizon_days", 14))
+    with _multi_parent_dag_runtime():
+        r1 = _solve_dag_instance_once(
+            inst["durations_units"],
+            inst["preds_by_idx"],
+            horizon_days=horizon_days,
+        )
+        r2 = _solve_dag_instance_once(
+            inst["durations_units"],
+            inst["preds_by_idx"],
+            horizon_days=horizon_days,
+        )
+    return {
+        "instance_id": inst["instance_id"],
+        "scale": inst.get("scale", "j30"),
+        "critical_path_minutes": int(inst["critical_path_minutes"]),
+        "total_work_minutes": int(inst["total_work_minutes"]),
+        "r1": r1,
+        "r2": r2,
+    }
 
+
+def _summarize_psplib_records(
+    records: list[dict[str, Any]],
+    *,
+    include_legacy_30_key: bool = False,
+) -> tuple[dict[str, Any], dict[str, int]]:
     solve_ms_all: list[int] = []
     all_scheduled_cnt = 0
     all_arcs_ok_cnt = 0
@@ -1434,37 +1601,142 @@ def run_psplib_benchmark(cache_dir: Path, *, smoke: bool = False) -> dict[str, A
     working_ratios: list[float] = []
     work_to_cp_ratios: list[float] = []
 
+    for rec in records:
+        r1 = rec["r1"]
+        r2 = rec["r2"]
+        solve_ms_all.extend([r1["solve_ms"], r2["solve_ms"]])
+        if r1["all_scheduled"]:
+            all_scheduled_cnt += 1
+        if r1["all_arcs_satisfied"]:
+            all_arcs_ok_cnt += 1
+        if r1["zero_overlaps"]:
+            zero_overlap_cnt += 1
+        if r1["guard_passed"] and r2["guard_passed"]:
+            guard_ok_cnt += 1
+        if r1["canonical_signature"] == r2["canonical_signature"]:
+            bit_identical_cnt += 1
+
+        cp_lb = max(15, int(rec["critical_path_minutes"]))
+        if r1["wall_makespan_min"] is not None and r1["working_makespan_min"] is not None:
+            wall_ratios.append(r1["wall_makespan_min"] / cp_lb)
+            working_ratios.append(r1["working_makespan_min"] / cp_lb)
+            work_to_cp_ratios.append(int(rec["total_work_minutes"]) / cp_lb)
+
+    n_inst = len(records)
+    sched_rate = round(all_scheduled_cnt / max(1, n_inst), 4)
+    metrics: dict[str, Any] = {
+        **({"scheduled_30_of_30_rate": sched_rate} if include_legacy_30_key else {}),
+        "all_scheduled_rate": sched_rate,
+        "all_precedence_arcs_satisfied_rate": round(all_arcs_ok_cnt / max(1, n_inst), 4),
+        "zero_overlap_rate": round(zero_overlap_cnt / max(1, n_inst), 4),
+        "guard_pass_rate": round(guard_ok_cnt / max(1, n_inst), 4),
+        "two_run_bit_identical_rate": round(bit_identical_cnt / max(1, n_inst), 4),
+        "makespan_vs_critical_path_lb": {
+            "working_makespan_to_cp_lb_mean_ratio": round(statistics.mean(working_ratios), 4)
+            if working_ratios
+            else None,
+            "working_makespan_to_cp_lb_p50_ratio": _percentile(working_ratios, 0.50)
+            if working_ratios
+            else None,
+            "wall_clock_makespan_to_cp_lb_mean_ratio": round(statistics.mean(wall_ratios), 4)
+            if wall_ratios
+            else None,
+            "single_user_work_sum_to_cp_lb_mean_ratio": round(statistics.mean(work_to_cp_ratios), 4)
+            if work_to_cp_ratios
+            else None,
+        },
+        "solve_latency": _latency_summary(solve_ms_all),
+    }
+    counts: dict[str, int] = {
+        **({"scheduled_30_of_30": all_scheduled_cnt} if include_legacy_30_key else {}),
+        "all_scheduled": all_scheduled_cnt,
+        "all_precedence_arcs_satisfied": all_arcs_ok_cnt,
+        "zero_overlaps": zero_overlap_cnt,
+        "guard_passed": guard_ok_cnt,
+        "two_run_bit_identical": bit_identical_cnt,
+    }
+    return metrics, counts
+
+
+def run_psplib_benchmark(
+    cache_dir: Path,
+    *,
+    smoke: bool = False,
+    exhaustive: bool = False,
+    workers: int = 1,
+) -> dict[str, Any]:
+    file_meta = ensure_cached_file(PSPLIB_TARBALL_URL, cache_dir / PSPLIB_TARBALL_FILENAME)
+    raw_bytes = Path(file_meta["path"]).read_bytes()
+    with tarfile.open(fileobj=io.BytesIO(raw_bytes), mode="r:gz") as tf:
+        if exhaustive:
+            sample, sample_meta = _select_psplib_exhaustive(tf)
+        else:
+            sample, sample_meta = _select_psplib_j30_sample(tf, smoke=smoke)
+            for inst in sample:
+                inst.setdefault("scale", "j30")
+                inst.setdefault("horizon_days", 14)
+
     with _multi_parent_dag_runtime() as dag_engine_mode:
-        for inst in sample:
-            r1 = _solve_dag_instance_once(
-                inst["durations_units"],
-                inst["preds_by_idx"],
-                horizon_days=14,
-            )
-            r2 = _solve_dag_instance_once(
-                inst["durations_units"],
-                inst["preds_by_idx"],
-                horizon_days=14,
-            )
-            solve_ms_all.extend([r1["solve_ms"], r2["solve_ms"]])
-            if r1["all_scheduled"]:
-                all_scheduled_cnt += 1
-            if r1["all_arcs_satisfied"]:
-                all_arcs_ok_cnt += 1
-            if r1["zero_overlaps"]:
-                zero_overlap_cnt += 1
-            if r1["guard_passed"] and r2["guard_passed"]:
-                guard_ok_cnt += 1
-            if r1["canonical_signature"] == r2["canonical_signature"]:
-                bit_identical_cnt += 1
+        records = _map_instances(
+            _eval_psplib_worker,
+            sample,
+            workers=workers,
+            chunksize=1,
+            progress_label="psplib" if exhaustive else None,
+        )
 
-            cp_lb = max(15, int(inst["critical_path_minutes"]))
-            if r1["wall_makespan_min"] is not None and r1["working_makespan_min"] is not None:
-                wall_ratios.append(r1["wall_makespan_min"] / cp_lb)
-                working_ratios.append(r1["working_makespan_min"] / cp_lb)
-                work_to_cp_ratios.append(int(inst["total_work_minutes"]) / cp_lb)
+    n_inst = len(records)
+    if exhaustive:
+        j30_records = [r for r in records if r["scale"] == "j30"]
+        j60_records = [r for r in records if r["scale"] == "j60"]
+        j30_metrics, j30_counts = _summarize_psplib_records(j30_records)
+        j60_metrics, j60_counts = _summarize_psplib_records(j60_records)
+        comb_metrics, comb_counts = _summarize_psplib_records(records)
+        return {
+            "benchmark": "psplib_j30_j60_rcpsp_dag_calendar",
+            "paper_ref": "arXiv:2609.03754 / R-ConstraintBench",
+            "raw_file": file_meta,
+            "mode": "exhaustive",
+            "multi_parent_engine_mode": dag_engine_mode,
+            "sampling": sample_meta,
+            "evaluated_instances": n_inst,
+            "total_solves": n_inst * 2,
+            "modeling_notes": (
+                "1 PSPLIB time unit = 15 minutes; dummy start and sink milestones dropped; "
+                "all real jobs and all real-to-real multi-parent precedence arcs passed to "
+                "create_structured_wbs(depends_on_indices=...) across ALL 480 j30 + ALL 480 j60 "
+                "= 960 .dzn instances (with 15/15 .dat vs .dzn cross-verified). "
+                "Horizon: j30=max(14, ceil(sum(d)*15/720)+4), j60=max(20, ceil(sum(d)*15/720)+6) "
+                "on a 07:00-23:00 single-user calendar (unary capacity=1; R1..R4 omitted)."
+            ),
+            "metrics": comb_metrics,
+            "counts": comb_counts,
+            "breakdowns": {
+                "j30": {
+                    "scale": "j30",
+                    "evaluated_instances": len(j30_records),
+                    "total_solves": len(j30_records) * 2,
+                    "metrics": j30_metrics,
+                    "counts": j30_counts,
+                },
+                "j60": {
+                    "scale": "j60",
+                    "evaluated_instances": len(j60_records),
+                    "total_solves": len(j60_records) * 2,
+                    "metrics": j60_metrics,
+                    "counts": j60_counts,
+                },
+                "combined": {
+                    "scale": "combined",
+                    "evaluated_instances": n_inst,
+                    "total_solves": n_inst * 2,
+                    "metrics": comb_metrics,
+                    "counts": comb_counts,
+                },
+            },
+        }
 
-    n_inst = len(sample)
+    metrics, counts = _summarize_psplib_records(records, include_legacy_30_key=True)
     return {
         "benchmark": "psplib_j30_rcpsp_dag_calendar",
         "paper_ref": "arXiv:2609.03754 / R-ConstraintBench",
@@ -1476,40 +1748,14 @@ def run_psplib_benchmark(cache_dir: Path, *, smoke: bool = False) -> dict[str, A
         "modeling_notes": (
             "1 PSPLIB time unit = 15 minutes; dummy start (1) and sink (32) milestones dropped; "
             "all 30 real jobs and all real-to-real multi-parent precedence arcs passed to "
-            "create_structured_wbs(depends_on_indices=...) in a single project over an 18-day "
+            "create_structured_wbs(depends_on_indices=...) in a single project over a 14-day "
             "07:00-23:00 single-user calendar. PSPLIB renewable-resource capacities (R1..R4) are "
             "intentionally NOT modeled because TimeAgent schedules a single user's non-overlapping "
             "calendar (unary capacity = 1). Consequently, working-time makespan is lower-bounded "
             "by total work sum(durations) rather than parallel critical-path length."
         ),
-        "metrics": {
-            "scheduled_30_of_30_rate": round(all_scheduled_cnt / max(1, n_inst), 4),
-            "all_precedence_arcs_satisfied_rate": round(all_arcs_ok_cnt / max(1, n_inst), 4),
-            "zero_overlap_rate": round(zero_overlap_cnt / max(1, n_inst), 4),
-            "guard_pass_rate": round(guard_ok_cnt / max(1, n_inst), 4),
-            "two_run_bit_identical_rate": round(bit_identical_cnt / max(1, n_inst), 4),
-            "makespan_vs_critical_path_lb": {
-                "working_makespan_to_cp_lb_mean_ratio": round(statistics.mean(working_ratios), 4)
-                if working_ratios
-                else None,
-                "working_makespan_to_cp_lb_p50_ratio": _percentile(working_ratios, 0.50)
-                if working_ratios
-                else None,
-                "wall_clock_makespan_to_cp_lb_mean_ratio": round(statistics.mean(wall_ratios), 4)
-                if wall_ratios
-                else None,
-                "single_user_work_sum_to_cp_lb_mean_ratio": round(statistics.mean(work_to_cp_ratios), 4)
-                if work_to_cp_ratios
-                else None,
-            },
-            "solve_latency": _latency_summary(solve_ms_all),
-        },
-        "counts": {
-            "scheduled_30_of_30": all_scheduled_cnt,
-            "all_precedence_arcs_satisfied": all_arcs_ok_cnt,
-            "zero_overlaps": zero_overlap_cnt,
-            "two_run_bit_identical": bit_identical_cnt,
-        },
+        "metrics": metrics,
+        "counts": counts,
     }
 
 
@@ -1920,7 +2166,100 @@ def evaluate_schedbench_variant_group(variants: list[dict[str, Any]]) -> dict[st
     }
 
 
-def run_schedbench_benchmark(cache_dir: Path, *, smoke: bool = False) -> dict[str, Any]:
+def _schedbench_instance_scale(source_instance: str) -> str:
+    m = re.match(r"^(j(?:30|60|90|120))(?=\d|_|$)", str(source_instance).strip())
+    return m.group(1) if m else "other"
+
+
+def _schedbench_horizon_days(durations_units: list[int], *, exhaustive: bool = False) -> int:
+    denom = 720.0 if exhaustive else 600.0
+    return max(18, int(math.ceil(sum(durations_units) * 15 / denom)) + 6)
+
+
+def _eval_schedbench_worker(item: tuple[dict[str, Any], str, int]) -> dict[str, Any]:
+    parsed, scale, horizon_days = item
+    with _multi_parent_dag_runtime():
+        r_orig_1 = _solve_dag_instance_once(
+            parsed["durations_units"],
+            parsed["preds_by_idx"],
+            titles=parsed["activity_names"],
+            horizon_days=horizon_days,
+        )
+        r_orig_2 = _solve_dag_instance_once(
+            parsed["durations_units"],
+            parsed["preds_by_idx"],
+            titles=parsed["activity_names"],
+            horizon_days=horizon_days,
+        )
+        canon = canonicalize_dag_instance(parsed)
+        r_canon = _solve_dag_instance_once(
+            canon["durations_units"],
+            canon["preds_by_idx"],
+            titles=canon["canonical_titles"],
+            horizon_days=horizon_days,
+        )
+
+    remapped_orig = tuple(
+        (
+            canon["old_to_new"][orig_i],
+            r_orig_1["canonical_signature"][orig_i][1],
+            r_orig_1["canonical_signature"][orig_i][2],
+            r_orig_1["canonical_signature"][orig_i][3],
+        )
+        for orig_i in sorted(range(parsed["num_real_jobs"]), key=lambda k: canon["old_to_new"][k])
+    )
+    return {
+        "source_instance": parsed["source_instance"],
+        "scale": scale,
+        "all_scheduled": bool(r_orig_1["all_scheduled"]),
+        "precedence_valid": bool(
+            r_orig_1["all_arcs_satisfied"] and r_orig_1["zero_overlaps"] and r_orig_1["guard_passed"]
+        ),
+        "zero_overlaps": bool(r_orig_1["zero_overlaps"]),
+        "two_run_deterministic": bool(
+            r_orig_1["canonical_signature"] == r_orig_2["canonical_signature"]
+        ),
+        "canonical_relabel_exact_match": bool(remapped_orig == r_canon["canonical_signature"]),
+        "solve_ms": [r_orig_1["solve_ms"], r_orig_2["solve_ms"], r_canon["solve_ms"]],
+    }
+
+
+def _summarize_schedbench_records(
+    records: list[dict[str, Any]],
+) -> tuple[dict[str, Any], dict[str, int]]:
+    n_eval = len(records)
+    sched_ok_cnt = sum(1 for r in records if r["all_scheduled"])
+    prec_ok_cnt = sum(1 for r in records if r["precedence_valid"])
+    zero_ov_cnt = sum(1 for r in records if r["zero_overlaps"])
+    det_2run_cnt = sum(1 for r in records if r["two_run_deterministic"])
+    canon_inv_cnt = sum(1 for r in records if r["canonical_relabel_exact_match"])
+    solve_ms_all = [ms for r in records for ms in r["solve_ms"]]
+
+    metrics = {
+        "all_scheduled_rate": round(sched_ok_cnt / max(1, n_eval), 4),
+        "precedence_validity_rate": round(prec_ok_cnt / max(1, n_eval), 4),
+        "zero_overlap_rate": round(zero_ov_cnt / max(1, n_eval), 4),
+        "two_run_determinism_rate": round(det_2run_cnt / max(1, n_eval), 4),
+        "canonical_relabel_exact_match_rate": round(canon_inv_cnt / max(1, n_eval), 4),
+        "solve_latency": _latency_summary(solve_ms_all),
+    }
+    counts = {
+        "all_scheduled": sched_ok_cnt,
+        "precedence_valid": prec_ok_cnt,
+        "zero_overlaps": zero_ov_cnt,
+        "two_run_deterministic": det_2run_cnt,
+        "canonical_relabel_exact_match": canon_inv_cnt,
+    }
+    return metrics, counts
+
+
+def run_schedbench_benchmark(
+    cache_dir: Path,
+    *,
+    smoke: bool = False,
+    exhaustive: bool = False,
+    workers: int = 1,
+) -> dict[str, Any]:
     file_meta = ensure_cached_file(SCHEDBENCH_URL, cache_dir / SCHEDBENCH_FILENAME)
     all_rows = [
         json.loads(ln)
@@ -1951,9 +2290,10 @@ def run_schedbench_benchmark(cache_dir: Path, *, smoke: bool = False) -> dict[st
         if len(grp) >= 2
     ]
 
+    mode_name = "exhaustive" if exhaustive else ("smoke" if smoke else "full")
     with _multi_parent_dag_runtime() as dag_engine_mode:
         if multi_groups:
-            target_groups = multi_groups[:3] if smoke else multi_groups
+            target_groups = multi_groups[:3] if (smoke and not exhaustive) else multi_groups
             ident_cnt = 0
             valid_cnt = 0
             solve_ms_all: list[int] = []
@@ -1969,7 +2309,7 @@ def run_schedbench_benchmark(cache_dir: Path, *, smoke: bool = False) -> dict[st
                 "benchmark": "schedbench_rcpsp_sm",
                 "paper_ref": "arXiv:2608.00991",
                 "raw_file": file_meta,
-                "mode": "smoke" if smoke else "full",
+                "mode": mode_name,
                 "multi_parent_engine_mode": dag_engine_mode,
                 "has_multi_variant_groups": True,
                 "multi_variant_group_count": len(multi_groups),
@@ -1987,121 +2327,107 @@ def run_schedbench_benchmark(cache_dir: Path, *, smoke: bool = False) -> dict[st
                 },
             }
 
-        # Fallback documented in brief: SCHEDBench-v1.jsonl ships 400 RCPSP-SM rows with
-        # 400 unique `source_instance` IDs (0 multi-variant groups). Measure:
-        # (1) full 400-row parse coverage across all j30/j60/j90/j120 phrasing templates,
-        # (2) DAG precedence validity + zero-overlap scheduling,
-        # (3) 2-run bit-determinism + canonical-relabeling invariance over N instances.
-        j30_rows = sorted(
-            [r for r in rcpsp_rows if str(r.get("source_instance", "")).startswith("j30") and r["instance_id"] in parsed_by_id],
-            key=lambda r: str(r["source_instance"]),
-        )
-        if smoke:
-            step = max(1, len(j30_rows) // 3)
-            eval_rows = [j30_rows[i * step] for i in range(min(3, len(j30_rows)))]
+        scale_order = {"j30": 0, "j60": 1, "j90": 2, "j120": 3}
+        if exhaustive:
+            eval_rows = sorted(
+                [r for r in rcpsp_rows if r["instance_id"] in parsed_by_id],
+                key=lambda r: (
+                    scale_order.get(_schedbench_instance_scale(str(r.get("source_instance", ""))), 99),
+                    str(r.get("source_instance", "")),
+                ),
+            )
         else:
-            # Deterministic 50-instance stratified sample across all 10 j30 groups in SCHEDBench
-            step = max(1, len(j30_rows) // 50)
-            eval_rows = [j30_rows[i * step] for i in range(min(50, len(j30_rows)))]
+            j30_rows = sorted(
+                [
+                    r
+                    for r in rcpsp_rows
+                    if _schedbench_instance_scale(str(r.get("source_instance", ""))) == "j30"
+                    and r["instance_id"] in parsed_by_id
+                ],
+                key=lambda r: str(r["source_instance"]),
+            )
+            if smoke:
+                step = max(1, len(j30_rows) // 3)
+                eval_rows = [j30_rows[i * step] for i in range(min(3, len(j30_rows)))]
+            else:
+                step = max(1, len(j30_rows) // 50)
+                eval_rows = [j30_rows[i * step] for i in range(min(50, len(j30_rows)))]
 
-        sched_ok_cnt = 0
-        prec_ok_cnt = 0
-        det_2run_cnt = 0
-        canon_inv_cnt = 0
-        solve_ms_all = []
-
+        work_items: list[tuple[dict[str, Any], str, int]] = []
         for row in eval_rows:
             parsed = parsed_by_id[row["instance_id"]]
-            horizon_days = max(18, int(math.ceil(sum(parsed["durations_units"]) * 15 / 600.0)) + 6)
-            # Run 1 & Run 2 with original parsed activity names (2-run determinism)
-            r_orig_1 = _solve_dag_instance_once(
-                parsed["durations_units"],
-                parsed["preds_by_idx"],
-                titles=parsed["activity_names"],
-                horizon_days=horizon_days,
-            )
-            r_orig_2 = _solve_dag_instance_once(
-                parsed["durations_units"],
-                parsed["preds_by_idx"],
-                titles=parsed["activity_names"],
-                horizon_days=horizon_days,
-            )
-            # Canonicalized surface-name run (`act_000..act_{n-1}` in canonical topological order)
-            canon = canonicalize_dag_instance(parsed)
-            r_canon = _solve_dag_instance_once(
-                canon["durations_units"],
-                canon["preds_by_idx"],
-                titles=canon["canonical_titles"],
-                horizon_days=horizon_days,
-            )
-            solve_ms_all.extend([r_orig_1["solve_ms"], r_orig_2["solve_ms"], r_canon["solve_ms"]])
+            scale = _schedbench_instance_scale(str(row.get("source_instance", "")))
+            horizon_days = _schedbench_horizon_days(parsed["durations_units"], exhaustive=exhaustive)
+            work_items.append((parsed, scale, horizon_days))
 
-            if r_orig_1["all_scheduled"]:
-                sched_ok_cnt += 1
-            if r_orig_1["all_arcs_satisfied"] and r_orig_1["zero_overlaps"] and r_orig_1["guard_passed"]:
-                prec_ok_cnt += 1
-            if r_orig_1["canonical_signature"] == r_orig_2["canonical_signature"]:
-                det_2run_cnt += 1
+        records = _map_instances(
+            _eval_schedbench_worker,
+            work_items,
+            workers=workers,
+            chunksize=1,
+            progress_label="schedbench" if exhaustive else None,
+        )
 
-            # Compare start offsets mapped through old_to_new when tie-free, or verify valid canonical solve
-            remapped_orig = tuple(
-                (
-                    canon["old_to_new"][orig_i],
-                    r_orig_1["canonical_signature"][orig_i][1],
-                    r_orig_1["canonical_signature"][orig_i][2],
-                    r_orig_1["canonical_signature"][orig_i][3],
-                )
-                for orig_i in sorted(range(parsed["num_real_jobs"]), key=lambda k: canon["old_to_new"][k])
-            )
-            if remapped_orig == r_canon["canonical_signature"]:
-                canon_inv_cnt += 1
+        n_eval = len(records)
+        parse_rate = round(len(parsed_by_id) / max(1, len(rcpsp_rows)), 4)
+        overall_metrics, overall_counts = _summarize_schedbench_records(records)
+        overall_metrics = {"parse_success_rate_all_400": parse_rate, **overall_metrics}
 
-        n_eval = len(eval_rows)
-        size_breakdown = Counter(
-            re.match(r"(j\d+)", str(r.get("source_instance", ""))).group(1)  # type: ignore[union-attr]
-            if re.match(r"(j\d+)", str(r.get("source_instance", "")))
-            else "other"
+        scale_breakdown = Counter(
+            _schedbench_instance_scale(str(r.get("source_instance", "")))
             for r in rcpsp_rows
         )
-        return {
+        grouping_note = (
+            "SCHEDBench-v1.jsonl contains 400 RCPSP-SM rows across 400 unique `source_instance` "
+            "IDs (100 each of j30, j60, j90, j120; 0 groups with >=2 variants). "
+            + (
+                "Under --exhaustive, all 400/400 instances are solved across 3 runs each (1,200 solves) "
+                "using horizon_days = max(18, ceil(sum(durations)*15/720) + 6) and adaptive deterministic "
+                "budget (renewable-resource demand/capacity clauses skipped and documented)."
+                if exhaustive
+                else (
+                    "Per specification, we report deterministic parser coverage over all 400 RCPSP-SM rows "
+                    "(all phrasing templates) and evaluate schedule feasibility, DAG precedence validity, and "
+                    "2-run determinism over N stratified j30 instances (renewable-resource demand/capacity "
+                    "clauses skipped and documented)."
+                )
+            )
+        )
+        payload: dict[str, Any] = {
             "benchmark": "schedbench_rcpsp_sm",
             "paper_ref": "arXiv:2608.00991",
             "raw_file": file_meta,
-            "mode": "smoke" if smoke else "full",
+            "mode": mode_name,
             "multi_parent_engine_mode": dag_engine_mode,
             "has_multi_variant_groups": False,
             "multi_variant_group_count": 0,
-            "grouping_note": (
-                "SCHEDBench-v1.jsonl contains 400 RCPSP-SM rows across 400 unique `source_instance` "
-                "IDs (100 each of j30, j60, j90, j120; 0 groups with >=2 variants). Per specification, "
-                "we report deterministic parser coverage over all 400 RCPSP-SM rows (all phrasing "
-                "templates) and evaluate schedule feasibility, DAG precedence validity, and 2-run "
-                "determinism over N stratified j30 instances (renewable-resource demand/capacity "
-                "clauses skipped and documented)."
-            ),
+            "grouping_note": grouping_note,
             "dataset_parse_coverage": {
                 "parsed_ok": len(parsed_by_id),
                 "total_rcpsp_sm_rows": len(rcpsp_rows),
-                "rate": round(len(parsed_by_id) / max(1, len(rcpsp_rows)), 4),
-                "by_instance_scale": dict(sorted(size_breakdown.items())),
+                "rate": parse_rate,
+                "by_instance_scale": dict(sorted(scale_breakdown.items())),
                 "errors": parse_errors,
             },
             "evaluated_instances": n_eval,
-            "metrics": {
-                "parse_success_rate_all_400": round(len(parsed_by_id) / max(1, len(rcpsp_rows)), 4),
-                "all_scheduled_rate": round(sched_ok_cnt / max(1, n_eval), 4),
-                "precedence_validity_rate": round(prec_ok_cnt / max(1, n_eval), 4),
-                "two_run_determinism_rate": round(det_2run_cnt / max(1, n_eval), 4),
-                "canonical_relabel_exact_match_rate": round(canon_inv_cnt / max(1, n_eval), 4),
-                "solve_latency": _latency_summary(solve_ms_all),
-            },
-            "counts": {
-                "all_scheduled": sched_ok_cnt,
-                "precedence_valid": prec_ok_cnt,
-                "two_run_deterministic": det_2run_cnt,
-                "canonical_relabel_exact_match": canon_inv_cnt,
-            },
+            "total_solves": n_eval * 3,
+            "metrics": overall_metrics,
+            "counts": overall_counts,
         }
+        if exhaustive:
+            by_scale: dict[str, Any] = {}
+            for sc in ("j30", "j60", "j90", "j120"):
+                sc_recs = [r for r in records if r["scale"] == sc]
+                sc_metrics, sc_counts = _summarize_schedbench_records(sc_recs)
+                by_scale[sc] = {
+                    "scale": sc,
+                    "evaluated_instances": len(sc_recs),
+                    "total_solves": len(sc_recs) * 3,
+                    "metrics": sc_metrics,
+                    "counts": sc_counts,
+                }
+            payload["by_scale"] = by_scale
+        return payload
 
 
 # ---------------------------------------------------------------------------
@@ -2114,26 +2440,38 @@ def run_public_benchmarks(
     *,
     smoke: bool = False,
     only: str | None = None,
+    exhaustive: bool = False,
+    workers: int | None = None,
 ) -> dict[str, Any]:
+    if smoke and exhaustive:
+        raise ValueError("Cannot combine --smoke and --exhaustive")
+    effective_workers = _resolve_workers(workers, exhaustive=exhaustive)
     t0 = time.perf_counter()
-    mode_label = f"{'smoke' if smoke else 'full'}:{only or 'all'}"
+    mode_prefix = "exhaustive" if exhaustive else ("smoke" if smoke else "full")
+    mode_label = f"{mode_prefix}:{only or 'all'}"
     suites_to_run = [only] if only else ["natural_plan", "psplib", "schedbench"]
 
     results: dict[str, Any] = {}
     raw_files: list[dict[str, Any]] = []
 
     if "natural_plan" in suites_to_run:
-        np_res = run_natural_plan_benchmark(cache_dir, smoke=smoke)
+        np_res = run_natural_plan_benchmark(
+            cache_dir, smoke=smoke, exhaustive=exhaustive, workers=effective_workers
+        )
         results["natural_plan"] = np_res
         raw_files.append(np_res["raw_file"])
 
     if "psplib" in suites_to_run:
-        psp_res = run_psplib_benchmark(cache_dir, smoke=smoke)
+        psp_res = run_psplib_benchmark(
+            cache_dir, smoke=smoke, exhaustive=exhaustive, workers=effective_workers
+        )
         results["psplib"] = psp_res
         raw_files.append(psp_res["raw_file"])
 
     if "schedbench" in suites_to_run:
-        sb_res = run_schedbench_benchmark(cache_dir, smoke=smoke)
+        sb_res = run_schedbench_benchmark(
+            cache_dir, smoke=smoke, exhaustive=exhaustive, workers=effective_workers
+        )
         results["schedbench"] = sb_res
         raw_files.append(sb_res["raw_file"])
 
@@ -2144,6 +2482,8 @@ def run_public_benchmarks(
         "environment": _capture_environment(mode_label),
         "cache_dir": str(cache_dir),
         "smoke": smoke,
+        "exhaustive": exhaustive,
+        "workers": effective_workers,
         "only": only,
         "elapsed_seconds": elapsed_s,
         "raw_files": raw_files,
@@ -2152,8 +2492,9 @@ def run_public_benchmarks(
 
 
 def _format_console_summary(report: dict[str, Any]) -> str:
+    mode_tag = "EXHAUSTIVE" if report.get("exhaustive") else ("SMOKE" if report["smoke"] else "FULL")
     lines = [
-        f"=== TimeAgent Public Paper Benchmarks ({'SMOKE' if report['smoke'] else 'FULL'}) ===",
+        f"=== TimeAgent Public Paper Benchmarks ({mode_tag}, workers={report.get('workers', 1)}) ===",
         f"Elapsed: {report['elapsed_seconds']}s | Cache: {report['cache_dir']}",
     ]
     for rf in report.get("raw_files", []):
@@ -2175,16 +2516,30 @@ def _format_console_summary(report: dict[str, Any]) -> str:
         )
     if "psplib" in b:
         psp = b["psplib"]
-        m = psp["metrics"]
-        lines.append(
-            f"[PSPLIB j30 n={psp['evaluated_instances']} ({psp['multi_parent_engine_mode']})] "
-            f"sched_30/30={m['scheduled_30_of_30_rate']:.3f}, "
-            f"arcs_ok={m['all_precedence_arcs_satisfied_rate']:.3f}, "
-            f"no_overlap={m['zero_overlap_rate']:.3f}, "
-            f"2run_ident={m['two_run_bit_identical_rate']:.3f}, "
-            f"work_makespan/cp_lb={m['makespan_vs_critical_path_lb']['working_makespan_to_cp_lb_mean_ratio']} "
-            f"(p50={m['solve_latency']['p50_ms']}ms, p95={m['solve_latency']['p95_ms']}ms)"
-        )
+        if psp.get("mode") == "exhaustive" and "breakdowns" in psp:
+            for label, blk in psp["breakdowns"].items():
+                bm = blk["metrics"]
+                lines.append(
+                    f"[PSPLIB {label} n={blk['evaluated_instances']} ({psp['multi_parent_engine_mode']})] "
+                    f"sched={bm['all_scheduled_rate']:.4f}, "
+                    f"arcs_ok={bm['all_precedence_arcs_satisfied_rate']:.4f}, "
+                    f"no_overlap={bm['zero_overlap_rate']:.4f}, "
+                    f"guard={bm['guard_pass_rate']:.4f}, "
+                    f"2run_ident={bm['two_run_bit_identical_rate']:.4f}, "
+                    f"work_makespan/cp_lb={bm['makespan_vs_critical_path_lb']['working_makespan_to_cp_lb_mean_ratio']} "
+                    f"(p50={bm['solve_latency']['p50_ms']}ms, p95={bm['solve_latency']['p95_ms']}ms)"
+                )
+        else:
+            m = psp["metrics"]
+            lines.append(
+                f"[PSPLIB j30 n={psp['evaluated_instances']} ({psp['multi_parent_engine_mode']})] "
+                f"sched_30/30={m['scheduled_30_of_30_rate']:.3f}, "
+                f"arcs_ok={m['all_precedence_arcs_satisfied_rate']:.3f}, "
+                f"no_overlap={m['zero_overlap_rate']:.3f}, "
+                f"2run_ident={m['two_run_bit_identical_rate']:.3f}, "
+                f"work_makespan/cp_lb={m['makespan_vs_critical_path_lb']['working_makespan_to_cp_lb_mean_ratio']} "
+                f"(p50={m['solve_latency']['p50_ms']}ms, p95={m['solve_latency']['p95_ms']}ms)"
+            )
     if "schedbench" in b:
         sb = b["schedbench"]
         m = sb["metrics"]
@@ -2198,11 +2553,25 @@ def _format_console_summary(report: dict[str, Any]) -> str:
         else:
             lines.append(
                 f"[SCHEDBench n={sb['evaluated_instances']} (multi_variant_groups=0)] "
-                f"parse_all_400={m['parse_success_rate_all_400']:.3f}, "
-                f"prec_ok={m['precedence_validity_rate']:.3f}, "
-                f"2run_det={m['two_run_determinism_rate']:.3f} "
+                f"parse_all_400={m['parse_success_rate_all_400']:.4f}, "
+                f"all_sched={m['all_scheduled_rate']:.4f}, "
+                f"prec_ok={m['precedence_validity_rate']:.4f}, "
+                f"no_overlap={m['zero_overlap_rate']:.4f}, "
+                f"2run_det={m['two_run_determinism_rate']:.4f}, "
+                f"canon={m['canonical_relabel_exact_match_rate']:.4f} "
                 f"(p50={m['solve_latency']['p50_ms']}ms, p95={m['solve_latency']['p95_ms']}ms)"
             )
+            for sc, sblk in sb.get("by_scale", {}).items():
+                sm = sblk["metrics"]
+                lines.append(
+                    f"  - SCHEDBench {sc} (n={sblk['evaluated_instances']}): "
+                    f"all_sched={sm['all_scheduled_rate']:.4f}, "
+                    f"prec_ok={sm['precedence_validity_rate']:.4f}, "
+                    f"no_overlap={sm['zero_overlap_rate']:.4f}, "
+                    f"2run_det={sm['two_run_determinism_rate']:.4f}, "
+                    f"canon={sm['canonical_relabel_exact_match_rate']:.4f} "
+                    f"(p50={sm['solve_latency']['p50_ms']}ms, p95={sm['solve_latency']['p95_ms']}ms)"
+                )
     return "\n".join(lines)
 
 
@@ -2222,10 +2591,22 @@ def build_arg_parser() -> argparse.ArgumentParser:
         required=True,
         help="Output JSON report path.",
     )
-    ap.add_argument(
+    mode_grp = ap.add_mutually_exclusive_group()
+    mode_grp.add_argument(
         "--smoke",
         action="store_true",
         help="Run fast smoke subset (10 natural_plan, 5 psplib, 3 schedbench).",
+    )
+    mode_grp.add_argument(
+        "--exhaustive",
+        action="store_true",
+        help="Run 100%% exhaustive evaluation across all instances (NATURAL PLAN 1,000, PSPLIB 960, SCHEDBench 400).",
+    )
+    ap.add_argument(
+        "--workers",
+        type=int,
+        default=None,
+        help="Worker processes across instances (defaults to min(6, cpu_count) under --exhaustive, else 1).",
     )
     ap.add_argument(
         "--only",
@@ -2237,9 +2618,18 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_arg_parser().parse_args(argv)
+    ap = build_arg_parser()
+    args = ap.parse_args(argv)
+    if args.workers is not None and args.workers < 1:
+        ap.error("--workers must be >= 1")
     try:
-        report = run_public_benchmarks(args.cache_dir, smoke=args.smoke, only=args.only)
+        report = run_public_benchmarks(
+            args.cache_dir,
+            smoke=args.smoke,
+            only=args.only,
+            exhaustive=args.exhaustive,
+            workers=args.workers,
+        )
     except OfflineBenchmarkError as exc:
         print(f"[public-bench] OFFLINE/NETWORK ERROR: {exc}", file=sys.stderr)
         return 2

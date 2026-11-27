@@ -739,6 +739,7 @@ def solve_unified_schedule(
     day_end_hour: int = 23,
     apply: bool = True,
     time_limit_s: float = 10.0,
+    deterministic_time_s: float | None = None,
 ) -> dict[str, Any]:
     """統一求解個人行程與 PM 子任務，回傳完整排程前後對照、精力曲線與連鎖風險預警。"""
     t0 = time.perf_counter()
@@ -1283,12 +1284,23 @@ def solve_unified_schedule(
     if obj_terms:
         model.maximize(sum(obj_terms))
 
+    # Adaptive deterministic work budget: preserve 0.20s for <=30 tasks, scale linearly up to 2.40s for larger DAGs
+    if deterministic_time_s is not None:
+        det_budget = max(0.05, float(deterministic_time_s))
+    elif len(schedulable_tasks) <= 30:
+        det_budget = 0.20
+    else:
+        det_budget = min(2.40, round(0.015 * len(schedulable_tasks), 3))
+
     solver = cp_model.CpSolver()
     solver.parameters.random_seed = 42
     solver.parameters.num_search_workers = 1
     solver.parameters.cp_model_probing_level = 0
-    solver.parameters.max_deterministic_time = 0.20
-    solver.parameters.max_time_in_seconds = max(float(time_limit_s), 10.0)
+    solver.parameters.max_deterministic_time = det_budget
+    solver.parameters.max_time_in_seconds = max(
+        float(time_limit_s),
+        30.0 if len(schedulable_tasks) > 30 else 10.0,
+    )
     if is_large_horizon:
         solver.parameters.max_presolve_iterations = 1
         solver.parameters.relative_gap_limit = 0.002

@@ -4,8 +4,11 @@ Strictly offline: uses tiny embedded fixtures and mocked network failures; zero 
 """
 from __future__ import annotations
 
+import io
 import json
+import os
 import sys
+import tarfile
 import urllib.error
 from pathlib import Path
 from typing import Any
@@ -284,3 +287,102 @@ def test_offline_fail_gracefully_with_clear_message(
     assert "OFFLINE/NETWORK ERROR" in err_text
     assert "calendar_scheduling.json" in err_text
     assert not out_file.exists()
+
+
+# ---------------------------------------------------------------------------
+# 6. PSPLIB j60 .dat/.dzn selection & --exhaustive CLI/helper behavior
+# ---------------------------------------------------------------------------
+
+
+def _build_psplib_test_tarball(members: dict[str, str]) -> bytes:
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+        for name, content in members.items():
+            raw = content.encode("utf-8")
+            ti = tarfile.TarInfo(name=name)
+            ti.size = len(raw)
+            tf.addfile(ti, io.BytesIO(raw))
+    return buf.getvalue()
+
+
+def test_psplib_j60_selection_cross_verify_and_exhaustive_horizon() -> None:
+    assert pb._canonical_psplib_key("repo/ampl/data/j6021_4.dat", scale="j60") == (21, 4)
+    assert pb._canonical_psplib_key("repo/rko/Instances/RCPSP/j60/J60_21_4.dzn", scale="j60") == (21, 4)
+    assert pb._canonical_psplib_key("repo/rko/Instances/RCPSP/j30/J30_1_1.dzn", scale="j60") is None
+    assert pb._canonical_j30_key("repo/rko/Instances/RCPSP/j30/J30_1_1.dzn") == (1, 1)
+
+    assert pb._psplib_horizon_days("j30", [2, 4, 3, 1]) == 14
+    assert pb._psplib_horizon_days("j60", [2, 4, 3, 1]) == 20
+    # 60 tasks * 10 units = 600 units = 9000 min -> ceil(9000/720) + 6 = 13 + 6 = 19 -> max(20, 19) = 20
+    # 700 units = 10500 min -> ceil(10500/720) + 6 = 15 + 6 = 21
+    assert pb._psplib_horizon_days("j60", [10] * 70) == 21
+
+    tar_bytes = _build_psplib_test_tarball(
+        {
+            "rcpsp-main/ampl/data/j301_1.dat": _MINI_AMPL_DAT,
+            "rcpsp-main/rko/Instances/RCPSP/j30/J30_1_1.dzn": _MINI_DZN,
+            "rcpsp-main/ampl/data/j6021_4.dat": _MINI_AMPL_DAT,
+            "rcpsp-main/rko/Instances/RCPSP/j60/J60_21_4.dzn": _MINI_DZN,
+            "rcpsp-main/rko/Instances/RCPSP/j60/J60_21_5.dzn": _MINI_DZN,
+        }
+    )
+    with tarfile.open(fileobj=io.BytesIO(tar_bytes), mode="r:gz") as tf:
+        selected, meta = pb._select_psplib_exhaustive(tf)
+
+    assert len(selected) == 3
+    assert [s["scale"] for s in selected] == ["j30", "j60", "j60"]
+    assert [s["horizon_days"] for s in selected] == [14, 20, 20]
+    assert meta["dat_dzn_cross_checked_j30"] == 1
+    assert meta["dat_dzn_cross_checked_j60"] == 1
+    assert meta["dat_dzn_cross_checked_total"] == 2
+    assert meta["selected_j30_dzn"] == 1
+    assert meta["selected_j60_dzn"] == 2
+
+    # Mismatch between j60 .dat and .dzn must raise ValueError
+    mismatch_tar = _build_psplib_test_tarball(
+        {
+            "rcpsp-main/ampl/data/j6021_4.dat": _MINI_AMPL_DAT,
+            "rcpsp-main/rko/Instances/RCPSP/j60/J60_21_4.dzn": _MINI_DZN.replace("d = [ 2, 4, 3, 1 ];", "d = [ 2, 5, 3, 1 ];"),
+        }
+    )
+    with tarfile.open(fileobj=io.BytesIO(mismatch_tar), mode="r:gz") as tf:
+        with pytest.raises(ValueError, match="mismatch"):
+            pb._select_psplib_exhaustive(tf)
+
+
+def test_exhaustive_cli_parser_workers_and_schedbench_helpers() -> None:
+    ap = pb.build_arg_parser()
+
+    args_default = ap.parse_args(["--out", "/tmp/out.json"])
+    assert args_default.smoke is False
+    assert args_default.exhaustive is False
+    assert args_default.workers is None
+    assert pb._resolve_workers(args_default.workers, exhaustive=args_default.exhaustive) == 1
+
+    args_smoke = ap.parse_args(["--smoke", "--only", "psplib", "--out", "/tmp/out.json"])
+    assert args_smoke.smoke is True
+    assert args_smoke.exhaustive is False
+    assert args_smoke.only == "psplib"
+    assert pb._resolve_workers(args_smoke.workers, exhaustive=args_smoke.exhaustive) == 1
+
+    args_exh = ap.parse_args(["--exhaustive", "--out", "/tmp/out.json"])
+    assert args_exh.exhaustive is True
+    assert args_exh.smoke is False
+    assert pb._resolve_workers(args_exh.workers, exhaustive=args_exh.exhaustive) == min(
+        6, os.cpu_count() or 4
+    )
+
+    args_exh_w = ap.parse_args(["--exhaustive", "--workers", "3", "--out", "/tmp/out.json"])
+    assert pb._resolve_workers(args_exh_w.workers, exhaustive=args_exh_w.exhaustive) == 3
+
+    with pytest.raises(SystemExit):
+        ap.parse_args(["--smoke", "--exhaustive", "--out", "/tmp/out.json"])
+
+    assert pb._schedbench_instance_scale("j3010_8.sm") == "j30"
+    assert pb._schedbench_instance_scale("j6014_4.sm") == "j60"
+    assert pb._schedbench_instance_scale("j9010_6.sm") == "j90"
+    assert pb._schedbench_instance_scale("j12012_10.sm") == "j120"
+
+    assert pb._schedbench_horizon_days([10] * 70, exhaustive=True) == 21
+    assert pb._schedbench_horizon_days([10] * 70, exhaustive=False) == 24
+
