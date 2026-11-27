@@ -34,9 +34,20 @@ from docx.table import Table, _Cell
 from docx.text.paragraph import Paragraph
 
 # ---------------------------------------------------------------------------
-# 路徑設定
+# 路徑設定與字型／數學公式工具
 # ---------------------------------------------------------------------------
-REPO = Path(__file__).resolve().parent.parent
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from _docx_math import (  # noqa: E402
+    add_symbol_safe_runs,
+    audit_docx_fonts_and_math,
+    ensure_math_settings,
+    latex_to_omml_element,
+)
+
+REPO = SCRIPT_DIR.parent
 TPL_DIR = REPO / "rules_and_templates"
 TPL_AI = TPL_DIR / "2026_全國AI專題創意競賽" / "範本_作品說明書.docx"
 TPL_NCUE = TPL_DIR / "115_彰師大百萬專題探索" / "115年百萬專題探索成果報告書.docx"
@@ -55,7 +66,21 @@ FIGS = {
     "fig4": FIG_DIR / "fig4_workflow_demo.png",
 }
 
-REPORT_DATE = "2026/11/26"
+REPORT_DATE = "2026/11/28"
+
+FORBIDDEN_TERMS = (
+    "qwen",
+    "deepseek",
+    "doubao",
+    "ernie",
+    "baichuan",
+    "zhipu",
+    "chatglm",
+    "moonshot",
+    "kimi",
+    "minimax",
+    "yi-",
+)
 
 # ---------------------------------------------------------------------------
 # 排版常數
@@ -101,14 +126,14 @@ COMPETITION_NAME = "2026 全國 AI 專題創意競賽（國立臺南大學主辦
 FIG_CAPTIONS = {
     "fig1": "圖 1　TimeAgent 系統架構：宿主 LLM 語意理解 → 20 個 Serverless-Stdio MCP 確定性工具 → Google OR-Tools CP-SAT 求解 → SQLite WAL 本機記憶與快照",
     "fig2": "圖 2　內部 24 情境論文基準五輪演進（run_00 → run_04，Overall 81.16 → 98.39）",
-    "fig3": "圖 3　外部公開論文資料集實測：NATURAL PLAN（1,000/1,000）、PSPLIB（960/960）、SCHEDBench（400/400）",
+    "fig3": "圖 3　外部公開論文資料集 100% 全量實測（NATURAL PLAN 1,000、PSPLIB 960、SCHEDBench 400）與真實 LLM 端到端對照（Mistral Small 4，n=60）",
     "fig4": "圖 4　端到端工作流程示範：自然語言需求 → 確認卡閘門 → CP-SAT 零刪除重排 → 快照與 .ics 匯出",
 }
 FIG_SHORT_CAPTIONS = {
-    "fig1": f"圖 1　系統架構圖：宿主 LLM → 20 個 MCP 工具 → CP-SAT 求解 → SQLite WAL 記憶與快照（{REPORT_DATE}）",
+    "fig1": f"圖 1　系統架構圖：宿主 LLM → 20 個 MCP 工具 → CP-SAT 求解 → CJK BM25 記憶與 v2 快照（{REPORT_DATE}）",
     "fig2": f"圖 2　內部 24 情境基準五輪演進，Overall 81.16 → 98.39、Hard Gate 7/7（{REPORT_DATE}）",
-    "fig3": f"圖 3　公開論文資料集 100% 全量實測：NATURAL PLAN (1.000)、PSPLIB (960/960) 與 SCHEDBench (400/400)（{REPORT_DATE}）",
-    "fig4": f"圖 4　端到端操作示範：確認卡閘門 → 零刪除重排 → 快照還原與 .ics 匯出（{REPORT_DATE}）",
+    "fig3": f"圖 3　公開基準 100% 全量實測與 Mistral Small 4 端到端實測（{REPORT_DATE}）",
+    "fig4": f"圖 4　端到端操作示範：確認卡閘門 → 零刪除重排 → v2 快照還原與 .ics 匯出（{REPORT_DATE}）",
 }
 
 # 摘要（全國賽 TBL04 第 4 列；官方規範約 250–300 字）
@@ -117,7 +142,7 @@ ABSTRACT_BODY = (
     "本作品「時間代理人」採宿主 LLM 優先、確定性求解之插件架構：由 Gemini、Claude 等宿主理解語意，"
     "經 20 個 MCP 工具與 3 套 Skills，交由 OR-Tools CP-SAT 在零刪除、可快照還原之約束下，"
     "融合生理精力曲線與習慣記憶，聯合排定行程與專案 WBS。"
-    "內部 24 情境基準得 98.39 分、7 項硬安全閘皆通過；NATURAL PLAN 1,000 題硬約束可行率 1.000，優於資料集內建 Gemini-1.5-Pro 之 0.599。"
+    "內部 24 情境基準得 98.39 分、7 項硬安全閘全過；NATURAL PLAN 1,000 題可行率 1.000，Mistral Small 4 端到端亦達 83.33%（純直排 48.33%）。"
 )
 
 
@@ -208,12 +233,23 @@ PUBLIC_ROWS = [
      "同論文 trip_planning（1,600）與 meeting_planning（1,000）屬旅遊／路徑規劃不屬本任務。對照內建 Gemini-1.5-Pro 5-shot：Feasibility 0.599、Preference 0.582、Exact 0.489（5–6 人降至 0.47／0.41）；79 題非 golden 但為依生理曲線擇優之合法解"],
     ["PSPLIB j30 + j60（arXiv:2609.03754；R-ConstraintBench arXiv:2508.15204）",
      "100% 全量 960 / 960 份 .dzn（480 j30＋480 j60）＋15/15 .dat 交叉驗證（共 1,920 次求解）",
-     "全排入率 1.0000（960/960）；全前驅邊 start(v) ≥ end(u) 1.0000（960/960）；零重疊 1.0000；雙次位元一致 1.0000（960/960）；j30 P50 547.0 ms／j60 P50 2,280.0 ms",
-     "單人行事曆 capacity = 1，不建模 R1..R4 多人資源；專門驗證 30 與 60 任務多匯流 DAG 相依與位元決定性（j60 啟用自適應預算 0.90 s）"],
+     "全排入率 1.0000（960/960）；全前驅邊 $\\mathrm{start}(v) \\ge \\mathrm{end}(u)$ 1.0000（960/960）；零重疊 1.0000；雙次位元一致 1.0000（960/960）；j30 P50 547.0 ms／j60 P50 2,280.0 ms",
+     "單人行事曆 $\\mathrm{capacity} = 1$，不建模 R1..R4 多人資源；專門驗證 30 與 60 任務多匯流 DAG 相依與位元決定性（j60 啟用自適應預算 0.90 s）"],
     ["SCHEDBench（arXiv:2608.00991）",
      "全集 1,132 筆（6 家族）；100% 全量求解 400 / 400 筆 RCPSP-SM（j30/j60/j90/j120 各 100 筆，共 1,200 次求解）",
      "400 筆句型解析 1.0000（400/400）；總全排入率 0.9625（385/400）；雙次決定性 1.0000（400/400）；Canonical Relabel 0.9800（392/400）；j60/j90/j120 全排入均 1.0000",
-     "全集另含 RCPSP-MM 300、JSPLib 262、NSPLib 80、INRC 69、ITC 21。如實揭露：j30（0.20 s 預算）為 85/100；大於 30 任務啟用自適應預算 min(2.40, 0.015*n) 後 j60–j120 均達 100/100"],
+     "全集另含 RCPSP-MM 300、JSPLib 262、NSPLib 80、INRC 69、ITC 21。如實揭露：j30（$n \\le 30$，0.20 s 預算）為 85/100；大於 30 任務啟用自適應預算 $\\min(2.40,\\; 0.015n)$ 後 j60–j120 均達 100/100"],
+]
+
+E2E_LLM_ROWS = [
+    ["NATURAL PLAN Calendar Scheduling\n（分層抽樣 $n = 60$，2–7 人）",
+     "Parse 0.9833（59/60）\nHard Feasibility **0.4833**（29/60）\nPreference 0.3833（23/60）\nExact Golden **0.3333**（20/60）\n（對照 pred_5shot_pro：0.600／0.533）",
+     "JSON 合法 1.0000（60/60）\nGuard 通過 0.9667（58/60）\nHard Feasibility **0.8333**（50/60）\nPreference 0.7833（47/60）\nExact Golden **0.7333**（44/60）",
+     "硬約束可行率提升 **+35.0%**、Exact 提升 **+40.0%**；4–7 人多參與者場景維持 70%–100% 可行（純直排於 4–6 人跌至 20%–40%），CP-SAT 求解僅 P50 1.0 ms"],
+    ["SCHEDBench RCPSP-SM j30\n（分層抽樣 $n = 24$，24 種模板）",
+     "JSON 合法 24/24（1.000）\n全排入 0.4583（11/24）\n前驅邊合法 **0.0000**（0/24）\n零重疊 **0.0000**（0/24）",
+     "JSON 合法 24/24（1.000）\nDAG 邊精確 0.0000（0/24）\n全排入 0/24（安全拒絕寫入）\nGuard 通過 0/24",
+     "純 LLM 直排 100% 違反前驅或重疊；無範例單輪從長文一次抽 30 節點 DAG 仍困難，核心防環檢核安全擋下不完整輸入，驗證漸進式 WBS 必要"],
 ]
 
 PAPER_REFS = [
@@ -248,7 +284,9 @@ DISCLOSURE_ROWS = [
     ["後端套件", "FastAPI、uvicorn、pydantic、httpx、APScheduler", "開源社群", "MIT／BSD-3-Clause", "選配之 FastAPI＋Telegram Bot Gateway 與 Apple Watch iOS 捷徑健康 Webhook"],
     ["後端套件", "click、python-dotenv、cryptography、tzdata、Pillow", "開源社群", "BSD-3-Clause／Apache-2.0／MIT-CMU", "timeagent CLI、環境設定、本機加密、時區與圖卡繪製"],
     ["後端套件（選配）", "OpenAI Python SDK", "OpenAI（美國）", "Apache-2.0", "選配之 OpenAI 相容端點用戶端；預設 lite 模式不呼叫任何雲端模型"],
-    ["測試與文件", "pytest、python-docx、Pillow", "開源社群", "MIT／MIT-CMU", "103 項自動化測試、報告書組裝與 300-DPI 圖表繪製"],
+    ["端到端評測模型（非中資）", "Mistral Small 4 (119B MoE)", "Mistral AI（法國）", "Apache-2.0／學術中繼 API", "僅用於公開基準真實 LLM 端到端對照與海報 VLM 解析驗證；預設本機模式不依賴雲端模型"],
+    ["語音轉文字評測模型（非中資）", "Whisper-1", "OpenAI（美國）", "MIT／學術中繼 API", "僅用於中文語音轉文字全鏈路端到端驗證"],
+    ["測試與文件", "pytest、python-docx、Pillow、latex2mathml、mathml2omml、fonttools", "開源社群", "MIT／MIT-CMU", "103 項自動化測試、報告書組裝、原生 OMML 算式檢查與 300-DPI 圖表繪製"],
     ["公開資料集", "NATURAL PLAN（Calendar Scheduling）", "Google DeepMind（美國）", "依原始 GitHub 發布條款", "僅作學術評測（calendar_scheduling 全量 1,000 / 1,000），未再散布原始資料"],
     ["公開資料集", "PSPLIB j30 + j60", "Kolisch & Sprecher（德國）", "學術研究公開使用", "僅作學術評測（100% 全量 960/960 份 .dzn ＋ 15/15 .dat），未再散布原始資料"],
     ["公開資料集", "SCHEDBench", "論文作者（arXiv:2608.00991）", "依原始發布條款", "僅作學術評測（全集 1,132 筆中 100% 全量解析並求解 400/400 筆 RCPSP-SM），未再散布原始資料"],
@@ -295,9 +333,9 @@ def ai_chapters() -> dict[str, list[Block]]:
             "Host-LLM-First 分工架構：LLM 只負責「語意解析與溝通」，不直接決定時間；20 個 MCP 工具全部為確定性函式，相同輸入必得相同輸出。",
             "確認卡閘門（Provenance Gate）：stage_event_draft 會檢查使用者原話是否真的提供結束時間或時長，若未提供則回傳 needs_info 要求反問，杜絕 LLM 擅自假設「預設一小時」。",
             "零刪除＋雙向快照還原：guard.py 於套用前驗證「既有行程不得消失、釘選行程不得移動」，snapshot.py（v2）同步快照與還原 event、event_meta 與 project_task 排程狀態（status／scheduled_event_id），移除未釘選之後續求解器生成 [專案] 事件、保留使用者新建事件（kept_newer_event_ids），並自動建立 undo_to 快照支援雙向撤銷回復。",
-            "生理精力查表約束：health.compile_energy_curve 編譯 24 小時精力曲線 hourly_curve（E(h) ∈ {1, 2, 3}，low 任務反向為 4 − E(h)），pm_planner.py 以 add_allowed_assignments 對 4 切片偏移 [0, d//3, (2*d)//3, max(0, d−1)] 之跨度總和 E_sum ∈ [4, 12] 做查表約束，並以 habits.py 之個人耗時係數 [0.8, 1.8] 校正任務長度（評測時另獨立檢核每 15 分鐘切片全區間對齊）。",
+            "生理精力查表約束：health.compile_energy_curve 編譯 24 小時精力曲線 hourly_curve（$E(h) \\in \\{1, 2, 3\\}$，low 任務反向為 $4 - E(h)$），pm_planner.py 以 add_allowed_assignments 對 4 切片偏移 $[0, d//3, (2d)//3, \\max(0, d-1)]$ 之跨度總和 $E_{\\mathrm{sum}} \\in [4, 12]$ 做查表約束，並以 habits.py 之個人耗時係數 $\\mu \\in [0.8, 1.8]$ 校正任務長度（評測時另獨立檢核每 15 分鐘切片全區間對齊）。",
             "專案 DAG 聯合求解與風險預警：pm_planner.py 以 project_task_dep 匯流表支援多前置相依，搭配 CPM 剪枝、拓撲貪婪 Warm-Start 與 downstream_impacted 連鎖風險標註。",
-            "隱私與可攜：privacy.py 對外輸出前遮罩敏感欄位；預設 SQLite WAL 本機記憶，不依賴任何雲端資料庫。",
+            "隱私與離線可攜記憶：privacy.py 對外輸出前遮罩敏感欄位；預設 LiteMemoryProvider v2 採用零外部相依 Hybrid CJK 2/3-gram ＋ ASCII/時間 BM25（無空白繁體中文長句召回率由 31.2% 提升至 100.0%、延遲 P50 1.5 ms），存於本機 SQLite WAL。",
         ),
         H2("（三）相關研究定位"),
         P("本作品的設計借鏡五大研究主軸共 22 篇文獻：(1) NATURAL PLAN、SCHEDBench、R-ConstraintBench 揭示純 LLM 排程之失效模式；"
@@ -313,24 +351,24 @@ def ai_chapters() -> dict[str, list[Block]]:
         ["可攜式 Skills", "skills/time-assistant-pipeline、pm-partner-wbs、habit-memory-curator", "行程管線、專案 WBS 夥伴、習慣記憶策展三套工作流程說明，可直接放入各宿主之 skills 目錄"],
         ["宿主規則", "rules/AGENTS.md", "宿主共用之行為規則（零刪除、確認卡、缺結束時間反問）"],
         ["命令列工具", "timeagent CLI", "init、doctor、install、import-ics、export-ics、events、sync、solve、snapshot list|restore、model"],
-        ["排程求解", "pm_planner.py、rescheduler.py", "CP-SAT 聯合求解、CPM 剪枝、拓撲貪婪 Warm-Start、自適應決定性預算（<=30 任務 0.20s，>30 任務 min(2.40, 0.015*n)）"],
+        ["排程求解", "pm_planner.py、rescheduler.py", "CP-SAT 聯合求解、CPM 剪枝、拓撲貪婪 Warm-Start、自適應決定性預算（$n \\le 30$ 採 0.20 s，$n > 30$ 採 $\\min(2.40,\\; 0.015n)$）"],
         ["安全守門", "guard.py、snapshot.py", "零刪除與釘選不可移動驗證；v2 快照同步備份與還原 event、event_meta、project_task 狀態，並建 undo_to 雙向撤銷"],
         ["隱私", "privacy.py", "對外輸出敏感欄位遮罩、隱私零外洩檢核"],
         ["個人化", "habits.py、health.py、context_providers.py", "習慣耗時係數、睡眠／精力狀態、情境提供者（含穿戴裝置健康資料）"],
         ["選配閘道", "FastAPI＋Telegram Bot Gateway", "行動端對話入口；Apple Watch iOS 捷徑 Webhook：/api/webhooks/health"],
-        ["本機儲存", "SQLite WAL（LiteMemoryProvider）", "行程、專案、習慣記憶與快照皆存於使用者本機"],
+        ["本機儲存", "SQLite WAL（LiteMemoryProvider v2）", "Hybrid CJK 2/3-gram ＋ ASCII/時間 BM25 本機記憶與快照皆存於使用者電腦（16/16 100% 召回、93.8% 準確）"],
     ]
 
     compare_rows = [
         ["1. 排程決策方式", "宿主 LLM 理解＋CP-SAT 確定性求解", "使用者手動安排", "AI 自動排程（演算法未公開）", "依習慣與優先序自動排入", "LLM 直接生成文字排程"],
-        ["2. 硬約束保證（不重疊／相依）", "◎ 求解器保證，7 項 Hard Gate 全通過", "△ 僅提示衝突", "○", "○", "✕ 易出現幻覺"],
-        ["3. 既有行程保護（零刪除／快照）", "◎ 零刪除驗證＋自動快照一鍵還原", "○ 手動維護", "△", "△", "✕"],
-        ["4. 生理節律／精力適配", "◎ 精力曲線查表＋睡眠／穿戴資料", "✕", "△", "○ 習慣時段", "△ 依提示詞"],
-        ["5. 專案 WBS 多前置相依與關鍵路徑", "◎ DAG＋CPM 剪枝", "✕", "○ 專案任務", "△", "△"],
-        ["6. 連鎖延誤風險預警", "◎ downstream_impacted 追溯（基準 DARC F1 = 1.0）", "✕", "△", "✕", "✕"],
-        ["7. 跨 AI 宿主可攜性", "◎ MCP＋Skills，支援 4 類宿主", "✕", "✕", "✕", "✕ 綁定單一服務"],
+        ["2. 硬約束保證（不重疊／相依）", "◎ 求解器保證，7 項 Hard Gate 全通過", "△ 僅提示衝突", "○", "○", "× 易出現幻覺"],
+        ["3. 既有行程保護（零刪除／快照）", "◎ 零刪除驗證＋自動快照一鍵還原", "○ 手動維護", "△", "△", "×"],
+        ["4. 生理節律／精力適配", "◎ 精力曲線查表＋睡眠／穿戴資料", "×", "△", "○ 習慣時段", "△ 依提示詞"],
+        ["5. 專案 WBS 多前置相依與關鍵路徑", "◎ DAG＋CPM 剪枝", "×", "○ 專案任務", "△", "△"],
+        ["6. 連鎖延誤風險預警", "◎ downstream_impacted 追溯（基準 DARC F1 = 1.0）", "×", "△", "×", "×"],
+        ["7. 跨 AI 宿主可攜性", "◎ MCP＋Skills，支援 4 類宿主", "×", "×", "×", "× 綁定單一服務"],
         ["8. 資料隱私與部署", "◎ 本機 SQLite WAL，敏感欄位遮罩", "雲端", "雲端 SaaS", "雲端 SaaS", "雲端"],
-        ["9. 開放標準互通", "◎ RFC 5545 .ics 匯入匯出", "◎", "○", "○", "✕"],
+        ["9. 開放標準互通", "◎ RFC 5545 .ics 匯入匯出", "◎", "○", "○", "×"],
     ]
 
     ch3 = [
@@ -350,9 +388,9 @@ def ai_chapters() -> dict[str, list[Block]]:
         H2("（四）CP-SAT 排程模型關鍵技術"),
         UL(
             "決策變數：每日預設作息窗為 07:00–23:00；個人可移動行程採 5 分鐘格點，專案 WBS 子任務採 15 分鐘主網格並結合 5 分鐘對齊之固定／可動事件邊界點（支援奇數分鐘 .ics 空檔），釘選與已開始事件為不可移動區間。",
-            "硬約束：AddNoOverlap 確保不重疊；project_task_dep 多前置匯流表建立 start(v) ≥ end(u)；截止時間、可用時段與鑽石型相依閘（diamond gate）嚴格成立。",
-            "精力適配：health.compile_energy_curve 編譯 24 小時 hourly_curve（E(h) ∈ {1, 2, 3}，low 任務反向為 4 − E(h)），pm_planner.py 預先計算 4 切片跨度總和 E_sum ∈ [4, 12] 並以 add_allowed_assignments 映射，於目標函數最大化精力對齊加權和（同時抑制延遲與位移）；評測另獨立以每 15 分鐘切片檢核全區間對齊。",
-            "效率與決定性：CPM 剪枝縮小可行域、拓撲貪婪解作為 Warm-Start；以自適應決定性預算（<=30 任務 0.20 s，>30 任務 min(2.40, 0.015*n)）取代牆鐘時間限制並加入結構化平手規則，確保相同輸入在不同次執行得到位元一致之結果。",
+            "硬約束：AddNoOverlap 確保不重疊；project_task_dep 多前置匯流表建立 $\\mathrm{start}(v) \\ge \\mathrm{end}(u)$；截止時間、可用時段與鑽石型相依閘（diamond gate）嚴格成立。",
+            "精力適配：health.compile_energy_curve 編譯 24 小時 hourly_curve（$E(h) \\in \\{1, 2, 3\\}$，low 任務反向為 $4 - E(h)$），pm_planner.py 預先計算 4 切片跨度總和 $E_{\\mathrm{sum}} \\in [4, 12]$ 並以 add_allowed_assignments 映射，於目標函數最大化精力對齊加權和（同時抑制延遲與位移）；評測另獨立以每 15 分鐘切片檢核全區間對齊。",
+            "效率與決定性：CPM 剪枝縮小可行域、拓撲貪婪解作為 Warm-Start；以自適應決定性預算（$n \\le 30$ 採 0.20 s，$n > 30$ 採 $\\min(2.40,\\; 0.015n)$）取代牆鐘時間限制並加入結構化平手規則，確保相同輸入在不同次執行得到位元一致之結果。",
             "風險預警：downstream_impacted 依 DAG 推導受延誤影響之下游任務，提供 DARC 式可落地的診斷說明。",
             "安全網：guard.py 驗證零刪除與釘選不變；snapshot.py（v2）同步快照與還原 event、event_meta 及 project_task 排程狀態（status／scheduled_event_id），還原時移除未釘選之後續求解器生成 [專案] 事件、保留使用者新建事件（kept_newer_event_ids）並建立 undo_to 快照支援雙向撤銷；privacy.py 遮罩敏感欄位。",
         ),
@@ -378,13 +416,20 @@ def ai_chapters() -> dict[str, list[Block]]:
         P("為避免「自己出題自己考」，本團隊另自官方網址下載並驗證 3 個公開論文資料集（macOS arm64、OR-Tools 9.15；"
           "--exhaustive 六執行緒全量無抽樣驗證總耗時 1,082.36 s，先前單執行緒抽樣基線 main 125.79 s / test-mac 170.42 s）。"
           "求解迴圈內維持 0 次 LLM 自回歸推論呼叫，前置採用確定性解析器直接進入 C++ OR-Tools CP-SAT 核心"
-          "（<=30 任務鎖定 max_deterministic_time = 0.20 s，>30 任務自適應擴展至 min(2.40, 0.015*n)），不同於純 LLM 論文逐題耗費數秒進行自回歸生成。"
+          "（$n \\le 30$ 鎖定 max_deterministic_time = 0.20 s，$n > 30$ 自適應擴展至 $\\min(2.40,\\; 0.015n)$），不同於純 LLM 論文逐題耗費數秒進行自回歸生成。"
           "各資料集皆達成 100% 全量驗證：NATURAL PLAN calendar_scheduling 全量 1,000 / 1,000 筆；"
           "PSPLIB 全量 960 / 960 份 .dzn（480 j30＋480 j60）與 15/15 .dat 交叉驗證（共 1,920 次求解）；"
           "SCHEDBench 全集共 1,132 筆跨 6 家族，本實測針對全部 400 / 400 筆 RCPSP-SM（j30/j60/j90/j120 各 100 筆）執行 100% 全量 3 輪求解（1,200 次求解）："),
         TBL(["資料集", "原始總量與實測規模", "TimeAgent 實測結果", "對照與誠實邊界"], PUBLIC_ROWS, [1.35, 1.35, 2.15, 2.05], "表 6　公開論文資料集實測"),
         FIG("fig3"),
-        H2("（四）端到端操作示範"),
+        H2("（四）真實非中資 LLM 端到端公開基準與多模態服務實測（零正規式解析）"),
+        P("為補充驗證「真實大型語言模型直接讀取自然語言原始題目 → JSON Schema 語意抽取（完全禁用正規式規則解析）→ TimeAgent MCP 工具與 CP-SAT 求解」"
+          "之端到端效果，本團隊於國立勤益科技大學校園 A100 中繼平台（OpenAI 相容端點）採用非中資開源模型 Mistral Small 4（119B MoE，temperature = 0.0，HTTP 429 = 0，總耗時 834.59 s），"
+          "直接於 NATURAL PLAN（$n = 60$，依 2–7 位與會者及 1–5 天分層抽樣）與 SCHEDBench RCPSP-SM j30（$n = 24$，涵蓋 24 種模板）對照「純 LLM 直排」與「TimeAgent」："),
+        TBL(["公開基準套件", "純 Mistral Small 4 直排", "TimeAgent（Mistral Small 4 Schema → MCP/CP-SAT）", "實測結論與誠實診斷"],
+            E2E_LLM_ROWS, [1.35, 1.65, 1.85, 2.05], "表 7　真實非中資 LLM（Mistral Small 4）端到端公開基準對照"),
+        P("此外，多模態與即時感測全鏈路驗證（Mistral Small 4 VLM 海報解析 287 ms、confidence = 0.98；OpenAI Whisper-1 中文語音轉寫驗證；免金鑰 Open-Meteo 即時氣象與 OSRM 真實路網延遲；Apple Watch 重疊睡眠去重與 CRF 圖卡生成；RFC 5545 週期課表冪等展開與 v2 雙向快照）均已通過驗證，僅語音後段抽取步驟於中繼高負載時曾遇上游 429 限流而如實留存紀錄。"),
+        H2("（五）端到端操作示範"),
         FIG("fig4"),
         OL(
             "使用者於宿主（例如 Google Antigravity 或 Claude Desktop）輸入：「週四下午和老師討論專題」。",
@@ -399,12 +444,13 @@ def ai_chapters() -> dict[str, list[Block]]:
         H2("（一）結論"),
         P("TimeAgent證明了「LLM 負責理解、求解器負責正確」的分工可以同時兼顧自然語言的易用性與排程結果的可驗證性。"
           "在內部 24 情境基準中，系統由 81.16 分逐步提升至 98.39 分且 7 項硬安全閘全數通過；在外部 NATURAL PLAN 1,000 題中硬約束可行率達 1.000，"
-          "相較資料集內建 Gemini-1.5-Pro 5-shot 之 0.599 大幅提升，且在 2–7 人會議規模皆維持 1.000；PSPLIB 全部 960 組（480 j30＋480 j60）亦全數合法排入並位元一致重現；SCHEDBench 400 筆 RCPSP-SM 全量求解總全排入率達 0.9625（j60/j90/j120 全數 100/100）。"
+          "相較資料集內建 Gemini-1.5-Pro 5-shot 之 0.599 大幅提升，且在 2–7 人會議規模皆維持 1.000；以非中資 Mistral Small 4 執行真實 LLM 端到端實驗（$n = 60$，零正規式）更證實可行率由 48.33% 提升至 83.33%（+35.0%）、Exact Match 由 33.33% 躍升至 73.33%（+40.0%）。"
+          "PSPLIB 全部 960 組（480 j30＋480 j60）亦全數合法排入並位元一致重現；SCHEDBench 400 筆 RCPSP-SM 全量求解總全排入率達 0.9625（j60/j90/j120 全數 100/100）；預設離線記憶 LiteMemoryProvider v2 更將繁體中文無空白長句召回推升至 100%。"
           "插件化設計讓同一套核心可在 Google Antigravity、Claude Code／Claude Desktop、Cursor 與 Hermes Agent 中重複使用，資料保存在使用者本機。"),
         H2("（二）限制與誠實邊界"),
         UL(
-            "資料集範疇與求解邊界：NATURAL PLAN 僅評測與行事曆直接相關之 calendar_scheduling（全量 1,000 / 1,000；同論文 trip_planning 1,600 與 meeting_planning 1,000 屬旅遊與空間路徑規劃）；PSPLIB 雖已完成 960 / 960 全量（480 j30＋480 j60），仍採單人行事曆 capacity = 1、未建模 R1..R4 多人可再生資源；SCHEDBench 全集 1,132 筆跨 6 家族中 100% 全量求解 400 / 400 筆 RCPSP-SM（大於 30 任務採自適應預算使 j60–j120 全達 100/100；j30 因維持 0.20 s 決定性預算上限而有 15 題未排滿，照實回報 85/100，總體 385/400 = 0.9625）。",
-            "自然語言轉結構化約束之品質仰賴宿主 LLM；本系統以確認卡閘門與 needs_info 反問降低誤解風險，且公開基準前置由確定性解析器完成轉換。",
+            "資料集範疇與求解邊界：NATURAL PLAN 僅評測與行事曆直接相關之 calendar_scheduling（全量 1,000 / 1,000；同論文 trip_planning 1,600 與 meeting_planning 1,000 屬旅遊與空間路徑規劃）；PSPLIB 雖已完成 960 / 960 全量（480 j30＋480 j60），仍採單人行事曆 $\\mathrm{capacity} = 1$、未建模 R1..R4 多人可再生資源；SCHEDBench 全集 1,132 筆跨 6 家族中 100% 全量求解 400 / 400 筆 RCPSP-SM（大於 30 任務採自適應預算使 j60–j120 全達 100/100；$n \\le 30$ 之 j30 因維持 0.20 s 決定性預算上限而有 15 題未排滿，照實回報 85/100，總體 385/400 = 0.9625）。",
+            "長文大型 DAG 單輪自然語言抽取邊界：真實 Mistral Small 4 端到端實測證明中小型會議約束可達 83.33% 可行，但若未經範例引導而單輪自長文一次抽取 30 節點以上之緊密相依 DAG（SCHEDBench j30，$n = 24$），純 LLM 直排 100% 違規且單輪抽取亦難一步精確（0/24），故需仰賴漸進式 WBS 對話確認與後端防環檢查把關；此外，確定性全量基準之前置轉換係由確定性解析器完成。",
             "目前評測以基準資料集與團隊自測為主，尚未進行大規模真實使用者長期研究。",
         ),
         H2("（三）未來建議"),
@@ -421,11 +467,11 @@ def ai_chapters() -> dict[str, list[Block]]:
         Block("numbered", items=PAPER_REFS),
         H2("六之二：生成式 AI 工具、開源套件與公開資料集授權揭露聲明暨非中資聲明專表"),
         P("依本競賽規定三.3，本作品據實揭露所使用之生成式 AI 工具、開源程式、公開資料集及其授權與使用方式如下："),
-        TBL(["類別", "名稱", "來源／開發者", "授權", "本作品使用方式"], DISCLOSURE_ROWS, [1.1, 1.6, 1.2, 1.0, 2.0], "表 7　生成式 AI 工具、開源套件與公開資料集授權揭露"),
+        TBL(["類別", "名稱", "來源／開發者", "授權", "本作品使用方式"], DISCLOSURE_ROWS, [1.1, 1.6, 1.2, 1.0, 2.0], "表 8　生成式 AI 工具、開源套件與公開資料集授權揭露"),
         H3("非中資聲明"),
         P("本團隊鄭重聲明：本作品之系統版本、程式碼、說明書、架構圖、截圖與展示影片，皆未使用任何來源自中國或中資之開源模型、介接工具（含 API、MCP）或雲端服務進行 AI 訓練及應用推論；"
-          "預設記憶元件為本團隊自建之 SQLite WAL（LiteMemoryProvider），排程求解為 Google OR-Tools CP-SAT，所支援之 AI 宿主限於 Google Antigravity（Google Gemini）、"
-          "Anthropic Claude（Claude Code／Claude Desktop）、Cursor 與 Hermes Agent（Nous Research）。上述生成式 AI 工具僅作為開發輔助，所有程式與文字皆經團隊成員審查、測試並負最終責任。"),
+          "預設記憶元件為本團隊自建之 SQLite WAL（LiteMemoryProvider v2 CJK BM25），排程求解為 Google OR-Tools CP-SAT，所支援之 AI 宿主限於 Google Antigravity（Google Gemini）、"
+          "Anthropic Claude（Claude Code／Claude Desktop）、Cursor 與 Hermes Agent（Nous Research），真實端到端基準亦明確選用非中資之 Mistral Small 4（法國 Mistral AI）與 Whisper-1（美國 OpenAI）。上述生成式 AI 工具僅作為開發輔助與系統相容／效能驗證，所有程式與文字皆經團隊成員審查、測試並負最終責任。"),
         H3("AI 使用方式與創作歷程說明"),
         UL(
             "需求分析、系統架構、評測設計與所有關鍵決策由團隊成員與指導老師討論決定。",
@@ -453,19 +499,20 @@ NCUE_R18_SECTIONS: list[tuple[str, list[Block]]] = [
     ("【一、成果說明（對照原申請書四階段計畫目標與量化驗證）】", [
         P("第一階段（115 年 4–6 月）探索變數與 API：完成行程、分類、專案、任務、睡眠與精力等資料模型設計；確立 RFC 5545（.ics）匯入匯出與健康資料介接方式（Apple Watch iOS 捷徑 Webhook：/api/webhooks/health）。"),
         P("第二階段（115 年 6–9 月）架構與測試：建立 Google OR-Tools CP-SAT 排程核心、guard.py 零刪除守門與 snapshot.py 快照還原；設計 24 情境論文基準（12 Dev＋12 Held-out、6 大族群、7 項 Hard Safety Gate），由 run_00 之 81.16 分提升至 run_03 之 96.00 分。"),
-        P("第三階段（115 年 10 月）本機與手機／穿戴同步：完成 Serverless-Stdio MCP（20 個確定性工具）、SQLite WAL 本機記憶（LiteMemoryProvider）與選配 FastAPI＋Telegram Bot Gateway，可由手機對話與穿戴裝置健康資料驅動重排。"),
-        P("第四階段（115 年 11–12 月）一般化與 WBS 延伸＋全國賽：pm_planner.py 支援多前置相依 DAG、CPM 剪枝與 downstream_impacted 連鎖風險預警；封裝 3 套可攜式 Skills 與 timeagent CLI；"
-          "最終 run_04 達 98.39/100、Hard Gate 7/7 PASS、3 次重跑 SHA256 全相同；103 項 pytest 全數通過；外部 NATURAL PLAN 1,000 題、PSPLIB 960 題與 SCHEDBench 400 筆 RCPSP-SM 100% 全量驗證完成，並報名 2026 全國 AI 專題創意競賽。"),
+        P("第三階段（115 年 10 月）本機與手機／穿戴同步：完成 Serverless-Stdio MCP（20 個確定性工具）、SQLite WAL 本機記憶（LiteMemoryProvider v2 Hybrid CJK 2/3-gram ＋ ASCII/時間 BM25，繁體中文 16/16 100% 召回、P50 1.5 ms）與 snapshot.py v2 雙向原子快照（含 project_task 狀態復原與 undo_to），並提供選配 FastAPI＋Telegram Bot Gateway。"),
+        P("第四階段（115 年 11–12 月）一般化與 WBS 延伸＋全國賽：pm_planner.py 支援多前置相依 DAG、CPM 剪枝、downstream_impacted 連鎖風險預警與自適應預算（$n \\le 30$ 採 0.20 s，$n > 30$ 採 $\\min(2.40,\\; 0.015n)$）；"
+          "最終 run_04 達 98.39/100、Hard Gate 7/7 PASS、3 次重跑 SHA256 全相同；103 項 pytest 全數通過；外部 NATURAL PLAN 1,000 題、PSPLIB 960 題（$\\mathrm{capacity} = 1$）與 SCHEDBench 400 筆 RCPSP-SM 100% 全量驗證完成，"
+          "並以非中資 Mistral Small 4（119B MoE）完成真實 LLM 端到端實測（NATURAL PLAN $n = 60$ 硬約束可行率 83.33% vs. 純直排 48.33%，提升 +35.0%），報名 2026 全國 AI 專題創意競賽。"),
     ]),
     ("【二、專題融入 AI 使用情形說明】", [
         P("產品層：採「宿主 LLM 優先、確定性求解」架構。Google Gemini（Google Antigravity）、Anthropic Claude（Claude Code／Claude Desktop）、Cursor、Hermes Agent（Nous Research）等宿主 LLM 負責自然語言理解與對話，"
-          "並透過 MCP 呼叫本專題工具；實際排程由 CP-SAT 數學求解器決定，避免 LLM 幻覺造成行程衝突或誤刪。"),
-        P("個人化層：以習慣記憶與健康資料校正任務耗時係數與生理精力曲線，使 AI 建議貼近使用者實際作息。"),
+          "並透過 MCP 呼叫本專題工具；真實端到端基準亦以非中資 Mistral Small 4（119B MoE）＋ Whisper-1 驗證多模態海報／語音轉寫與 MCP→CP-SAT 聯合排程，實際排程全由 CP-SAT 數學求解器決定，避免 LLM 幻覺造成行程衝突或誤刪。"),
+        P("個人化層：以習慣記憶（$\\mu \\in [0.8, 1.8]$）與健康資料校正任務耗時係數與生理精力曲線（$E(h) \\in \\{1, 2, 3\\}$），使 AI 建議貼近使用者實際作息。"),
         P("開發層：使用 Google Antigravity、Claude Code 與 Cursor 輔助程式撰寫、測試與文獻整理，所有產出皆經成員審查並以自動化測試驗證；全程未使用任何中國或中資之模型、API 或服務，並於競賽作品說明書據實揭露。"),
     ]),
     ("【三、自我評量與未來建議】", [
-        P("自我評量：四階段目標均如期完成，並以內部基準（98.39/100）與三個外部公開論文資料集（100% 無抽樣全量）量化驗證；團隊成員在約束規劃、MCP 插件設計、軟體測試與學術評測方法上皆有明確成長。"),
-        P("不足之處：SCHEDBench j30（100 題）中有 15 題受限於 0.20s 決定性時間預算未全數排入（j60/j90/j120 已透過自適應預算全達 100/100）；PSPLIB 實測未建模多人資源；尚缺大規模真實使用者長期研究。"),
+        P("自我評量：四階段目標均如期完成，並以內部基準（98.39/100）、三個外部公開論文資料集（100% 無抽樣全量）及 Mistral Small 4 真實 LLM 端到端基準（+35.0% 可行率／+40.0% Exact 提升）量化驗證；團隊成員在約束規劃、MCP 插件設計、軟體測試與學術評測方法上皆有明確成長。"),
+        P("不足之處：SCHEDBench j30（100 題）中有 15 題受限於 0.20 s 決定性時間預算未全數排入（j60/j90/j120 已透過自適應預算全達 100/100）；PSPLIB 實測未建模多人資源；零範例單輪直接從長文抽取 30 節點 DAG 對純 LLM 仍極困難（0/24），凸顯漸進式 WBS 互動與後端檢查之必要；尚缺大規模真實使用者長期研究。"),
         P("未來建議：(1) 擴充多人共享資源與團隊行事曆協調；(2) 提供可調式決定性預算；(3) 與歐德卡科技有限公司深化場域試用與產學合作計畫申請；(4) 優化行動端與穿戴裝置體驗，降低安裝門檻。"),
     ]),
 ]
@@ -479,12 +526,13 @@ NCUE_R17_DETAIL = (
 NCUE_R26_TITLE = "【量化指標暨系統交付總覽】"
 NCUE_R26_ITEMS = [
     "系統交付：20 個確定性 MCP 工具（Serverless-Stdio）、3 套可攜式 Skills（time-assistant-pipeline、pm-partner-wbs、habit-memory-curator）、rules/AGENTS.md、timeagent CLI（init、doctor、install、import-ics、export-ics、events、sync、solve、snapshot list|restore、model）、選配 FastAPI＋Telegram Bot Gateway 與 Apple Watch iOS 捷徑健康 Webhook。",
-    "軟體品質：103 項 pytest 自動化測試全數通過。",
+    "軟體品質與記憶效能：103 項 pytest 自動化測試全數通過；LiteMemoryProvider v2（CJK 2/3-gram ＋ ASCII/時間 BM25）繁體中文記憶召回達 16/16（100%）、準確率 93.8%（語意 16/16）、Recall P50 1.5 ms；v2 快照同步還原專案狀態。",
     "內部 24 情境基準（12 Dev＋12 Held-out）：run_00 81.16 → run_01 89.34 → run_02 95.69 → run_03 96.00 → run_04 98.39/100；Hard Gate 7/7 PASS；D1 25.00／D2 24.26／D3 19.13／D4 15.00／D5 15.00；Overall P50 16 ms、P95 80 ms。",
     "決定性重現：連續 3 次獨立重跑 schedule_diff_count = 0、score_diff_max = 0.0、SHA256 全相同。",
     "NATURAL PLAN（n = 1,000 / 1,000）：Hard Feasibility 1.000、Preference Satisfaction 1.000、Exact Golden Match 0.921；對照 Gemini-1.5-Pro 5-shot 0.599／0.582／0.489；P95 3.0 ms。",
-    "PSPLIB j30 + j60（100% 全量 960 / 960 份 .dzn ＋ 15/15 .dat）：全排入 1.0000、全前驅邊成立 1.0000、零重疊 1.0000、雙次位元一致 1.0000；j30 P50 547.0 ms／j60 P50 2,280.0 ms（capacity = 1，不建模多人資源）。",
-    "SCHEDBench（全集 1,132 筆 6 家族；100% 全量求解 400 / 400 筆 RCPSP-SM）：句型解析 1.0000、總全排入率 0.9625（385/400；j60/j90/j120 各 100/100）、雙次決定性 1.0000、Canonical Relabel 不變性 0.9800（392/400）。",
+    "PSPLIB j30 + j60（100% 全量 960 / 960 份 .dzn ＋ 15/15 .dat）：全排入 1.0000、全前驅邊 $\\mathrm{start}(v) \\ge \\mathrm{end}(u)$ 1.0000、零重疊 1.0000、雙次位元一致 1.0000；j30 P50 547.0 ms／j60 P50 2,280.0 ms（$\\mathrm{capacity} = 1$）。",
+    "SCHEDBench（全集 1,132 筆 6 家族；100% 全量求解 400 / 400 筆 RCPSP-SM）：句型解析 1.0000、總全排入率 0.9625（385/400；$n > 30$ 採 $\\min(2.40,\\; 0.015n)$ 使 j60/j90/j120 各 100/100）、雙次決定性 1.0000、Canonical Relabel 不變性 0.9800（392/400）。",
+    "真實非中資 LLM 端到端實測（Mistral Small 4 119B MoE，HTTP 429 = 0）：NATURAL PLAN（$n = 60$）硬約束可行率 83.33%（50/60）、Exact Match 73.33%（44/60），顯著優於純模型直排之 48.33%／33.33%（+35.0%／+40.0%）；全鏈路亦完成 VLM 海報（287 ms）、Whisper-1 語音與 Open-Meteo／OSRM 實景驗證。",
     "競賽與產學：報名 2026 全國 AI 專題創意競賽（審查中）；協助歐德卡科技有限公司申請產學合作相關計畫。",
 ]
 
@@ -536,14 +584,30 @@ def fmt_para(p: Paragraph, align=None, first_indent: float | None = None,
 
 def add_text(p: Paragraph, text: str, size: float = BODY_PT, bold: bool = False,
              color: RGBColor | None = None) -> None:
-    """寫入文字；支援 **粗體** 標記。"""
-    parts = re.split(r"(\*\*[^*]+\*\*)", text)
-    for part in parts:
-        if not part:
+    """寫入文字；支援 **粗體** 與 $LaTeX$ 行內算式（原生 Word OMML ＋ 符號安全字型路由）。"""
+    tokens = re.split(r"(\*\*[^*\n]+\*\*|\$[^$\n]+\$)", text)
+    for tok in tokens:
+        if not tok:
             continue
-        is_bold = part.startswith("**") and part.endswith("**")
-        run = p.add_run(part[2:-2] if is_bold else part)
-        set_run_font(run, size=size, bold=bold or is_bold, color=color)
+        if tok.startswith("**") and tok.endswith("**"):
+            inner = tok[2:-2]
+            for sub in re.split(r"(\$[^$\n]+\$)", inner):
+                if not sub:
+                    continue
+                if sub.startswith("$") and sub.endswith("$") and len(sub) >= 3:
+                    p._p.append(latex_to_omml_element(sub[1:-1], display=False, size_pt=size))
+                else:
+                    add_symbol_safe_runs(
+                        p, sub, size=size, bold=True, color=color,
+                        latin_font=FONT_LATIN, cjk_font=FONT_CJK,
+                    )
+        elif tok.startswith("$") and tok.endswith("$") and len(tok) >= 3:
+            p._p.append(latex_to_omml_element(tok[1:-1], display=False, size_pt=size))
+        else:
+            add_symbol_safe_runs(
+                p, tok, size=size, bold=bold, color=color,
+                latin_font=FONT_LATIN, cjk_font=FONT_CJK,
+            )
 
 
 def shade(tc_el, fill: str) -> None:
@@ -830,6 +894,7 @@ def build_ai_report(draft: bool) -> dict[str, Any]:
     assert 250 <= len(abstract_body) <= 300, f"摘要字數 {len(abstract_body)} 不在 250..300"
 
     doc = Document(str(TPL_AI))
+    ensure_math_settings(doc)
     paras = doc.paragraphs
 
     # P02：類別勾選
@@ -972,6 +1037,7 @@ def ncue_put_picture(t: Table, ri: int, ci: int, key: str, draft: bool) -> None:
 
 def build_ncue_report(draft: bool) -> dict[str, Any]:
     doc = Document(str(TPL_NCUE))
+    ensure_math_settings(doc)
     t = doc.tables[0]
     assert len(t.rows) == 27, len(t.rows)
     sig_before = tbl_signature(t)
@@ -1059,7 +1125,7 @@ def count_images(docx_path: Path) -> int:
     return len(d.element.body.findall(".//" + qn("w:drawing")))
 
 
-def verify(draft: bool) -> None:
+def verify(draft: bool) -> dict[str, Any]:
     ai = Document(str(OUT_AI_DOCX))
     ncue = Document(str(OUT_NCUE_DOCX))
     assert len(ai.tables[0].rows) == 4
@@ -1071,7 +1137,14 @@ def verify(draft: bool) -> None:
         assert count_images(OUT_AI_DOCX) >= 4, "全國賽說明書圖片數不足"
         assert count_images(OUT_NCUE_DOCX) >= 4, "百萬專題成果報告圖片數不足"
     for path in (OUT_AI_MD, OUT_NCUE_MD):
-        assert path.read_text(encoding="utf-8").strip()
+        txt = path.read_text(encoding="utf-8")
+        assert txt.strip()
+        low = txt.lower()
+        hits = [term for term in FORBIDDEN_TERMS if term in low]
+        assert not hits, f"{path.name} 誤含禁用關鍵字：{hits}"
+    ai_math = audit_docx_fonts_and_math(OUT_AI_DOCX, require_omath=True, forbidden_terms=FORBIDDEN_TERMS)
+    ncue_math = audit_docx_fonts_and_math(OUT_NCUE_DOCX, require_omath=True, forbidden_terms=FORBIDDEN_TERMS)
+    return {"ai_math": ai_math, "ncue_math": ncue_math}
 
 
 def main() -> int:
@@ -1086,12 +1159,14 @@ def main() -> int:
 
     ai_info = build_ai_report(args.draft)
     ncue_info = build_ncue_report(args.draft)
-    verify(args.draft)
+    audit = verify(args.draft)
     print(f"[OK] {OUT_AI_DOCX.relative_to(REPO)}（摘要 {ai_info['abstract_len']} 字、圖 {ai_info['figs']} 張、表 {ai_info['tables']} 張；"
-          f"嵌入圖片 {count_images(OUT_AI_DOCX)}）")
+          f"嵌入圖片 {count_images(OUT_AI_DOCX)}；omath={audit['ai_math']['omath']} missing_glyphs={audit['ai_math']['missing_glyphs']}）")
     print(f"[OK] {OUT_AI_MD.relative_to(REPO)}")
-    print(f"[OK] {OUT_NCUE_DOCX.relative_to(REPO)}（TBL01 {ncue_info['rows']} 列合併結構完整；嵌入圖片 {count_images(OUT_NCUE_DOCX)}）")
+    print(f"[OK] {OUT_NCUE_DOCX.relative_to(REPO)}（TBL01 {ncue_info['rows']} 列合併結構完整；嵌入圖片 {count_images(OUT_NCUE_DOCX)}；"
+          f"omath={audit['ncue_math']['omath']} missing_glyphs={audit['ncue_math']['missing_glyphs']}）")
     print(f"[OK] {OUT_NCUE_MD.relative_to(REPO)}")
+    print("[OK] Compliance & Math Font Audit passed (0 forbidden terms, 0 missing glyphs)")
     return 0
 
 

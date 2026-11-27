@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TimeAgent v2.2 report figures (Pillow only, 300 DPI, white background).
+"""TimeAgent v2.3 report figures (Pillow only, 300 DPI, white background).
 
 Usage:
     backend/.venv/bin/python scripts/generate_report_figures.py
@@ -7,10 +7,10 @@ Usage:
 Outputs four PNGs into docs/reports/figures/:
     fig1_architecture.png        system architecture (three layers)
     fig2_internal_benchmark.png  24-scenario internal benchmark, five iterations
-    fig3_public_benchmarks.png   public paper datasets (NATURAL PLAN / PSPLIB j30 / SCHEDBench)
+    fig3_public_benchmarks.png   exhaustive public datasets & live Mistral Small 4 E2E
     fig4_workflow_demo.png       end-to-end workflow demo (three steps)
 
-All numbers are measured values recorded in benchmarks/results/ (test-mac runs);
+All numbers are measured values recorded in benchmarks/results/;
 nothing here is estimated. Rendering is supersampled (S x) and downscaled with
 LANCZOS for anti-aliased shapes. Every glyph is checked against the font chain
 so that no missing-glyph boxes can appear.
@@ -371,7 +371,7 @@ def header(c: Canvas, title: str, subtitle: str):
     c.text(c.w / 2, 104, subtitle, 25, "l", MUTED, anchor="c")
 
 
-def footer(c: Canvas, left: str, right: str = "TimeAgent v2.2"):
+def footer(c: Canvas, left: str, right: str = "TimeAgent v2.3"):
     y = c.h - 56
     c.line([(50, y), (c.w - 50, y)], fill=GRID, width=2)
     c.text(50, y + 13, left, 21, "l", MUTED)
@@ -417,7 +417,7 @@ def plain_panel(c: Canvas, box, title, size=26, legend=None):
 def fig1():
     W, H = 2400, 1450
     c = Canvas(W, H, "fig1_architecture.png")
-    header(c, "TimeAgent v2.2 雙腦協作與零刪除確定性排程系統架構圖",
+    header(c, "TimeAgent v2.3 雙腦協作與零刪除確定性排程系統架構圖",
            "Host-LLM-First：宿主 AI 負責語意理解與對話；所有寫入一律通過安全閘門，並交由 CP-SAT 確定性求解與守門驗證")
     top, bot = 160, 1290
     L = (50, top, 616, bot)
@@ -567,7 +567,7 @@ def fig1():
     c.bullets(rx0 + 28, 566,
               ["`project_task_dep` 多前置匯流 DAG",
                "拓撲貪婪 Warm-Start 初始解",
-               "`max_deterministic_time = 0.20`（位元級可重現）"],
+               "自適應決定性預算（<=30: `0.20s`；>30: `0.015n`）"],
               25, "l", "white", maxw=rx1 - rx0 - 50, gap=12, dot="#FBBF24",
               code_color="#93C5FD")
     c.arrow([(1995, 774), (1995, 810)], fill=NAVY, width=5, head=15)
@@ -575,8 +575,8 @@ def fig1():
 
     mods = [("Guard 零刪除守門員", "0 刪除／不動釘選／守工時", GREEN, GREEN_L, GREEN_B, "1"),
             ("DARC 連鎖風險診斷", "`downstream_impacted` 連鎖影響與處置建議", RED, RED_L, RED_B, "2"),
-            ("Git 式快照與撤銷", "每次寫入自動快照\n支援一鍵 undo 還原", PURPLE, PURPLE_L, PURPLE_B, "3"),
-            ("SQLite WAL ＋ .ics 雙向同步", "Apple / Google 日曆\n（RFC 5545 標準）", TEAL, TEAL_L, TEAL_B, "4")]
+            ("v2 雙向原子快照撤銷", "行程＋專案狀態快照\n支援一鍵雙向 undo 還原", PURPLE, PURPLE_L, PURPLE_B, "3"),
+            ("CJK 本機記憶＋.ics 同步", "CJK BM25（100% 召回）\n＋ RFC 5545 雙向同步", TEAL, TEAL_L, TEAL_B, "4")]
     cw = (rx1 - rx0 - 16) / 2
     for i, (t, body, col, fill, border, num) in enumerate(mods):
         cx0 = rx0 + (i % 2) * (cw + 16)
@@ -629,7 +629,7 @@ def fig2():
     W, H = 2400, 1350
     c = Canvas(W, H, "fig2_internal_benchmark.png")
     header(c, "內部 24 情境論文基準五輪迭代演進與多維實測（12 Dev + 12 Held-out）",
-           "測試機 test-mac 實測；滿分 100 = D1 25 + D2 25 + D3 20 + D4 15 + D5 15；run_04 連續 3 次獨立重跑結果位元一致")
+           "103 項 pytest 全過｜滿分 100 = D1 25 + D2 25 + D3 20 + D4 15 + D5 15｜run_04 連續 3 次重跑 SHA256 全一致")
     LP = (50, 160, 1170, 1270)
     RP = (1230, 160, 2350, 1270)
     plain_panel(c, LP, "五輪迭代分數演進（Overall／Dev／Held-out）",
@@ -726,8 +726,9 @@ GEM_C = "#94A3B8"
 
 def metric_rows(c, x0, x1, y, rows, gap=92):
     for label, pct, frac, col in rows:
+        pct_str = f"{pct:.1f}" if abs(pct - round(pct, 1)) < 1e-6 else f"{pct:.2f}"
         c.text(x0, y, label, 24, "b", INK)
-        c.text(x1, y, f"{pct:.1f}% ({frac})", 24, "b", col, anchor="r")
+        c.text(x1, y, f"{pct_str}% ({frac})", 24, "b", col, anchor="r")
         c.rrect((x0, y + 40, x1, y + 64), 12, fill=TRACK)
         c.rrect((x0, y + 40, x0 + (x1 - x0) * pct / 100, y + 64), 12, fill=col)
         y += gap
@@ -737,8 +738,8 @@ def metric_rows(c, x0, x1, y, rows, gap=92):
 def fig3():
     W, H = 2400, 1350
     c = Canvas(W, H, "fig3_public_benchmarks.png")
-    header(c, "國際公開論文資料集實測：NATURAL PLAN (n=1,000)、PSPLIB j30 (n=60) 與 SCHEDBench",
-           "皆於測試機 test-mac 離線實測（資料集 SHA256 校驗）；結構化前置條件與誠實邊界如實揭露")
+    header(c, "國際公開論文資料集 100% 全量實測與真實 LLM 端到端對照",
+           "NATURAL PLAN (1,000/1,000)、PSPLIB (960/960)、SCHEDBench (400/400) 與 Mistral Small 4 真實 LLM E2E (n=60)")
     LT = (50, 160, 1170, 715)
     LB = (50, 735, 1170, 1270)
     RT = (1230, 160, 2350, 715)
@@ -776,7 +777,7 @@ def fig3():
     # ---- left bottom: scaling line chart
     legend2 = [("TimeAgent (CP-SAT)", TA_C, "line"), ("Gemini-1.5-Pro 5-shot", GEM_C, "dash")]
     plain_panel(c, LB, "多人會議擴展趨勢：2～7 人可行率 (%)", size=25, legend=legend2)
-    px0, px1, py0, py1 = 150, 1130, 845, 1095
+    px0, px1, py0, py1 = 150, 1130, 840, 1075
 
     def Y2(v):
         return py1 - v / 100 * (py1 - py0)
@@ -799,38 +800,40 @@ def fig3():
     for (x, y), v in zip(tp, NP_TA):
         c.ellipse(x, y, 9, fill="white", outline=TA_C, width=4)
         c.text(x, y - 14, f"{v:.1f}", 20, "b", TA_C, anchor="c", valign="b")
-    c.text(78, 1162, "*7.9% 差異均為無最早限制下依生理精力曲線擇優之合法解；求解 P50=0.0ms / P95=1.0ms",
-           21, "l", MUTED, maxw=1060)
-    c.text(78, 1200, "註：「官方解答吻合」92.1% 與合法可行率 100.0% 之差即為上述合法替代解。", 21, "l",
-           MUTED, maxw=1060)
+    c.text(78, 1142, "*7.9% 差異均為無最早限制下依生理精力曲線擇優之合法解；--exhaustive 求解 P50=1.0ms / P95=3.0ms",
+           20.5, "l", MUTED, maxw=1064)
+    c.rrect((78, 1184, 1142, 1246), 12, fill=GREEN_L, outline=GREEN_B, width=2)
+    c.text(610, 1215,
+           "Live Mistral Small 4 (n=60)：TimeAgent 83.3% / Exact 73.3% vs 純直排 48.3% / 33.3%（可行 +35.0%）",
+           19.5, "b", "#047857", anchor="c", valign="m", maxw=1036)
 
-    # ---- right top: PSPLIB j30
-    plain_panel(c, RT, "PSPLIB j30 標準 RCPSP 多前置 DAG (n=60, 30任務/題)", size=25)
+    # ---- right top: PSPLIB j30 + j60 (100% exhaustive = 960/960)
+    plain_panel(c, RT, "PSPLIB j30 + j60 100% 全量 RCPSP DAG (960/960, 1,920次)", size=24)
     rx0, rx1 = RT[0] + 30, RT[2] - 30
     y = metric_rows(c, rx0, rx1, 236, [
-        ("30/30 全數排入率", 100.0, "60/60", BLUE),
-        ("全前驅 DAG 邊嚴格滿足", 100.0, "60/60", BLUE),
-        ("零重疊暨 Guard 通過", 100.0, "60/60", GREEN),
-        ("雙次重跑位元完全一致", 100.0, "60/60", PURPLE),
+        ("480 j30 + 480 j60 全數排入", 100.0, "960/960", BLUE),
+        ("全前驅 DAG 邊嚴格滿足", 100.0, "960/960", BLUE),
+        ("零重疊暨 Guard 通過", 100.0, "960/960", GREEN),
+        ("雙次重跑位元完全一致", 100.0, "960/960", PURPLE),
     ], gap=90)
     x = rx0
-    for t, fg, bg, bd in (("P50 = 524ms", BLUE, BLUE_L, BLUE_B),
-                          ("P95 = 633.8ms", BLUE, BLUE_L, BLUE_B),
-                          ("單人行事曆 capacity=1（不建模 R1–R4 多資源）", MUTED, "#F8FAFC", LINE)):
-        bw, _ = c.chip(x, y + 4, t, 21, fg, bg, border=bd, padx=12, pady=5)
-        x += bw + 12
+    for t, fg, bg, bd in (("j30/j60 P50 = 547 / 2,280ms", BLUE, BLUE_L, BLUE_B),
+                          ("15/15 .dat 交叉驗證", BLUE, BLUE_L, BLUE_B),
+                          ("單人 capacity=1（無 R1–R4）", MUTED, "#F8FAFC", LINE)):
+        bw, _ = c.chip(x, y + 4, t, 20, fg, bg, border=bd, padx=12, pady=5)
+        x += bw + 10
 
-    # ---- right bottom: SCHEDBench
-    plain_panel(c, RB, "SCHEDBench (arXiv:2608.00991) 句型與不變性驗證", size=25)
+    # ---- right bottom: SCHEDBench (100% exhaustive = 400/400)
+    plain_panel(c, RB, "SCHEDBench RCPSP-SM 100% 全量 (400/400, 1,200次)", size=24)
     y = metric_rows(c, rx0, rx1, 811, [
         ("400 筆 RCPSP-SM 句型全解析", 100.0, "400/400", BLUE),
-        ("標準化重命名＋亂序不變性 (n=50)", 100.0, "50/50", GREEN),
-        ("雙次重跑決定性一致 (n=50)", 100.0, "50/50", PURPLE),
-        ("j30 全排入率 (0.20 決定性預算)", 84.0, "42/50", AMBER),
+        ("j60/j90/j120 全排入（自適應預算）", 100.0, "300/300", GREEN),
+        ("總全排入率（含 j30 0.20s 85/100）", 96.25, "385/400", AMBER),
+        ("雙次決定性 100%｜Canonical Relabel", 98.0, "392/400", PURPLE),
     ], gap=90)
-    c.text(rx0, y + 6, "誠實揭露：其餘 8 題受限於 `max_deterministic_time = 0.20` 決定性預算，未於預算內排入全部 30 任務。",
-           21, "l", AMBER_D, maxw=rx1 - rx0, code_color=AMBER_D)
-    footer(c, "資料來源：benchmarks/results/public_benchmarks_testmac.json（Gemini-1.5-Pro 5-shot 數值取自 NATURAL PLAN 資料集內建預測）")
+    c.text(rx0, y + 4, "誠實揭露：j30 (0.20s 預算) 為 85/100；>30 任務啟用自適應預算 min(2.40, 0.015n) 後 j60–j120 全達 100/100。",
+           20.5, "l", AMBER_D, maxw=rx1 - rx0, code_color=AMBER_D)
+    footer(c, "資料來源：public_benchmarks_full_100pct.json ＋ public_llm_e2e_27b.json（Mistral Small 4 非中資模型實測）")
     return c.save()
 
 
@@ -1036,7 +1039,7 @@ def fig4():
     sh_ = bot - 24 - y
     c.card((x0, y, x1, bot - 24), fill=PURPLE_L, outline=PURPLE_B, r=14, width=2)
     c.text(x0 + 24, y + 14, "同步與可撤銷", 24, "b", INK)
-    c.chip(x0 + 24, y + 56, "Git 快照 #18（可一鍵 undo）", 21, PURPLE, "white", border=PURPLE_B,
+    c.chip(x0 + 24, y + 56, "v2 原子快照 #18（行程＋專案可 undo）", 21, PURPLE, "white", border=PURPLE_B,
            padx=12, pady=4)
     c.text(x0 + 24, y + 106, "更新 `~/.timeagent/calendar.ics` → Apple / Google 日曆", 20.5, "l", INK,
            code_color=PURPLE, maxw=x1 - x0 - 44)
