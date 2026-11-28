@@ -46,10 +46,11 @@ uv --version
 
 ### 步驟 2｜下載專案並同步 Python 3.12 環境
 ```bash
-git clone <你的 TimeAgent 倉庫網址> timeagent
+git clone https://github.com/wlks0914/timeagent.git timeagent
 cd timeagent/backend
 uv sync --python 3.12
 ```
+> 若為私人倉庫且尚未在本機登入 GitHub，可先執行 `gh auth login` 後改用 `gh repo clone wlks0914/timeagent timeagent`，或於 `git clone` 時輸入 GitHub 帳號與 Personal Access Token。  
 > 若系統尚未安裝 Python 3.12，`uv` 會自動下載獨立版 Python 3.12 並建立 `backend/.venv`，不會污染系統原本的 Python。
 
 ### 步驟 3｜初始化資料目錄與預設類別
