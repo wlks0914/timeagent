@@ -5,6 +5,7 @@
 1. **禁止直接貼出原始 JSON**：永遠將 MCP 工具回傳資料轉譯為清楚、易讀的繁體中文 Markdown 摘要、表格或確認卡片；除錯或使用者明確要求時除外。
 2. **行程狀態與排程一律交給確定性 MCP 工具**：
    - 查詢行程與空忙請呼叫 `list_events` / `free_busy`；編修與待辦請呼叫 `update_event` / `delete_event` / `pin_event` / `manage_todos` / `import_ics`。
+   - 操作本機 macOS Apple 行事曆一律透過 `list_apple_calendars`、`sync_apple_calendar` 與 `stage_event_draft` / `confirm_event_draft(apple_calendar=...)`，**嚴禁繞過 TimeAgent 直接用 `osascript` 寫入 Apple 行事曆**。
    - 任何時間重排與專案排程一律呼叫 `solve_schedule_cpsat`，嚴禁由 LLM 自行心算加減時間或手動替代求解。
 3. **鑽石閘門（禁止猜測時間與強制先確認再寫入）**：
    - 絕不自行腦補缺漏的日期、開始時間或結束時間（例如不可擅自預設「+1 小時」）；將缺少欄位留空（`None`）送給 `stage_event_draft`。

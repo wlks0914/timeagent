@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS category (
 
 CREATE TABLE IF NOT EXISTS calendar_source (
   id                  INTEGER PRIMARY KEY,
-  kind                TEXT NOT NULL CHECK (kind IN ('google','caldav','ics_url','ics_file')),
+  kind                TEXT NOT NULL CHECK (kind IN ('google','caldav','ics_url','ics_file','apple')),
   name                TEXT NOT NULL,
   config_enc          BLOB,                       -- OAuth token／App 專用密碼（加密）
   default_category_id INTEGER REFERENCES category(id),
@@ -274,8 +274,43 @@ def connect(path: str | Path) -> sqlite3.Connection:
     return conn
 
 
+def _migrate_calendar_source_apple(conn: sqlite3.Connection) -> None:
+    """既有資料庫升級：將 calendar_source.kind CHECK 條件補入 'apple'（保留既有資料）。"""
+    row = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'calendar_source'"
+    ).fetchone()
+    if not row or not row["sql"] or "'apple'" in row["sql"]:
+        return
+    conn.execute("PRAGMA foreign_keys = OFF")
+    try:
+        with conn:
+            conn.execute("ALTER TABLE calendar_source RENAME TO calendar_source_old")
+            conn.execute(
+                """CREATE TABLE calendar_source (
+                  id                  INTEGER PRIMARY KEY,
+                  kind                TEXT NOT NULL CHECK (kind IN ('google','caldav','ics_url','ics_file','apple')),
+                  name                TEXT NOT NULL,
+                  config_enc          BLOB,
+                  default_category_id INTEGER REFERENCES category(id),
+                  sync_token          TEXT,
+                  last_sync_at        TEXT,
+                  last_status         TEXT NOT NULL DEFAULT 'never' CHECK (last_status IN ('never','ok','error'))
+                )"""
+            )
+            conn.execute(
+                """INSERT INTO calendar_source
+                   (id, kind, name, config_enc, default_category_id, sync_token, last_sync_at, last_status)
+                   SELECT id, kind, name, config_enc, default_category_id, sync_token, last_sync_at, last_status
+                   FROM calendar_source_old"""
+            )
+            conn.execute("DROP TABLE calendar_source_old")
+    finally:
+        conn.execute("PRAGMA foreign_keys = ON")
+
+
 def init_db(conn: sqlite3.Connection) -> None:
     conn.executescript(SCHEMA)
+    _migrate_calendar_source_apple(conn)
     conn.commit()
 
 

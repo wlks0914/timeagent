@@ -20,7 +20,7 @@ import httpx
 from cryptography.fernet import Fernet
 
 from . import ai_models, context_providers, crypto, external, pm_planner, repo, snapshot, visual_cards
-from .calendars import ics
+from .calendars import apple, ics
 from .config import settings
 from .db import connect, ensure_default_categories, init_db
 from .ingest import azure_client
@@ -769,6 +769,108 @@ def import_ics_cmd(source: str, category: str, days: int, days_back: int) -> Non
 
         click.echo(
             f"已匯入 {count} 筆行程至類別「{category}」（略過全天行程 {skipped_all_day} 筆）{ics_note}"
+        )
+    finally:
+        c.close()
+
+
+@cli.command("apple-calendars")
+def apple_calendars_cmd() -> None:
+    """列出本機 macOS Apple「行事曆」App 的所有日曆（免登入、免 OAuth）。"""
+    if not apple.is_supported():
+        raise click.ClickException("Apple 行事曆原生整合僅支援 macOS（需要內建 osascript）。")
+    try:
+        cals = apple.list_calendars()
+    except apple.AppleCalendarError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    c = _conn()
+    try:
+        default_row = c.execute(
+            "SELECT value FROM app_setting WHERE key = 'apple_default_calendar'"
+        ).fetchone()
+        default_cal = str(default_row["value"]) if default_row else None
+        linked_names = {
+            str(r["name"])
+            for r in c.execute("SELECT name FROM calendar_source WHERE kind = 'apple'").fetchall()
+        }
+    finally:
+        c.close()
+
+    if not cals:
+        click.echo("找不到任何 Apple 行事曆。")
+        return
+    click.echo(f"找到 {len(cals)} 個本機 Apple 行事曆：")
+    for cal in cals:
+        name = str(cal["name"])
+        rw = "可寫入" if cal.get("writable") else "唯讀"
+        tags = [rw]
+        if name in linked_names:
+            tags.append("已連結")
+        if default_cal == name:
+            tags.append("預設寫回")
+        click.echo(f"  - {name}（{' / '.join(tags)}）")
+
+
+@cli.command("sync-apple")
+@click.argument("calendar_name")
+@click.option("--category", default="個人與生活", show_default=True, help="匯入行程預設歸屬類別")
+@click.option("--days", default=30, show_default=True, help="拉取未來幾天的行程")
+@click.option("--days-back", default=1, show_default=True, help="包含過去幾天的行程")
+@click.option("--set-default", is_flag=True, help="將此可寫入日曆設為新增行程的預設 Apple 寫回目標")
+def sync_apple_cmd(
+    calendar_name: str,
+    category: str,
+    days: int,
+    days_back: int,
+    set_default: bool,
+) -> None:
+    """從本機 macOS Apple「行事曆」App 同步行程至 TimeAgent（零刪除、去重更新）。"""
+    if not apple.is_supported():
+        raise click.ClickException("Apple 行事曆原生整合僅支援 macOS（需要內建 osascript）。")
+
+    c = _conn()
+    try:
+        cat_id = _ensure_category(c, category)
+        source_id = apple.ensure_source(c, calendar_name, cat_id)
+        now = datetime.now(settings.tz)
+        anchor = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        start = anchor - timedelta(days=max(0, days_back))
+        end = anchor + timedelta(days=max(1, days))
+        try:
+            items, skipped_all_day, writable = apple.fetch_events(calendar_name, start, end)
+        except apple.AppleCalendarError as exc:
+            with c:
+                c.execute(
+                    "UPDATE calendar_source SET last_sync_at = ?, last_status = 'error' WHERE id = ?",
+                    (repo.to_db(repo.now_utc()), source_id),
+                )
+            raise click.ClickException(str(exc)) from exc
+
+        count = apple.upsert_events(c, source_id, cat_id, items)
+        with c:
+            c.execute(
+                "UPDATE calendar_source SET last_sync_at = ?, last_status = 'ok' WHERE id = ?",
+                (repo.to_db(repo.now_utc()), source_id),
+            )
+            if set_default:
+                if not writable:
+                    raise click.ClickException(f"Apple 行事曆「{calendar_name}」為唯讀，無法設為預設寫回日曆")
+                c.execute(
+                    """INSERT INTO app_setting (key, value) VALUES ('apple_default_calendar', ?)
+                       ON CONFLICT(key) DO UPDATE SET value = excluded.value""",
+                    (calendar_name,),
+                )
+
+        ics_note = ""
+        if settings.db_path != ":memory:" and getattr(settings, "auto_export_ics", True):
+            out = _ics_file()
+            _export_ics_to_path(c, out, days=max(days, 30), privacy=False)
+            ics_note = f"，並已更新 {out}"
+        default_note = "（已設為預設寫回日曆）" if set_default else ""
+        click.echo(
+            f"已從 Apple 行事曆「{calendar_name}」同步 {count} 筆行程至類別「{category}」"
+            f"（略過全天行程 {skipped_all_day} 筆）{default_note}{ics_note}"
         )
     finally:
         c.close()

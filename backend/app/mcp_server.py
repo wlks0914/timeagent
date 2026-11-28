@@ -30,7 +30,7 @@ except ImportError:  # pragma: no cover
     from mcp.server.fastmcp import FastMCP as MCPServer  # mcp 1.x
 
 from . import config, context_providers, external, habits, health, pm_planner, privacy, repo, snapshot
-from .calendars import ics
+from .calendars import apple, ics
 from .config import _default_data_dir, settings as _initial_settings
 from .db import DEFAULT_CATEGORIES, connect, ensure_default_categories, init_db
 from .ingest import service
@@ -305,6 +305,83 @@ def _auto_export_ics(conn: sqlite3.Connection) -> str | None:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(payload)
     return str(out)
+
+
+_APPLE_DEFAULT_CAL_KEY = "apple_default_calendar"
+
+
+def _get_default_apple_calendar(conn: sqlite3.Connection) -> str | None:
+    row = conn.execute("SELECT value FROM app_setting WHERE key = ?", (_APPLE_DEFAULT_CAL_KEY,)).fetchone()
+    if not row:
+        return None
+    val = str(row["value"] or "").strip()
+    return val or None
+
+
+def _set_default_apple_calendar(conn: sqlite3.Connection, calendar_name: str | None) -> None:
+    with conn:
+        if calendar_name and calendar_name.strip():
+            conn.execute(
+                """INSERT INTO app_setting (key, value) VALUES (?, ?)
+                   ON CONFLICT(key) DO UPDATE SET value = excluded.value""",
+                (_APPLE_DEFAULT_CAL_KEY, calendar_name.strip()),
+            )
+        else:
+            conn.execute("DELETE FROM app_setting WHERE key = ?", (_APPLE_DEFAULT_CAL_KEY,))
+
+
+def _get_apple_event_link(conn: sqlite3.Connection, event_id: int) -> tuple[str, str] | None:
+    row = conn.execute(
+        """SELECT cs.name AS calendar_name, e.external_uid
+           FROM event e
+           JOIN calendar_source cs ON e.source_id = cs.id
+           WHERE e.id = ? AND cs.kind = 'apple' AND e.external_uid IS NOT NULL AND e.external_uid <> ''""",
+        (event_id,),
+    ).fetchone()
+    if not row:
+        return None
+    return str(row["calendar_name"]), str(row["external_uid"])
+
+
+def _push_apple_event_update(
+    conn: sqlite3.Connection,
+    event_id: int,
+    *,
+    title: str | None = None,
+    start_at: datetime | None = None,
+    end_at: datetime | None = None,
+    location: str | None = None,
+    update_location: bool = False,
+) -> dict[str, Any] | None:
+    link = _get_apple_event_link(conn, event_id)
+    if link is None:
+        return None
+    cal_name, ext_uid = link
+    try:
+        res = apple.update_event(
+            cal_name,
+            ext_uid,
+            title=title,
+            start_at=start_at,
+            end_at=end_at,
+            location=location,
+            update_location=update_location,
+        )
+        return {
+            "event_id": event_id,
+            "synced": bool(res.get("updated")),
+            "calendar": cal_name,
+            "uid": ext_uid,
+            **({"reason": res.get("reason")} if not res.get("updated") and res.get("reason") else {}),
+        }
+    except apple.AppleCalendarError as exc:
+        return {
+            "event_id": event_id,
+            "synced": False,
+            "calendar": cal_name,
+            "uid": ext_uid,
+            "error": str(exc),
+        }
 
 
 def _normalize_energy(energy_level: str | None, default: str = "medium") -> str:
@@ -583,6 +660,15 @@ def stage_event_draft(
             )
         ),
     ] = None,
+    apple_calendar: Annotated[
+        str | None,
+        Field(
+            description=(
+                "Optional macOS Apple Calendar name to write back on confirm"
+                "（選填：確認後同步寫入的本機 Apple 行事曆名稱，如「行事曆」）"
+            )
+        ),
+    ] = None,
 ) -> dict[str, Any]:
     """零金鑰結構化行程草稿驗證閘門：缺少日期/開始/結束時間時回傳 needs_info 問題，完整才回傳 draft 供使用者確認。[stage add create event draft]"""
     conn = _open_conn()
@@ -595,6 +681,7 @@ def stage_event_draft(
         clean_end = _clean_optional_str(end_time)
         clean_loc = _clean_optional_str(location)
         clean_utterance = _clean_optional_str(user_utterance)
+        clean_apple_cal = _clean_optional_str(apple_calendar)
 
         if end_time_explicit is False:
             clean_end = None
@@ -612,8 +699,10 @@ def stage_event_draft(
             "confidence": 1.0,
             "pinned": bool(pinned),
             "energy_level": norm_energy,
+            "apple_calendar": clean_apple_cal,
         }
         cand = to_candidate(draft, cfg.tz)
+        effective_apple_cal = clean_apple_cal or _get_default_apple_calendar(conn)
         cand_dict = {
             "title": cand.title,
             "date": clean_date,
@@ -625,6 +714,7 @@ def stage_event_draft(
             "location": cand.location,
             "pinned": bool(pinned),
             "energy_level": norm_energy,
+            "apple_calendar": effective_apple_cal,
             "ready": cand.ready,
             "question": cand.question,
         }
@@ -668,8 +758,11 @@ def stage_event_draft(
 
 
 @mcp.tool()
-def confirm_event_draft(job_id: int) -> dict[str, Any]:
-    """確認並正式寫入已通過檢查的行程草稿（必須先取得使用者同意），並自動匯出 calendar.ics。[confirm save staged event draft]"""
+def confirm_event_draft(
+    job_id: int,
+    apple_calendar: str | None = None,
+) -> dict[str, Any]:
+    """確認並正式寫入已通過檢查的行程草稿（必須先取得使用者同意），可選同步寫回本機 Apple 行事曆並自動匯出 calendar.ics。[confirm save staged event draft apple calendar]"""
     conn = _open_conn()
     try:
         cfg = _settings()
@@ -688,7 +781,18 @@ def confirm_event_draft(job_id: int) -> dict[str, Any]:
         if not candidates or any(not c.ready or not c.start_at or not c.end_at for c in candidates):
             raise ValueError(f"草稿 #{job_id} 缺少有效開始或結束時間，無法建立")
 
+        default_apple_cal = _get_default_apple_calendar(conn)
+        explicit_local_only = apple_calendar is not None and apple_calendar.strip().lower() in (
+            "",
+            "none",
+            "null",
+            "local",
+            "off",
+        )
+        explicit_apple_cal = None if (apple_calendar is None or explicit_local_only) else apple_calendar.strip()
+
         created_ids: list[int] = []
+        created_pairs: list[tuple[int, int, dict[str, Any], Any]] = []
         with conn:
             for draft, cand in zip(drafts, candidates):
                 cid, _ = _resolve_category(conn, cand.category, allow_fallback=True)
@@ -711,7 +815,52 @@ def confirm_event_draft(job_id: int) -> dict[str, Any]:
                     (eid, ev_energy),
                 )
                 created_ids.append(eid)
+                created_pairs.append((eid, cid, draft, cand))
             conn.execute("UPDATE ingest_job SET status = 'confirmed' WHERE id = ?", (job_id,))
+
+        apple_sync_results: list[dict[str, Any]] = []
+        for eid, cid, draft, cand in created_pairs:
+            if explicit_local_only:
+                target_cal = None
+            else:
+                target_cal = explicit_apple_cal or _clean_optional_str(draft.get("apple_calendar")) or default_apple_cal
+            if not target_cal:
+                continue
+            try:
+                created_apple = apple.create_event(
+                    target_cal,
+                    title=cand.title,
+                    start_at=cand.start_at,
+                    end_at=cand.end_at,
+                    location=cand.location,
+                )
+                source_id = apple.ensure_source(conn, target_cal, cid)
+                with conn:
+                    conn.execute(
+                        "UPDATE event SET source_id = ?, external_uid = ? WHERE id = ?",
+                        (source_id, str(created_apple["uid"]), eid),
+                    )
+                    conn.execute(
+                        "UPDATE calendar_source SET last_sync_at = ?, last_status = 'ok' WHERE id = ?",
+                        (repo.to_db(repo.now_utc()), source_id),
+                    )
+                apple_sync_results.append(
+                    {
+                        "event_id": eid,
+                        "synced": True,
+                        "calendar": target_cal,
+                        "uid": str(created_apple["uid"]),
+                    }
+                )
+            except apple.AppleCalendarError as exc:
+                apple_sync_results.append(
+                    {
+                        "event_id": eid,
+                        "synced": False,
+                        "calendar": target_cal,
+                        "error": str(exc),
+                    }
+                )
 
         cats = repo.load_categories(conn)
         energy_map = _load_energy_map(conn)
@@ -722,7 +871,7 @@ def confirm_event_draft(job_id: int) -> dict[str, Any]:
         ]
         ics_path = _auto_export_ics(conn)
         first = created_events[0]
-        return {
+        result: dict[str, Any] = {
             "job_id": job_id,
             "status": "confirmed",
             "event_id": first["id"],
@@ -738,6 +887,9 @@ def confirm_event_draft(job_id: int) -> dict[str, Any]:
             "events": created_events,
             "ics_path": ics_path,
         }
+        if apple_sync_results:
+            result["apple_sync"] = apple_sync_results[0] if len(apple_sync_results) == 1 else apple_sync_results
+        return result
     finally:
         conn.close()
 
@@ -831,24 +983,53 @@ def update_event(
         cats = repo.load_categories(conn)
         energy_map = _load_energy_map(conn)
         updated_ev = next(e for e in repo.load_events(conn) if e.id == event_id)
+        apple_sync = _push_apple_event_update(
+            conn,
+            event_id,
+            title=new_title,
+            start_at=new_start,
+            end_at=new_end,
+            location=new_location,
+            update_location=(clean_loc is not None),
+        )
         ics_path = _auto_export_ics(conn)
-        return _format_event(updated_ev, cats, energy_map, cfg.tz) | {"updated": True, "ics_path": ics_path}
+        out = _format_event(updated_ev, cats, energy_map, cfg.tz) | {"updated": True, "ics_path": ics_path}
+        if apple_sync is not None:
+            out["apple_sync"] = apple_sync
+        return out
     finally:
         conn.close()
 
 
 @mcp.tool()
-def delete_event(event_id: int) -> dict[str, Any]:
-    """依使用者明確指示刪除指定行程（系統重排絕不會主動呼叫此工具），並更新 calendar.ics。[delete remove calendar event]"""
+def delete_event(event_id: int, sync_apple: bool = False) -> dict[str, Any]:
+    """依使用者明確指示刪除指定行程（系統重排絕不會主動呼叫此工具），可選同步刪除連結的 Apple 行事曆行程並更新 calendar.ics。[delete remove calendar event apple]"""
     conn = _open_conn()
     try:
         row = conn.execute("SELECT id, title FROM event WHERE id = ?", (event_id,)).fetchone()
         if not row:
             raise KeyError(f"找不到行程 #{event_id}")
+        apple_link = _get_apple_event_link(conn, event_id) if sync_apple else None
         with conn:
             conn.execute("DELETE FROM event WHERE id = ?", (event_id,))
+        apple_sync: dict[str, Any] | None = None
+        if apple_link is not None:
+            cal_name, ext_uid = apple_link
+            try:
+                res = apple.delete_event(cal_name, ext_uid)
+                apple_sync = {
+                    "synced": bool(res.get("deleted")),
+                    "calendar": cal_name,
+                    "uid": ext_uid,
+                    **({"reason": res.get("reason")} if not res.get("deleted") and res.get("reason") else {}),
+                }
+            except apple.AppleCalendarError as exc:
+                apple_sync = {"synced": False, "calendar": cal_name, "uid": ext_uid, "error": str(exc)}
         ics_path = _auto_export_ics(conn)
-        return {"deleted": event_id, "title": str(row["title"]), "ics_path": ics_path}
+        out: dict[str, Any] = {"deleted": event_id, "title": str(row["title"]), "ics_path": ics_path}
+        if apple_sync is not None:
+            out["apple_sync"] = apple_sync
+        return out
     finally:
         conn.close()
 
@@ -1059,6 +1240,143 @@ def import_ics(
             "category": cat_name,
             "imported_count": imported_count,
             "skipped_all_day": skipped_all_day,
+            "window_days_back": days_back,
+            "window_days_ahead": days_ahead,
+            "ics_path": ics_path,
+        }
+    finally:
+        conn.close()
+
+
+@mcp.tool()
+def list_apple_calendars() -> dict[str, Any]:
+    """列出這台 Mac「行事曆」App 的所有日曆（含是否可寫入、已連結狀態與預設寫回日曆），免登入免 OAuth。[list apple macos calendar calendars]"""
+    conn = _open_conn()
+    try:
+        linked_rows = conn.execute(
+            """SELECT cs.id, cs.name, cs.last_sync_at, cs.last_status, c.name AS category_name
+               FROM calendar_source cs
+               LEFT JOIN category c ON cs.default_category_id = c.id
+               WHERE cs.kind = 'apple'
+               ORDER BY cs.id"""
+        ).fetchall()
+        linked_map = {str(r["name"]): dict(r) for r in linked_rows}
+        default_cal = _get_default_apple_calendar(conn)
+
+        if not apple.is_supported():
+            return {
+                "supported": False,
+                "calendars": [],
+                "default_apple_calendar": default_cal,
+                "message": "Apple 行事曆原生整合僅支援 macOS 環境。",
+            }
+
+        cals = apple.list_calendars()
+        enriched = []
+        for c in cals:
+            name = str(c["name"])
+            link = linked_map.get(name)
+            enriched.append(
+                {
+                    "name": name,
+                    "writable": bool(c.get("writable", False)),
+                    "description": str(c.get("description") or ""),
+                    "linked": link is not None,
+                    "is_default": default_cal == name,
+                    "linked_category": link["category_name"] if link else None,
+                    "last_sync_at": link["last_sync_at"] if link else None,
+                }
+            )
+        return {
+            "supported": True,
+            "count": len(enriched),
+            "default_apple_calendar": default_cal,
+            "calendars": enriched,
+        }
+    finally:
+        conn.close()
+
+
+@mcp.tool()
+def sync_apple_calendar(
+    calendar_name: str,
+    category: str = "個人與生活",
+    days_ahead: int = 30,
+    days_back: int = 1,
+    set_as_default: bool = False,
+) -> dict[str, Any]:
+    """從本機 macOS Apple「行事曆」App 拉取指定日曆的行程進 TimeAgent（去重更新、絕不自動刪除本地行程，並可選擇設為預設寫回日曆）。[sync import apple macos calendar]"""
+    conn = _open_conn()
+    try:
+        cfg = _settings()
+        cal_name = (calendar_name or "").strip()
+        if not cal_name:
+            raise ValueError("calendar_name 不可為空，請先呼叫 list_apple_calendars() 查詢可用日曆名稱")
+
+        cid, cat_name = _resolve_category(conn, category)
+        source_id = apple.ensure_source(conn, cal_name, cid)
+
+        now = datetime.now(cfg.tz)
+        today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        start = today_start - timedelta(days=max(0, int(days_back)))
+        end = today_start + timedelta(days=max(1, int(days_ahead)))
+
+        try:
+            items, skipped_all_day, writable = apple.fetch_events(cal_name, start, end)
+        except Exception as exc:
+            with conn:
+                conn.execute(
+                    "UPDATE calendar_source SET last_sync_at = ?, last_status = 'error' WHERE id = ?",
+                    (repo.to_db(now), source_id),
+                )
+            raise ValueError(f"讀取 Apple 行事曆「{cal_name}」失敗：{exc}") from exc
+
+        fetched_uids = {str(it["uid"]) for it in items}
+        existing_in_window = conn.execute(
+            """SELECT id, title, external_uid, start_at, end_at
+               FROM event
+               WHERE source_id = ? AND external_uid IS NOT NULL
+                 AND end_at > ? AND start_at < ?""",
+            (source_id, repo.to_db(start), repo.to_db(end)),
+        ).fetchall()
+        missing_in_apple = [
+            {
+                "event_id": int(r["id"]),
+                "title": str(r["title"]),
+                "external_uid": str(r["external_uid"]),
+            }
+            for r in existing_in_window
+            if str(r["external_uid"]) not in fetched_uids
+        ]
+
+        imported_count = apple.upsert_events(conn, source_id, cid, items)
+        with conn:
+            conn.execute(
+                "UPDATE calendar_source SET last_sync_at = ?, last_status = 'ok' WHERE id = ?",
+                (repo.to_db(now), source_id),
+            )
+
+        if set_as_default:
+            if not writable:
+                raise ValueError(f"Apple 行事曆「{cal_name}」為唯讀，無法設為預設寫回日曆")
+            _set_default_apple_calendar(conn, cal_name)
+
+        ics_path = _auto_export_ics(conn)
+        return {
+            "source_id": source_id,
+            "kind": "apple",
+            "calendar": cal_name,
+            "writable": writable,
+            "category": cat_name,
+            "imported_count": imported_count,
+            "skipped_all_day": skipped_all_day,
+            "missing_in_apple": missing_in_apple,
+            "missing_in_apple_note": (
+                "偵測到有本地行程在 Apple 行事曆中已不存在；依零刪除原則保留本地紀錄，如需刪除請由使用者明確確認後呼叫 delete_event。"
+                if missing_in_apple
+                else None
+            ),
+            "default_apple_calendar": _get_default_apple_calendar(conn),
             "window_days_back": days_back,
             "window_days_ahead": days_ahead,
             "ics_path": ics_path,
@@ -1279,8 +1597,12 @@ def complete_project_task(task_id: int, actual_minutes: int | None = None) -> di
 
 
 @mcp.tool()
-def solve_schedule_cpsat(horizon_days: int = 3, apply: bool = True) -> dict[str, Any]:
-    """執行確定性情境感知 CP-SAT 排程：融合天氣、Google 路況、健康精力、習慣工時與 PM 相依任務，保證 0 刪除並產生連鎖風險預警與本地時區時段。[solve schedule cpsat optimize reschedule]"""
+def solve_schedule_cpsat(
+    horizon_days: int = 3,
+    apply: bool = True,
+    sync_apple: bool = True,
+) -> dict[str, Any]:
+    """執行確定性情境感知 CP-SAT 排程：融合天氣、Google 路況、健康精力、習慣工時與 PM 相依任務，保證 0 刪除並產生連鎖風險預警與本地時區時段（若移動到連結 Apple 行事曆的行程會自動同步寫回）。[solve schedule cpsat optimize reschedule]"""
     conn = _open_conn()
     try:
         cfg = _settings()
@@ -1294,9 +1616,29 @@ def solve_schedule_cpsat(horizon_days: int = 3, apply: bool = True) -> dict[str,
             horizon_days=horizon_days,
             apply=apply,
         )
+        apple_sync_moves: list[dict[str, Any]] = []
+        if apply and sync_apple:
+            for mv in res.get("moves") or []:
+                ev_id = mv.get("event_id")
+                new_s = mv.get("new_start")
+                new_e = mv.get("new_end")
+                if ev_id is None or not new_s or not new_e:
+                    continue
+                synced = _push_apple_event_update(
+                    conn,
+                    int(ev_id),
+                    start_at=_parse_iso(str(new_s), cfg.tz, "新開始時間"),
+                    end_at=_parse_iso(str(new_e), cfg.tz, "新結束時間"),
+                )
+                if synced is not None:
+                    apple_sync_moves.append(synced)
+
         ics_path = _auto_export_ics(conn) if apply else None
         enriched = _enrich_solve_result_tz(res, cfg.tz, cfg.timezone)
-        return enriched | {"ics_path": ics_path}
+        out = enriched | {"ics_path": ics_path}
+        if apple_sync_moves:
+            out["apple_sync"] = apple_sync_moves
+        return out
     finally:
         conn.close()
 

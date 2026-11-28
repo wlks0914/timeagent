@@ -29,9 +29,14 @@ metadata:
 - 當使用者詢問「什麼時候有空可以約會議／傳給朋友」時，**只呼叫 `free_busy(days)`**。
 - 回覆時僅提供「日期、時段、空／忙」，絕對不得洩漏私人行程名稱、醫療細節或地點。
 
-## Step 4｜行程編修、釘選、匯入與待辦管理
-- 修改既有行程：呼叫 `update_event(event_id, ...)`。
-- 刪除既有行程（僅限使用者明確指定刪除）：呼叫 `delete_event(event_id)`。
+## Step 4｜行程編修、釘選、Apple 行事曆雙向同步、匯入與待辦管理
+- **本機 macOS Apple 行事曆（原生免設定、免 OAuth）**：
+  - 查詢這台 Mac 有哪些 Apple 行事曆：呼叫 `list_apple_calendars()`。
+  - 從指定 Apple 行事曆拉取行程進 TimeAgent：呼叫 `sync_apple_calendar(calendar_name, category="個人與生活", days_ahead=30, set_as_default=False)`（若使用者希望之後新增行程預設寫回該日曆可設 `set_as_default=True`；外部刪除採零刪除保守策略，只會列在 `missing_in_apple` 請使用者決定）。
+  - 新增行程同步寫入指定 Apple 行事曆：在 `stage_event_draft(..., apple_calendar="<日曆名稱>")` 標明目標日曆並在確認卡片顯示，使用者同意後呼叫 `confirm_event_draft(job_id, apple_calendar="<日曆名稱>")`。
+  - **嚴禁繞過 TimeAgent 直接執行 `osascript` / AppleScript 操作 Apple 行事曆**，以免行程漏進 TimeAgent 資料庫與 CP-SAT 排程器。
+- 修改既有行程：呼叫 `update_event(event_id, ...)`（若該行程連結 Apple 行事曆會自動同步寫回）。
+- 刪除既有行程（僅限使用者明確指定刪除）：呼叫 `delete_event(event_id, sync_apple=False|True)`。
 - 鎖定或解鎖行程：呼叫 `pin_event(event_id, pinned=True|False)`。
 - 匯入課表或外部日曆：呼叫 `import_ics(source, category="固定課表與會議", days_ahead=30)`（支援本機 `.ics` 路徑、`https://` 或 `webcal://`）。
 - 不佔用時間區塊的提醒事項：呼叫 `manage_todos(action="list"|"add"|"done"|"delete", ...)`。
