@@ -265,15 +265,17 @@ def test_mcp_apple_full_bidirectional_flow(monkeypatch: pytest.MonkeyPatch, tmp_
     assert confirmed["apple_sync"]["uid"] == "UID-NEW-1"
     ev_id = confirmed["event_id"]
 
-    # 4. 建立僅存本地的行程（覆寫 apple_calendar="local"）
+    # 4. 建立僅存本地的行程（在 stage 階段設 sync_to_apple=False，confirm 不需重複傳也能保持僅存本地）
     staged_local = mcp_server.stage_event_draft(
         title="僅存本地草稿",
         date=date_str,
         start_time="16:00",
         end_time="17:00",
         end_time_explicit=True,
+        sync_to_apple=False,
     )
-    confirmed_local = mcp_server.confirm_event_draft(staged_local["job_id"], apple_calendar="local")
+    assert staged_local["candidate"]["apple_calendar"] is None
+    confirmed_local = mcp_server.confirm_event_draft(staged_local["job_id"])
     assert "apple_sync" not in confirmed_local
     assert len(created_calls) == 1
 

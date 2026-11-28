@@ -664,8 +664,17 @@ def stage_event_draft(
         str | None,
         Field(
             description=(
-                "Optional macOS Apple Calendar name to write back on confirm"
-                "（選填：確認後同步寫入的本機 Apple 行事曆名稱，如「行事曆」）"
+                "Optional macOS Apple Calendar name to write back on confirm; pass 'local' to explicitly disable Apple write-back even when a default calendar is set"
+                "（選填：確認後同步寫入的本機 Apple 行事曆名稱，如「行事曆」；若使用者要求僅存本地不寫回 Apple，請傳 'local' 或設 sync_to_apple=false）"
+            )
+        ),
+    ] = None,
+    sync_to_apple: Annotated[
+        bool | None,
+        Field(
+            description=(
+                "Set to false when the user explicitly asks to keep the event local-only and NOT write back to Apple Calendar"
+                "（若使用者明確要求只存本地、不寫回 Apple 行事曆，請設為 false）"
             )
         ),
     ] = None,
@@ -681,7 +690,11 @@ def stage_event_draft(
         clean_end = _clean_optional_str(end_time)
         clean_loc = _clean_optional_str(location)
         clean_utterance = _clean_optional_str(user_utterance)
-        clean_apple_cal = _clean_optional_str(apple_calendar)
+        raw_apple_cal = (apple_calendar or "").strip() if apple_calendar is not None else None
+        if sync_to_apple is False or (raw_apple_cal is not None and raw_apple_cal.lower() in ("local", "off", "false", "no")):
+            clean_apple_cal = "local"
+        else:
+            clean_apple_cal = _clean_optional_str(apple_calendar)
 
         if end_time_explicit is False:
             clean_end = None
@@ -702,7 +715,7 @@ def stage_event_draft(
             "apple_calendar": clean_apple_cal,
         }
         cand = to_candidate(draft, cfg.tz)
-        effective_apple_cal = clean_apple_cal or _get_default_apple_calendar(conn)
+        effective_apple_cal = None if clean_apple_cal == "local" else (clean_apple_cal or _get_default_apple_calendar(conn))
         cand_dict = {
             "title": cand.title,
             "date": clean_date,
@@ -761,8 +774,9 @@ def stage_event_draft(
 def confirm_event_draft(
     job_id: int,
     apple_calendar: str | None = None,
+    sync_to_apple: bool | None = None,
 ) -> dict[str, Any]:
-    """確認並正式寫入已通過檢查的行程草稿（必須先取得使用者同意），可選同步寫回本機 Apple 行事曆並自動匯出 calendar.ics。[confirm save staged event draft apple calendar]"""
+    """確認並正式寫入已通過檢查的行程草稿（必須先取得使用者同意），可選同步寫回本機 Apple 行事曆（若要僅存本地請設 sync_to_apple=false 或 apple_calendar='local'）並自動匯出 calendar.ics。[confirm save staged event draft apple calendar]"""
     conn = _open_conn()
     try:
         cfg = _settings()
@@ -782,12 +796,9 @@ def confirm_event_draft(
             raise ValueError(f"草稿 #{job_id} 缺少有效開始或結束時間，無法建立")
 
         default_apple_cal = _get_default_apple_calendar(conn)
-        explicit_local_only = apple_calendar is not None and apple_calendar.strip().lower() in (
-            "",
-            "none",
-            "null",
-            "local",
-            "off",
+        explicit_local_only = (sync_to_apple is False) or (
+            apple_calendar is not None
+            and apple_calendar.strip().lower() in ("", "none", "null", "local", "off", "false", "no")
         )
         explicit_apple_cal = None if (apple_calendar is None or explicit_local_only) else apple_calendar.strip()
 
@@ -820,10 +831,11 @@ def confirm_event_draft(
 
         apple_sync_results: list[dict[str, Any]] = []
         for eid, cid, draft, cand in created_pairs:
-            if explicit_local_only:
+            draft_apple_cal = _clean_optional_str(draft.get("apple_calendar"))
+            if explicit_local_only or (explicit_apple_cal is None and draft_apple_cal == "local"):
                 target_cal = None
             else:
-                target_cal = explicit_apple_cal or _clean_optional_str(draft.get("apple_calendar")) or default_apple_cal
+                target_cal = explicit_apple_cal or (None if draft_apple_cal == "local" else draft_apple_cal) or default_apple_cal
             if not target_cal:
                 continue
             try:
