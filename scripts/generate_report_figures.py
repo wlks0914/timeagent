@@ -386,31 +386,31 @@ def panel(c: Canvas, box, title, accent, band=72, size=29):
            maxw=x1 - x0 - 30)
 
 
-def plain_panel(c: Canvas, box, title, size=26, legend=None):
+def plain_panel(c: Canvas, box, title, size=26, legend=None, legend_size=21):
     """White panel with a dark title row and optional right-aligned legend."""
     x0, y0, x1, y1 = box
     c.card(box, fill="white", outline=LINE, r=18, width=2)
     c.rect((x0 + 24, y0 + 20, x0 + 31, y0 + 20 + size * 1.4), fill=BLUE)
     c.text(x0 + 44, y0 + 20, title, size, "b", NAVY)
     if legend:
-        lx = x1 - 26
+        lx = x1 - 24
         for label, color, kind in reversed(legend):
-            w, _ = c.measure(label, 22, "b")
-            c.text(lx, y0 + 20 + size * 0.7, label, 22, "b", INK, anchor="r", valign="m")
-            lx -= w + 12
+            w, _ = c.measure(label, legend_size, "b")
+            c.text(lx, y0 + 20 + size * 0.7, label, legend_size, "b", INK, anchor="r", valign="m")
+            lx -= w + 10
             cy = y0 + 20 + size * 0.7
             if kind == "bar":
-                c.rrect((lx - 26, cy - 11, lx, cy + 11), 4, fill=color)
-                lx -= 26
+                c.rrect((lx - 24, cy - 10, lx, cy + 10), 4, fill=color)
+                lx -= 24
             elif kind == "line":
-                c.line([(lx - 44, cy), (lx, cy)], fill=color, width=5)
-                c.ellipse(lx - 22, cy, 8, fill="white", outline=color, width=4)
-                lx -= 44
+                c.line([(lx - 38, cy), (lx, cy)], fill=color, width=5)
+                c.ellipse(lx - 19, cy, 8, fill="white", outline=color, width=4)
+                lx -= 38
             elif kind == "dash":
-                c.line([(lx - 44, cy), (lx, cy)], fill=color, width=4, dash=(9, 6))
-                c.ellipse(lx - 22, cy, 7, fill=color)
-                lx -= 44
-            lx -= 30
+                c.line([(lx - 38, cy), (lx, cy)], fill=color, width=4, dash=(8, 5))
+                c.ellipse(lx - 19, cy, 7, fill=color)
+                lx -= 38
+            lx -= 22
 
 
 # ================================================================ FIG 1
@@ -439,7 +439,7 @@ def fig1():
         c.card((lx0, y, lx1, y + 68), fill=PURPLE_L, outline=PURPLE_B, r=14, width=2, shadow=False)
         c.ellipse(lx0 + 38, y + 34, 22, fill=col)
         c.text(lx0 + 38, y + 34, letter, 24, "e", "white", anchor="c", valign="m")
-        c.text(lx0 + 76, y + 34, name, 26, "b", INK, valign="m", maxw=lx1 - lx0 - 90)
+        c.text(lx0 + 76, y + 34, name, 24, "b", INK, valign="m", maxw=lx1 - lx0 - 90)
         y += 68 + 13
     # loads
     c.arrow([(340, y - 2), (340, y + 40)], fill=PURPLE, width=4, head=14)
@@ -463,8 +463,8 @@ def fig1():
     sh = (avail - 2 * 12) / 3
     for name, desc in skills:
         c.rrect((lx0 + 24, y, lx1 - 18, y + sh), 12, fill=PURPLE_L, outline=PURPLE_B, width=1.5)
-        c.text(lx0 + 44, y + sh * 0.33, name, 24, "m", PURPLE, valign="m")
-        c.text(lx0 + 44, y + sh * 0.70, desc, 22, "l", INK, valign="m", maxw=lx1 - lx0 - 80)
+        c.text(lx0 + 38, y + sh * 0.33, name, 24, "m", PURPLE, valign="m")
+        c.text(lx0 + 38, y + sh * 0.70, desc, 22, "l", INK, valign="m", maxw=lx1 - lx0 - 66)
         y += sh + 12
 
     # ---- protocol gap
@@ -567,7 +567,7 @@ def fig1():
     c.bullets(rx0 + 28, 566,
               ["`project_task_dep` 多前置匯流 DAG",
                "拓撲貪婪 Warm-Start 初始解",
-               "自適應決定性預算（<=30: `0.20s`；>30: `0.015n`）"],
+               "自適應決定性預算\n（≤30: `0.20s`；>30: `min(2.40, 0.015n)`）"],
               25, "l", "white", maxw=rx1 - rx0 - 50, gap=12, dot="#FBBF24",
               code_color="#93C5FD")
     c.arrow([(1995, 774), (1995, 810)], fill=NAVY, width=5, head=15)
@@ -575,7 +575,7 @@ def fig1():
 
     mods = [("Guard 零刪除守門員", "0 刪除／不動釘選／守工時", GREEN, GREEN_L, GREEN_B, "1"),
             ("DARC 連鎖風險診斷", "`downstream_impacted` 連鎖影響與處置建議", RED, RED_L, RED_B, "2"),
-            ("v2 雙向原子快照撤銷", "行程＋專案狀態快照\n支援一鍵雙向 undo 還原", PURPLE, PURPLE_L, PURPLE_B, "3"),
+            ("v2 雙向原子快照復原", "行程＋專案狀態快照\n支援一鍵雙向 undo 還原", PURPLE, PURPLE_L, PURPLE_B, "3"),
             ("CJK 本機記憶＋.ics 同步", "CJK BM25（100% 召回）\n＋ RFC 5545 雙向同步", TEAL, TEAL_L, TEAL_B, "4")]
     cw = (rx1 - rx0 - 16) / 2
     for i, (t, body, col, fill, border, num) in enumerate(mods):
@@ -584,9 +584,9 @@ def fig1():
         cy1 = cy0 + 222
         c.card((cx0, cy0, cx0 + cw, cy1), fill=fill, outline=border, r=14, width=2)
         c.rrect((cx0, cy0, cx0 + cw, cy0 + 8), 4, fill=col, corners=(True, True, False, False))
-        c.ellipse(cx0 + 36, cy0 + 50, 18, fill=col)
-        c.text(cx0 + 36, cy0 + 50, num, 22, "e", "white", anchor="c", valign="m")
-        _, th = c.text(cx0 + 66, cy0 + 30, t, 25, "b", INK, maxw=cw - 80)
+        c.ellipse(cx0 + 31, cy0 + 48, 17, fill=col)
+        c.text(cx0 + 31, cy0 + 48, num, 21, "e", "white", anchor="c", valign="m")
+        _, th = c.text(cx0 + 57, cy0 + 48, t, 23, "b", INK, maxw=cw - 69, valign="m")
         _, bh = c.text(cx0 + 22, cy0 + 40 + max(th, 40) + 12, body, 23, "l", INK, maxw=cw - 40,
                        code_color=col)
         if cy0 + 40 + max(th, 40) + 12 + bh > cy1 - 6:
@@ -661,17 +661,16 @@ def fig2():
     pts = []
     for i, (rid, name, ov, dev, ho) in enumerate(RUNS):
         cx = px0 + gw * (i + 0.5)
-        for (x0, x1, v, col) in ((cx - 74, cx - 8, dev, DEV_C), (cx + 8, cx + 74, ho, HO_C)):
+        for (x0, x1, v, col) in ((cx - 77, cx - 15, dev, DEV_C), (cx + 15, cx + 77, ho, HO_C)):
             c.rrect((x0, Y(v), x1, py1), 6, fill=col, corners=(True, True, False, False))
-            c.text((x0 + x1) / 2, Y(v) + 26, f"{v:.2f}", 20, "e", "white", anchor="c")
+            ly = max(Y(v) + 68, (Y(v) + py1) / 2 - 10)
+            c.text((x0 + x1) / 2, ly, f"{v:.2f}", 20, "e", "white", anchor="c")
         c.text(cx, py1 + 12, rid, 22, "m", MUTED, anchor="c")
         c.text(cx, py1 + 44, name, 24, "b", INK, anchor="c")
         pts.append((cx, Y(ov), ov))
     c.line([(x, y) for x, y, _ in pts], fill=OVR_C, width=5)
     for x, y, ov in pts:
-        c.ellipse(x, y, 11, fill="white", outline=OVR_C, width=4.5)
-        c.chip(x - 16, y - 16, f"{ov:.2f}", 24, AMBER_D, "white", border=OVR_C, anchor="r",
-               valign="t", padx=10, pady=3) if False else None
+        c.ellipse(x, y, 10, fill="white", outline=OVR_C, width=4)
         w, h = c.measure(f"{ov:.2f}", 24, "b", lh=1.25)
         bw, bh = w + 20, h + 6
         c.rrect((x - 16 - bw, y - 16 - bh, x - 16, y - 16), bh / 2, fill="white",
@@ -681,8 +680,8 @@ def fig2():
     for i in range(1, len(RUNS)):
         d = RUNS[i][2] - RUNS[i - 1][2]
         xm = px0 + gw * i
-        c.chip(xm, py1 + 92, f"+{d:.2f}", 20, GREEN, GREEN_L, anchor="c", style="b", padx=9, pady=2)
-    c.text(px0, py1 + 96, "Overall 增幅", 20, "b", MUTED, anchor="r")
+        c.chip(xm, py1 + 108, f"+{d:.2f}", 20, GREEN, GREEN_L, anchor="c", style="b", padx=9, pady=2, valign="m")
+    c.text(LP[0] + 26, py1 + 108, "Overall 增幅", 20, "b", MUTED, anchor="l", valign="m")
 
     # ---- right: dimension bars
     rx0, rx1 = RP[0] + 30, RP[2] - 30
@@ -776,7 +775,7 @@ def fig3():
 
     # ---- left bottom: scaling line chart
     legend2 = [("TimeAgent (CP-SAT)", TA_C, "line"), ("Gemini-1.5-Pro 5-shot", GEM_C, "dash")]
-    plain_panel(c, LB, "多人會議擴展趨勢：2～7 人可行率 (%)", size=25, legend=legend2)
+    plain_panel(c, LB, "多人會議擴展趨勢：2～7 人可行率 (%)", size=23, legend=legend2)
     px0, px1, py0, py1 = 150, 1130, 840, 1075
 
     def Y2(v):
@@ -829,7 +828,7 @@ def fig3():
         ("400 筆 RCPSP-SM 句型全解析", 100.0, "400/400", BLUE),
         ("j60/j90/j120 全排入（自適應預算）", 100.0, "300/300", GREEN),
         ("總全排入率（含 j30 0.20s 85/100）", 96.25, "385/400", AMBER),
-        ("雙次決定性 100%｜Canonical Relabel", 98.0, "392/400", PURPLE),
+        ("Canonical Relabel 一致率（雙次決定性 100%）", 98.0, "392/400", PURPLE),
     ], gap=90)
     c.text(rx0, y + 4, "誠實揭露：j30 (0.20s 預算) 為 85/100；>30 任務啟用自適應預算 min(2.40, 0.015n) 後 j60–j120 全達 100/100。",
            20.5, "l", AMBER_D, maxw=rx1 - rx0, code_color=AMBER_D)
@@ -927,27 +926,27 @@ def fig4():
     # ---------- step 2
     x0, x1 = cols[1][0] + 24, cols[1][1] - 24
     y = top + 112
-    c.card((x0, y, x1, y + 168), fill="white", outline=LINE, r=14, width=2)
-    c.rrect((x0, y, x0 + 8, y + 168), 4, fill=PURPLE)
+    c.card((x0, y, x1, y + 188), fill="white", outline=LINE, r=14, width=2)
+    c.rrect((x0, y, x0 + 8, y + 188), 4, fill=PURPLE)
     c.text(x0 + 24, y + 14, "情境輸入（健康捷徑＋天氣）", 23, "b", INK)
     cx = x0 + 24
-    bw, _ = c.chip(cx, y + 58, "`sleep_hours = 5.0`", 23, PURPLE, PURPLE_L, border=PURPLE_B, style="l",
+    bw, _ = c.chip(cx, y + 56, "`sleep_hours = 5.0`", 23, PURPLE, PURPLE_L, border=PURPLE_B, style="l",
                    padx=14, pady=6)
-    c.chip(cx + bw + 14, y + 58, "降雨機率 80% → +10m 緩衝", 23, "#0369A1", "#F0F9FF",
+    c.chip(cx + bw + 14, y + 56, "降雨機率 80% → +10m 緩衝", 23, "#0369A1", "#F0F9FF",
            border="#BAE6FD", padx=14, pady=6)
-    c.text(x0 + 24, y + 116, "→ 睡眠/體力編譯為精力等級 `E(t) ∈ {1,2,3}`；降雨 ≥ 70% 自動加緩衝",
+    c.text(x0 + 24, y + 110, "→ 睡眠/體力編譯為精力等級 `E(t) ∈ {1,2,3}`；降雨 ≥ 70% 自動加緩衝",
            22, "l", MUTED, maxw=x1 - x0 - 44, code_color=PURPLE)
-    y += 168 + 18
+    y += 188 + 18
     # WBS tool card with DAG
-    dag_h = 330
+    dag_h = 348
     c.card((x0, y, x1, y + dag_h), fill="white", outline=LINE, r=14, width=2)
     c.rrect((x0, y, x0 + 8, y + dag_h), 4, fill=PURPLE)
     c.chip(x0 + 22, y + 14, "MCP", 18, "white", NAVY, padx=8, pady=3, r=6)
     c.text(x0 + 88, y + 14, "`create_project_wbs`", 24, "m", INK, code_color=NAVY)
     c.chip(x1 - 18, y + 12, "拓撲檢查 通過", 20, GREEN, GREEN_L, anchor="r", padx=12, pady=4)
-    c.text(x0 + 24, y + 60, "依拓撲檢查建立 WBS 子任務（需求→設計/硬體雙分支→匯流整合測試→簡報）",
+    c.text(x0 + 24, y + 60, "依拓撲檢查建立 WBS 子任務\n（需求→設計/硬體雙分支→匯流整合測試→簡報）",
            22, "l", INK, maxw=x1 - x0 - 44)
-    gy = y + 186
+    gy = y + 200
     span = x1 - x0 - 48
     colx = [x0 + 24 + span * f for f in (0.09, 0.36, 0.64, 0.90)]
     nd = {"需求": (colx[0], gy), "設計": (colx[1], gy - 46), "硬體": (colx[1], gy + 46),
@@ -963,11 +962,11 @@ def fig4():
                 fill=PURPLE if hl else PURPLE_L, outline=PURPLE, width=2)
         c.text(nx, ny, k, 22, "b", "white" if hl else PURPLE, anchor="c", valign="m")
     c.text(colx[2], gy + 34, "多前置匯流", 18, "b", PURPLE, anchor="c")
-    c.text(x0 + 24, y + dag_h - 48, "→ 依賴邊存入 `project_task_dep`（多前置 DAG）", 22, "l", MUTED,
+    c.text(x0 + 24, y + dag_h - 46, "→ 依賴邊存入 `project_task_dep`（多前置 DAG）", 22, "l", MUTED,
            code_color=PURPLE)
     y += dag_h + 18
     # habits calibration
-    hb = 176
+    hb = 178
     c.card((x0, y, x1, y + hb), fill="white", outline=LINE, r=14, width=2)
     c.rrect((x0, y, x0 + 8, y + hb), 4, fill=PURPLE)
     c.text(x0 + 24, y + 14, "`habits.py` 工期校準", 24, "b", INK, code_color=NAVY)
@@ -1021,7 +1020,7 @@ def fig4():
            maxw=x1 - x0 - 44)
     y += dh + 18
     # energy pairing
-    eh = 150
+    eh = 164
     c.card((x0, y, x1, y + eh), fill=AMBER_L, outline=AMBER_B, r=14, width=2)
     c.text(x0 + 24, y + 14, "精力配對：重負擔任務 → 週五晨間高峰 `E(t)=3`", 23, "b", INK,
            code_color=AMBER_D, maxw=x1 - x0 - 44)
@@ -1029,16 +1028,16 @@ def fig4():
     for lvl, lab in ((1, "E=1"), (2, "E=2"), (3, "E=3")):
         bh_ = 18 * lvl
         col = AMBER if lvl == 3 else "#FCD9A0"
-        c.rrect((bx, y + 126 - bh_, bx + 46, y + 126), 5, fill=col)
-        c.text(bx + 23, y + 128, lab, 16, "e", MUTED, anchor="c")
+        c.rrect((bx, y + 124 - bh_, bx + 46, y + 124), 5, fill=col)
+        c.text(bx + 23, y + 128, lab, 17, "e", MUTED, anchor="c")
         bx += 62
-    c.arrow([(bx + 10, y + 100), (bx + 70, y + 100)], fill=AMBER, width=4, head=14)
-    c.chip(bx + 82, y + 82, "週五 晨間高峰時段", 21, "white", AMBER, padx=14, pady=5)
+    c.arrow([(bx + 10, y + 98), (bx + 70, y + 98)], fill=AMBER, width=4, head=14)
+    c.chip(bx + 82, y + 80, "週五 晨間高峰時段", 21, "white", AMBER, padx=14, pady=5)
     y += eh + 18
     # sync
     sh_ = bot - 24 - y
     c.card((x0, y, x1, bot - 24), fill=PURPLE_L, outline=PURPLE_B, r=14, width=2)
-    c.text(x0 + 24, y + 14, "同步與可撤銷", 24, "b", INK)
+    c.text(x0 + 24, y + 14, "同步與可復原", 24, "b", INK)
     c.chip(x0 + 24, y + 56, "v2 原子快照 #18（行程＋專案可 undo）", 21, PURPLE, "white", border=PURPLE_B,
            padx=12, pady=4)
     c.text(x0 + 24, y + 106, "更新 `~/.timeagent/calendar.ics` → Apple / Google 日曆", 20.5, "l", INK,
