@@ -2,8 +2,10 @@
 
 - **測試日期**：2026-11-28
 - **測試主機**：`test-mac`（`wlk0615deMBP`，macOS 27.2 arm64）
-- **測試對象**：TimeAgent（commit `ce9eb6f` + 實測後熱修 `sync_to_apple`）× Hermes Agent v0.23.5（`openai-api` / `gpt-6-luna`）
-- **實測 Hermes 會話 ID**：`local-3f4b87f113b9fa5f79806872f39a9d12cdfedac4fe0fd7f11703e2fa0816b74f`
+- **測試對象**：TimeAgent（commit `d317c7d`，含 `sync_to_apple` 修復）× Hermes Agent v0.23.5（`openai-api` / `gpt-6-luna`）
+- **實測 Hermes 會話 ID**：
+  - 第二輪（從零安裝完整 12 輪全數通過，已保留於測試機 Hermes Desktop 側邊欄「`TimeAgent 從零安裝與全功能實測`」）：`local-2cbe42ebd74fcede8e97636387cc20cf38205f55bc397ce3c1414e311fc70a3b`（153 則訊息、72 次工具呼叫）
+  - 第一輪（抓出 `sync_to_apple` 邊界問題之基線會話）：`local-3f4b87f113b9fa5f79806872f39a9d12cdfedac4fe0fd7f11703e2fa0816b74f`
 - **測試方式**：從清空 `~/.timeagent` 開始，完全比照真人從零初始化、安裝整合、多輪自然語言對話操作 Hermes，並在每個階段直接查核底層 SQLite（`~/.timeagent/timeagent.db`）與 macOS 原生「行事曆」App（`Calendar.app`）狀態。
 
 ---
@@ -15,7 +17,7 @@
 | **Stage 1** | 從零初始化、環境健檢、安裝掛載 | `timeagent init` / `doctor` / `install --target hermes` / `apple-calendars` / `hermes mcp test` | **PASS** | 5 預設類別、SQLite + `.ics` 建立、3 Skills 同步、Apple 5 日曆列出、MCP 發現 **22/22** 工具（1,299ms） |
 | **Stage 2** | Apple 行事曆原生連線與雙向同步 | `list_apple_calendars`、`sync_apple_calendar(set_as_default=True)` | **PASS** | 全程走原生 MCP（未繞路跑 `osascript`），成功拉入 `TimeAgent 測試行程` 並寫入 `apple_default_calendar=行事曆` |
 | **Stage 3** | 鑽石閘門（缺結束時間反問）＋確認卡＋寫回 Apple | `stage_event_draft` → `confirm_event_draft` | **PASS** | Turn 1 缺結束時間正確反問且 DB=1；Turn 2 出確認卡仍 DB=1；Turn 3 同意後同步寫入 DB 與 Apple「行事曆」 |
-| **Stage 4A/4B** | 設預設 Apple 日曆後，單筆覆寫「僅存本地」 | `stage_event_draft` / `confirm_event_draft` | **發現真實邊界問題 → 已修復** | LLM 傳 `apple_calendar=null` 時落回預設 Apple 日曆；已新增 `sync_to_apple=false` 與 `'local'` 持續標記並補測試（108 passed） |
+| **Stage 4A/4B** | 設預設 Apple 日曆後，單筆覆寫「僅存本地」 | `stage_event_draft(sync_to_apple=False)` / `confirm_event_draft` | **PASS（第二輪複測通過）** | 第一輪抓出 `apple_calendar=null` 落回預設日曆；修復後第二輪 `整理實驗筆記`（11/29 16:00–17:00）僅存 TimeAgent DB（`source_id=NULL`），未寫入 Apple「行事曆」 |
 | **Stage 4C** | 修改既有行程自動同步 Apple ＋ 釘選鎖定 | `update_event`、`pin_event` | **PASS** | 改為 14:30–16:00 並釘選（`pinned=1`），macOS Apple「行事曆」自動即時更新為 `06:30–08:00Z` |
 | **Stage 5** | 隱私空忙查詢 ＋ 不佔時段待辦 | `free_busy`、`manage_todos` | **PASS** | 空忙表僅顯示時段與空／忙（零標題、零地點外洩）；待辦「買實驗室咖啡豆」成功寫入 `todo` 表 |
 | **Stage 6** | 習慣記憶儲存 ＋ 口頭睡眠精力回報 | `memory_recall_and_save`、`context_sync` | **PASS** | 寫入 `preferences/chronotype`（晨型人 09:00–12:00）；寫入 `sleep_hours=5.5, subjective_energy=3`，精算精力指數 `58/100` |
